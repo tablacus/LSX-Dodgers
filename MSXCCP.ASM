@@ -2,6 +2,10 @@
 ;	LSX-Dodgers CCP
 ;	MSX
 
+;	MSX向けCCPバッファ・ウォームブート入口（S27BUF_COM / WBOOT1 / WBOOT2）
+;	BUF_COMのDTA設定（_SYS1A）と0100Hスタック予備サイズ算出→S27BUF2
+;	FDD起動時WBOOT1（A=3, SP=(SYSTEM+1)設定→MSG_A）とWBOOT2エントリ
+
 S27BUF_COM:
 	LD	DE,BUF_COM
 	CALL	_SYS1A		;(BDOS)DTAの設定

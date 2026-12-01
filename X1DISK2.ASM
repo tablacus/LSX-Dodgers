@@ -2,7 +2,10 @@
 ;	LSX-Dodgers DISK2
 ;	X1/turbo/Z
 
-;	ŠeŽíRAMƒfƒBƒXƒNƒhƒ‰ƒCƒo
+;	å„ç¨®RAMãƒ‡ã‚£ã‚¹ã‚¯ãƒ‰ãƒ©ã‚¤ãƒ
+;	ã‚°ãƒ©ãƒ•ã‚£ãƒƒã‚¯VRAMï¼ˆGRAMï¼‰
+;	X1turboã®ãƒãƒ³ã‚¯ãƒ¡ãƒ¢ãƒªï¼ˆ0B00Håˆ‡ã‚Šæ›¿ãˆï¼‰
+;	æ‹¡å¼µãƒ¡ãƒ¢ãƒªï¼ˆEMMï¼‰ã®èª­ã¿æ›¸ã
 
 ;	GRAPHIC RAM DISK DRIVER
 
@@ -58,12 +61,12 @@ BRW:
 	JR	C,BRW0
 	LD	SP,EXTSP
 BRW0:
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 PUSH	 BC
 	 PUSH	 DE
-	 LD	 BC,00B00H	 ;ƒoƒ“ƒNƒƒ‚ƒŠ
+	 LD	 BC,00B00H	 ;ãƒãƒ³ã‚¯ãƒ¡ãƒ¢ãƒª
 	 LD	 DE,01010H
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 BRW1:
 	PUSH	BC
 	PUSH	DE
@@ -72,20 +75,20 @@ BRW1:
 	ADD	HL,HL
 	LD	A,H
 	ADD	A,(IX+DPB_MAXCYL)
-	AND	00FH	;ƒoƒ“ƒN
+	AND	00FH	;ãƒãƒ³ã‚¯
 	LD	H,L
 	SRL	H	;/2
 	LD	L,0
-	EXX		;— ƒŒƒWƒXƒ^
-BRWPAT:	 JR	 BRW_RD	;Ž©ŒÈ‘‚«Š·‚¦(JR ??:“Ç‚Ýo‚µ/:LD E,??‘‚«ž‚Ý)
-	 LD	E,A	 ;E=ƒoƒ“ƒN
-	 EXX		;•\ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
+BRWPAT:	 JR	 BRW_RD	;è‡ªå·±æ›¸ãæ›ãˆ(JR ??:èª­ã¿å‡ºã—/:LD E,??æ›¸ãè¾¼ã¿)
+	 LD	E,A	 ;E=ãƒãƒ³ã‚¯
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	CALL	BTFR
 	EX	DE,HL
 	JR	BRW2
 BRW_RD:
-	 LD	 D,A	 ;D=ƒoƒ“ƒN
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 LD	 D,A	 ;D=ãƒãƒ³ã‚¯
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	EX	DE,HL
 	CALL	BTFR
 BRW2:
@@ -94,12 +97,12 @@ BRW2:
 	INC	DE
 	DJNZ	BRW1
 
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 LD	 A,10H
-	 OUT	 (C),A		;ƒƒCƒ“ƒƒ‚ƒŠ‚ÉØ‚è‘Ö‚¦‚é
+	 OUT	 (C),A		;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒªã«åˆ‡ã‚Šæ›¿ãˆã‚‹
 	 POP	 DE
 	 POP	 BC
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	XOR	A
 	LD	SP,0
 BANKSP_H	EQU	$-1
@@ -107,27 +110,27 @@ BANKSP		EQU	$-2
 	EI
 	RET
 
-;ƒƒCƒ“ƒƒ‚ƒŠ©¨ƒoƒ“ƒNƒƒ‚ƒŠ 512ƒoƒCƒg‚Ì“]‘—‚ðs‚¤
-; DE:“]‘—Œ³ƒAƒhƒŒƒX
-; HL:“]‘—æƒAƒhƒŒƒX
-; — BC:ƒoƒ“ƒNØ‚è‘Ö‚¦ƒ|[ƒg(0B00H)
-; — D:“]‘—Œ³ƒoƒ“ƒN(0-0FH:10H‚ÍƒƒCƒ“ƒƒ‚ƒŠ)
-; — E:“]‘—æƒoƒ“ƒN(0-0FH:10H‚ÍƒƒCƒ“ƒƒ‚ƒŠ)
+;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒªâ†â†’ãƒãƒ³ã‚¯ãƒ¡ãƒ¢ãƒª 512ãƒã‚¤ãƒˆã®è»¢é€ã‚’è¡Œã†
+; DE:è»¢é€å…ƒã‚¢ãƒ‰ãƒ¬ã‚¹
+; HL:è»¢é€å…ˆã‚¢ãƒ‰ãƒ¬ã‚¹
+; è£BC:ãƒãƒ³ã‚¯åˆ‡ã‚Šæ›¿ãˆãƒãƒ¼ãƒˆ(0B00H)
+; è£D:è»¢é€å…ƒãƒãƒ³ã‚¯(0-0FH:10Hã¯ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª)
+; è£E:è»¢é€å…ˆãƒãƒ³ã‚¯(0-0FH:10Hã¯ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª)
 
 BTFR:
-	LD	B,0	;256‰ñƒ‹[ƒv(256*2)
+	LD	B,0	;256å›žãƒ«ãƒ¼ãƒ—(256*2)
 BTFR1:
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 OUT	 (C),D	 ;BANK(MAIN)
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	LD	A,(DE)
 	LD	C,A
 	INC	DE
 	LD	A,(DE)
 	INC	DE
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 OUT	 (C),E	 ;MAIN(BANK)
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	LD	(HL),C
 	INC	HL
 	LD	(HL),A
@@ -183,7 +186,7 @@ EADR:
 	ADD	HL,BC
 	LD	C,(IX+DPB_UNITNO)
 	LD	B,00DH
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 	INC	C
 	OUT	(C),L
 	INC	C

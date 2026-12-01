@@ -2,6 +2,10 @@
 ;	LSX-Dodgers DPB
 ;	MZ-700/1500
 
+;	MZ-700/1500向けドライブDPBテーブル（_DEVICE）
+;	A:/B:（FDD0/FDD1）は2D・_FDRD/_FDWT・デバイス番号027H
+;	C:（CMOS/00CH）・E:（EMM0/026H）・F:（RAMF/00FH）・G:（GRAM/005H）を定義
+
 _DEVICE:
 
 ;	A:

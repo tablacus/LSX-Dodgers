@@ -2,6 +2,12 @@
 ;	LSX-Dodgers IO
 ;	MZ-700/1500
 
+;	MZ-700/1500向けコンソール・キー・画面・ESC・MONドライバ
+;	BDOSコンソール系（_SYS01?_SYS0B, _SYS2A/2C）・CTRL+C/CTRL+S処理
+;	8253割り込みリングバッファ（USE_8253）またはCHKEY/VSYNCポーリング入力
+;	ESCシーケンス・制御コード（CTRLTB）・文字変換（CD_TABLE/DC_TABLE）・行入力（GETL）
+;	カラーVRAM（0D000H?）操作・カーソル点滅（FLGET）・C_MON（071H→IO_MON）
+
 _SYS04	EQU	_ERROR		;(BDOS)外部出力
 _SYS05	EQU	_ERROR		;(BDOS)プリンタ出力
 _SYS1C	EQU	_ERROR		;(BDOS)ディスクの書き込み禁止化

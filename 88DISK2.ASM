@@ -2,46 +2,49 @@
 ;	LSX-Dodgers DISK2
 ;	PC-8801mkIISR
 
+;	æ‹¡å¼µRAMã‚’ç”¨ã„ãŸãƒãƒ³ã‚¯RAMãƒ‡ã‚£ã‚¹ã‚¯ãƒ‰ãƒ©ã‚¤ãƒï¼ˆBDWT / BDRDï¼‰
+;	ãƒãƒ¼ãƒˆ 0E2H / 0E3H ã§ãƒãƒ³ã‚¯ã‚’åˆ‡ã‚Šæ›¿ãˆãªãŒã‚‰512ãƒã‚¤ãƒˆå˜ä½ã§LDIRè»¢é€ã‚’è¡Œã„ã¾ã™
+
 ;	BANK RAM DISK DRIVER
 
 BDWT:
-	LD	A,010H	;ƒ‰ƒCƒg‰Â@ƒŠ[ƒh•s‰Â
+	LD	A,010H	;ãƒ©ã‚¤ãƒˆå¯ã€€ãƒªãƒ¼ãƒ‰ä¸å¯
 JR	BRW
 
 BDRD:
-	LD	A,001H	;ƒ‰ƒCƒg•s‰Â@ƒŠ[ƒh‰Â
+	LD	A,001H	;ãƒ©ã‚¤ãƒˆä¸å¯ã€€ãƒªãƒ¼ãƒ‰å¯
 BRW:
 	DI
-	OUT	(0E2H),A	;Šg’£RAM ƒŠ[ƒh/ƒ‰ƒCƒg§Œä
+	OUT	(0E2H),A	;æ‹¡å¼µRAM ãƒªãƒ¼ãƒ‰/ãƒ©ã‚¤ãƒˆåˆ¶å¾¡
 	LD	(BANKSP),SP
 	LD	A,(BANKSPH)
 	ADD	A,A
 	JR	C,BRW1
-	LD	SP,EXTSP	;Šg’£ƒƒ‚ƒŠ‚ÉƒXƒ^ƒbƒN‚ªd‚È‚éê‡
+	LD	SP,EXTSP	;æ‹¡å¼µãƒ¡ãƒ¢ãƒªã«ã‚¹ã‚¿ãƒƒã‚¯ãŒé‡ãªã‚‹å ´åˆ
 BRW1:
 	PUSH	BC
 	PUSH	DE
-	EX	DE,HL		;DE=ƒƒCƒ“ƒƒ‚ƒŠ
+	EX	DE,HL		;DE=ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª
 	ADD	HL,HL
 	ADD	HL,HL
 	LD	A,H
 	ADD	A,(IX+DPB_MAXCYL)
-	OUT	(0E3H),A	;Šg’£RAM ƒoƒ“ƒN‘I‘ð
+	OUT	(0E3H),A	;æ‹¡å¼µRAM ãƒãƒ³ã‚¯é¸æŠž
 	LD	H,L
 	SRL	H	;/2
 	LD	L,0
-	IN	A,(0E2H)	;Šg’£RAM ƒŠ[ƒh/ƒ‰ƒCƒg§Œä
+	IN	A,(0E2H)	;æ‹¡å¼µRAM ãƒªãƒ¼ãƒ‰/ãƒ©ã‚¤ãƒˆåˆ¶å¾¡
 	RRCA
-	JR	NC,BRW2		;0: ƒŠ[ƒh‰Â
-	EX	DE,HL		;DE=Šg’£ƒƒ‚ƒŠ HL=ƒƒCƒ“ƒƒ‚ƒŠ
+	JR	NC,BRW2		;0: ãƒªãƒ¼ãƒ‰å¯
+	EX	DE,HL		;DE=æ‹¡å¼µãƒ¡ãƒ¢ãƒª HL=ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª
 BRW2:
 	LD	BC,512
 	LDIR
 
-	IN	A,(0E2H)	;Šg’£RAM ƒŠ[ƒh/ƒ‰ƒCƒg§Œä
+	IN	A,(0E2H)	;æ‹¡å¼µRAM ãƒªãƒ¼ãƒ‰/ãƒ©ã‚¤ãƒˆåˆ¶å¾¡
 	RRCA
-	JR	C,BRW3		;1: ƒŠ[ƒh•s‰Â
-	EX	DE,HL		;DE=Šg’£ƒƒ‚ƒŠ HL=ƒƒCƒ“ƒƒ‚ƒŠ
+	JR	C,BRW3		;1: ãƒªãƒ¼ãƒ‰ä¸å¯
+	EX	DE,HL		;DE=æ‹¡å¼µãƒ¡ãƒ¢ãƒª HL=ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª
 BRW3:
 	POP	DE
 	POP	BC
@@ -49,7 +52,7 @@ BRW3:
 	DJNZ	BRW1
 
 	XOR	A
-	OUT	(0E2H),A	;ƒƒCƒ“ƒƒ‚ƒŠ‚ÉØ‚è‘Ö‚¦‚é
+	OUT	(0E2H),A	;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒªã«åˆ‡ã‚Šæ›¿ãˆã‚‹
 	LD	SP,0
 BANKSP	EQU	$-2
 BANKSPH	EQU	$-1

@@ -1,11 +1,14 @@
 
 ;	LSX-Dodgers FILE2
 
+;	ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿æ›¸ãï¼ˆ_SYS26 / _SYS27ï¼‰ã¨CP/Mäº’æ›èª­ã¿æ›¸ãã‹ã‚‰ã®å¤‰æ›
+;	é€£ç¶šã‚»ã‚¯ã‚¿ã®ã¾ã¨ã‚èª­ã¿æ›¸ãï¼ˆDRW_FLUSHï¼‰ã«ã‚ˆã‚‹é«˜é€ŸåŒ–å‡¦ç†
+
 				;Write random block
-_SYS26:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN‘‚«ž‚Ý
+_SYS26:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯æ›¸ãè¾¼ã¿
 	XOR	A
 	LD	(DRDN1),A	;NOP
-	LD	(RBSIZE),HL	;HL©‘‚«ž‚ÞƒŒƒR[ƒh”
+	LD	(RBSIZE),HL	;HLâ†æ›¸ãè¾¼ã‚€ãƒ¬ã‚³ãƒ¼ãƒ‰æ•°
 	LD	(LEFTX),HL
 	CALL	SETDRV
 
@@ -30,7 +33,7 @@ S26X1:
 	JP	C,RBWERR
 
 	CALL	RBX2
-	JR	Z,RBWB		;NZ=ƒZƒNƒ^ˆÈ‰º‚Ì’[”‚ª‚ ‚é
+	JR	Z,RBWB		;NZ=ã‚»ã‚¯ã‚¿ä»¥ä¸‹ã®ç«¯æ•°ãŒã‚ã‚‹
 	CALL	RBXA
 	JR	C,RBWERR
 	EX	DE,HL
@@ -38,7 +41,7 @@ S26X1:
 	LDIR
 	LD	(DTAX),HL
 
-	CALL	WTDB		;ƒoƒbƒtƒ@ƒf[ƒ^‚ÍXV‚³‚ê‚½
+	CALL	WTDB		;ãƒãƒƒãƒ•ã‚¡ãƒ‡ãƒ¼ã‚¿ã¯æ›´æ–°ã•ã‚ŒãŸ
 
 	LD	HL,(LEFTX)
 	POP	DE
@@ -70,14 +73,14 @@ RBWC:
 	JR	C,RBWERR
 	LD	DE,(_DTBUF)
 	LDIR
-	CALL	WTDB		;ƒoƒbƒtƒ@ƒf[ƒ^‚ÍXV‚³‚ê‚½
+	CALL	WTDB		;ãƒãƒƒãƒ•ã‚¡ãƒ‡ãƒ¼ã‚¿ã¯æ›´æ–°ã•ã‚ŒãŸ
 RBWEND:
 	CALL	RBXEND
 
 	CALL	RBX1
-	JR	NC,RBW1		;ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚Ì•û‚ª‘å‚«‚¢ê‡‚ÍƒTƒCƒY‚ð‡‚í‚¹‚é
+	JR	NC,RBW1		;ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã®æ–¹ãŒå¤§ãã„å ´åˆã¯ã‚µã‚¤ã‚ºã‚’åˆã‚ã›ã‚‹
 	CALL	GET_RR_BCDE	;BCDE=Random record
-	LD	(IY+16),E	;ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+	LD	(IY+16),E	;ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½)
 	LD	(IY+17),D	;
 	LD	(IY+18),C	;
 	LD	(IY+19),B	;
@@ -95,7 +98,7 @@ DWTF0:
 RBWERR:
 	PUSH	IY
 	POP	DE
-	LD	C,010H		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒNƒ[ƒY
+	LD	C,010H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º
 	CALL	BDOS0
 RBRERR1:
 	LD	A,001H
@@ -131,12 +134,12 @@ RBRFL2:
 	RET
 
 				;Read random block
-_SYS27:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýž‚Ý
+_SYS27:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿è¾¼ã¿
 	LD	(LEFTX),HL
 	CALL	SETDRV
 
-	BIT	4,(IY+13)	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
-	JP	NZ,RBRDIR	;ƒfƒBƒŒƒNƒgƒŠ
+	BIT	4,(IY+13)	;(FCB)å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒˆ)
+	JP	NZ,RBRDIR	;ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒª
 	CALL	RBX0
 	JP	C,RBRERR
 	CALL	RBX1
@@ -160,7 +163,7 @@ RBR1:
 	OR	L
 	JR	Z,RBREND0
 
-	LD	(RBSIZE),HL	;HL©“Ç‚Ýž‚ÞƒŒƒR[ƒh”
+	LD	(RBSIZE),HL	;HLâ†èª­ã¿è¾¼ã‚€ãƒ¬ã‚³ãƒ¼ãƒ‰æ•°
 	LD	(LEFTX),HL
 
 	CALL	RBX2
@@ -215,7 +218,7 @@ RBRA_SWC	EQU	$-1
 	RET
 
 RBRDIR:
-	LD	L,(IY+26)	;(FCB)ƒtƒ@ƒCƒ‹‚Ìæ“ªƒNƒ‰ƒXƒ^
+	LD	L,(IY+26)	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®å…ˆé ­ã‚¯ãƒ©ã‚¹ã‚¿
 	LD	H,(IY+27)
 	CALL	CHDIR
 	XOR	A
@@ -229,14 +232,14 @@ RBX0:
 	LD	HL,(_DTA)
 	LD	(DTAX),HL
 	LD	HL,(LEFTX)
-	LD	A,(IY+28)	;(FCB)ƒI[ƒvƒ“ƒ‚[ƒh
+	LD	A,(IY+28)	;(FCB)ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒ‰
 	SUB	0FDH
 	RET
 
-RBX1:				;ƒtƒ@ƒCƒ‹ƒTƒCƒY‚Æƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð”ä‚×‚é
+RBX1:				;ãƒ•ã‚¡ã‚¤ãƒ«ã‚µã‚¤ã‚ºã¨ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’æ¯”ã¹ã‚‹
 	PUSH	HL		;Record byte
 				;AHL=File size
-	LD	L,(IY+16)	;ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+	LD	L,(IY+16)	;ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½)
 	LD	H,(IY+17)	;
 	LD	A,(IY+18)	;
 
@@ -246,7 +249,7 @@ RBX1:				;ƒtƒ@ƒCƒ‹ƒTƒCƒY‚Æƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð”ä‚×‚é
 	SBC	HL,DE
 	SBC	A,C
 	LD	C,A
-	LD	A,(IY+19)	;ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY
+	LD	A,(IY+19)	;ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º
 	SBC	A,B
 	POP	DE
 	RET
@@ -261,10 +264,10 @@ RBX1R:				;(8)
 	RET
 
 RBX2:				;Cluster settings
-	LD	H,(IY+34)	;(+33)(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	H,(IY+34)	;(+33)(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 	LD	C,(IY+35)
 	LD	B,0
-	BIT	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	BIT	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒ‰
 	JR	NZ,RBX3
 	LD	B,(IY+36)
 RBX3:
@@ -286,20 +289,20 @@ RBXA:
 	RET	C
 	LD	(_CLPS),DE
 
-	LD	C,(IY+33)	;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
-	LD	HL,0400H	;Ž©ŒÈ‘‚«Š·‚¦ 1024=0400H / 512=0200H ‚±‚±‚É1ƒZƒNƒ^‚ÌƒTƒCƒY‚ªŠi”[‚³‚ê‚é
+	LD	C,(IY+33)	;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
+	LD	HL,0400H	;è‡ªå·±æ›¸ãæ›ãˆ 1024=0400H / 512=0200H ã“ã“ã«1ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚ºãŒæ ¼ç´ã•ã‚Œã‚‹
 SECSZ	EQU	$-2
 SECSZ_H	EQU	$-1
 	LD	A,H
 	DEC	A		;1024=3 / 512=1
-	AND	(IY+34)		;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
-	LD	B,A		;BC‚É1ƒZƒNƒ^ˆÈ‰º‚Ì’[”‚ª“ü‚é
-	SBC	HL,BC		;Žc‚è‚ðŒvŽZ
+	AND	(IY+34)		;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
+	LD	B,A		;BCã«1ã‚»ã‚¯ã‚¿ä»¥ä¸‹ã®ç«¯æ•°ãŒå…¥ã‚‹
+	SBC	HL,BC		;æ®‹ã‚Šã‚’è¨ˆç®—
 
 	LD	DE,(LEFTX)
 	SBC	HL,DE		;CP HL,DE
 	ADD	HL,DE		;
-	JR	C,RBXA1		;DE‚ÆHL‚ð”äŠr‚µ‚Ä‘å‚«‚¢•û‚ðHL‚É
+	JR	C,RBXA1		;DEã¨HLã‚’æ¯”è¼ƒã—ã¦å¤§ãã„æ–¹ã‚’HLã«
 	EX	DE,HL
 RBXA1:
 	PUSH	HL
@@ -330,11 +333,11 @@ RBXC:
 	LD	A,(SECSZ_H)	;1024=4 / 512=2 / 256=1
 	DEC	A
 	AND	B
-	LD	B,A		;1ƒZƒNƒ^ˆÈ‰º‚Ì’[”‚ª‚È‚¢ê‡‚ÍZ
+	LD	B,A		;1ã‚»ã‚¯ã‚¿ä»¥ä¸‹ã®ç«¯æ•°ãŒãªã„å ´åˆã¯Z
 	OR	C
 	RET
 
-;	ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒNƒAƒNƒZƒX‚Ì˜A‘±‚µ‚½ƒZƒNƒ^‚ð‚Ü‚Æ‚ß‚é
+;	ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯ã‚¢ã‚¯ã‚»ã‚¹ã®é€£ç¶šã—ãŸã‚»ã‚¯ã‚¿ã‚’ã¾ã¨ã‚ã‚‹
 
 DWTC:
 	PUSH	HL
@@ -378,7 +381,7 @@ DRDC1:
 	INC	(HL)
 	POP	HL
 INC_HL_DRWC:
-	LD	A,(SECSZ_H)		;1ƒZƒNƒ^‚ÌƒTƒCƒY‚ÌãˆÊ1ƒoƒCƒg
+	LD	A,(SECSZ_H)		;1ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚ºã®ä¸Šä½1ãƒã‚¤ãƒˆ
 	ADD	A,H
 	LD	H,A
 	RET
@@ -389,7 +392,7 @@ DRDC3:
 	POP	HL
 	JR	SAVE_DRWC
 
-;	ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒNƒAƒNƒZƒX‚Ì˜A‘±‚µ‚½ƒZƒNƒ^‚ð‚Ü‚Æ‚ß‚½‚à‚Ì‚ðƒtƒ‰ƒbƒVƒ…‚·‚é
+;	ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯ã‚¢ã‚¯ã‚»ã‚¹ã®é€£ç¶šã—ãŸã‚»ã‚¯ã‚¿ã‚’ã¾ã¨ã‚ãŸã‚‚ã®ã‚’ãƒ•ãƒ©ãƒƒã‚·ãƒ¥ã™ã‚‹
 DRW_FLUSH:
 	PUSH	BC
 	PUSH	DE
@@ -415,11 +418,11 @@ DRDF1:
 
 RB_WRITE:
 	PUSH	BC
-	LD	C,026H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN‘‚«ž‚Ý
+	LD	C,026H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯æ›¸ãè¾¼ã¿
 	JR	RBRW
 RB_READ:
 	PUSH	BC
-	LD	C,027H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýž‚Ý
+	LD	C,027H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿è¾¼ã¿
 RBRW:
 	RRA		;AHL = AHL*128
 	LD	A,H	;AHL = AHL0/2
@@ -434,7 +437,7 @@ RBRW:
 SETSEQ_SWC_RND:
 	CALL	SETSEQ1		;CALL SETSEQ1 or LD BC,SETSEQ1
 	POP	BC
-	SET	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	SET	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒ‰
 	PUSH	IY
 	POP	DE
 	PUSH	DE
@@ -442,7 +445,7 @@ SETSEQ_SWC_RND:
 	POP	IY
 	CALL	SETSEQ		;SETSEQ or POPRR
 SETSEQ_SWC_SEQ_RR	EQU $-2
-	RES	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	RES	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒ‰
 
 	POP	BC
 	RET
@@ -453,8 +456,8 @@ INIT_SEQ:
 	LD	HL,SETSEQ
 	CALL	PUSHRR
 GETSEQ:
-	LD	L,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
-	LD	H,(IY+12)	;(FCB)ƒJƒŒƒ“ƒgƒuƒƒbƒN
+	LD	L,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒ‰
+	LD	H,(IY+12)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ–ãƒ­ãƒƒã‚¯
 	XOR	A
 
 	SLA	L	;L=L*2

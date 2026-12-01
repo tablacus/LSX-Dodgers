@@ -1,14 +1,22 @@
 
 ;	LSX-Dodgers IO
 ;	PC-8801mkIISR
-;	���荞�ݏ�����0F000H���O�ɂ���
 
-_SYS04	EQU	_ERROR		;(BDOS)�O���o��
-_SYS05	EQU	_ERROR		;(BDOS)�v�����^�o��
-_SYS1C	EQU	_ERROR		;(BDOS)�f�B�X�N�̏������݋֎~��
-_SYS1E	EQU	_ERROR		;(BDOS)�t�@�C�������̐ݒ�
-_SYS20	EQU	_ERROR		;(BDOS)���p�Ҕԍ��̐ݒ�Ɠǂݏo��
-_SYS2E	EQU	_ERROR		;(BDOS)�x���t�@�C�E�t���O�̐ݒ�
+;	88のハードウェアI/Oに依存する入出力ルーチン群
+;	μPD1990AC RTCからの日付・時刻取得（_SYS2A / _SYS2C）
+;	高速RAM切り替えを伴う文字出力（PRINT）
+;	行入力（GETL）
+;	キー割り込み（INTVRTC）
+;	BCD変換（BCD）
+
+;	割り込み処理はVRAMバンク切り替えの影響が無い0F000Hより前にする
+
+_SYS04	EQU	_ERROR		;(BDOS)外部出力
+_SYS05	EQU	_ERROR		;(BDOS)プリンタ出力
+_SYS1C	EQU	_ERROR		;(BDOS)ディスクの書き込み禁止化
+_SYS1E	EQU	_ERROR		;(BDOS)ファイル属性の設定
+_SYS20	EQU	_ERROR		;(BDOS)利用者番号の設定と読み出し
+_SYS2E	EQU	_ERROR		;(BDOS)ベリファイ・フラグの設定
 
 INT	EQU	0
 INTCTCE	EQU	0
@@ -16,11 +24,11 @@ INTCTC2	EQU	0
 
 BDOS_RF:
 	IN	A,(032H)
-	OR	010H		;����RAM�A�N�Z�X���[�h/���C��RAM
+	OR	010H		;高速RAMアクセスモード/メインRAM
 	OUT	(032H),A
 	JP	BDOS0
 
-_SYS0A:		;(BDOS)���������
+_SYS0A:		;(BDOS)文字列入力
 	PUSH	BC
 	PUSH	HL
 	PUSH	DE
@@ -60,7 +68,7 @@ SAX3:
 	AND	A
 	RET
 
-_SYS2A:		;(BDOS)���t�̊l��
+_SYS2A:		;(BDOS)日付の獲得
 	PUSH	BC
 	CALL	RTCREAD
 	LD	A,(RTC_YY)
@@ -68,10 +76,10 @@ _SYS2A:		;(BDOS)���t�̊l��
 	LD	L,A
 	LD	H,0
 ;	LD	DE,1900		;0076CH
-;	CP	90		;90�ȏ��1900�N�� 1990-1999
-;	JR	NC,RDDATE1	;90������2000�N�� 2000-2089
+;	CP	90		;90以上は1900年代 1990-1999
+;	JR	NC,RDDATE1	;90未満は2000年代 2000-2089
 ;	LD	E,0D0H		;2000 & 0FFH D=007H
-	LD	DE,2000		;���ׂ�2000�N��ŏ��� 2000-2099
+	LD	DE,2000		;すべて2000年代で処理 2000-2099
 RDDATE1:
 	ADD	HL,DE
 	LD	A,(RTC_MW)
@@ -88,7 +96,7 @@ RDDATE2:
 	AND	7
 	RET
 
-_SYS2C:		;(BDOS)�����̊l��
+_SYS2C:		;(BDOS)時刻の獲得
 	PUSH	BC
 	CALL	RTCREAD
 	LD	A,(RTC_TT)
@@ -109,9 +117,9 @@ RTCREAD:
 	LD	C,0F9H
 	LD	A,(WK40)
 	LD	E,A
-	LD	A,3		;�R�}���h�R�F�^�C�����[�h�ɃZ�b�g
+	LD	A,3		;コマンド３：タイムリードにセット
 	CALL	RTCCMD
-	LD	A,1		;�R�}���h�P�F���W�X�^�V�t�g�ɃZ�b�g
+	LD	A,1		;コマンド１：レジスタシフトにセット
 	CALL	RTCCMD
 	LD	B,6
 	LD	HL,RTC_SS
@@ -119,7 +127,7 @@ RTCREAD1:
 	PUSH	BC
 	LD	B,8
 RTCREAD2:
-	IN	A,(40H)		;�V�X�e�����[�h�Z���X BIT4:CDI
+	IN	A,(40H)		;システムモードセンス BIT4:CDI
 	ADD	A,A
 	ADD	A,A
 	ADD	A,A
@@ -144,20 +152,20 @@ RTCCMD:
 RTCCMD1:
 	PUSH	AF
 	OR	7
-	OUT	(10H),A		;�v�����^�f�[�^�o�� �� �J�����_�N���b�N(��PD1990AC)�o��
+	OUT	(10H),A		;プリンタデータ出力 兼 カレンダクロック(μPD1990AC)出力
 	CALL	RTCCLK
 	POP	AF
 	RRCA
 	DJNZ	RTCCMD1
 	LD	A,7
-	OUT	(10H),A		;�v�����^�f�[�^�o�� �� �J�����_�N���b�N(��PD1990AC)�o��
+	OUT	(10H),A		;プリンタデータ出力 兼 カレンダクロック(μPD1990AC)出力
 	LD	A,E
 	AND	C
 	OR	2
-	OUT	(40H),A		;�X�g���[�u�|�[�g
+	OUT	(40H),A		;ストローブポート
 	AND	C
 	NOP
-	OUT	(40H),A		;�X�g���[�u�|�[�g
+	OUT	(40H),A		;ストローブポート
 	LD	E,A
 	LD	B,13
 RTCCMD3:
@@ -178,11 +186,11 @@ RTCCLK:
 PRINT:
 	IN	A,(032H)
 	PUSH	AF
-	AND	0EFH		;����RAM�A�N�Z�X���[�h/����RAM
+	AND	0EFH		;高速RAMアクセスモード/高速RAM
 	OUT	(032H),A
 	PUSH	BC
 	PUSH	HL
-	LD	A,000H		;���ȏ�������
+	LD	A,000H		;自己書き換え
 ESCFLG	EQU	$-1
 	OR	A
 	JP	NZ,ESC
@@ -191,7 +199,7 @@ ESCFLG	EQU	$-1
 	CP	E
 	JP	NC,CTRL
 INSFLG	EQU	$
-	LD	BC,INSERT	;���ȏ�������
+	LD	BC,INSERT	;自己書き換え
 ANK:
 	CALL	LOC0
 	LD	(HL),E
@@ -338,7 +346,7 @@ CHKEY:
 	PUSH	BC
 	IN	A,(032H)
 	PUSH	AF
-	AND	0EFH		;����RAM�A�N�Z�X���[�h/����RAM
+	AND	0EFH		;高速RAMアクセスモード/高速RAM
 	OUT	(032H),A
 	IN	A,(8)		;6:SHIFT,7:CTRL
 	LD	C,A
@@ -404,7 +412,7 @@ SCRN:
 	PUSH	HL
 	IN	A,(032H)
 	LD	H,A
-	AND	0EFH		;����RAM�A�N�Z�X���[�h/����RAM
+	AND	0EFH		;高速RAMアクセスモード/高速RAM
 	OUT	(032H),A
 	LD	A,(BC)
 	LD	L,A
@@ -509,7 +517,7 @@ POP_AF_HL_SCF_RET:
 	SCF
 	RET
 
-_SYS01:		;(BDOS)�R���\�[������
+_SYS01:		;(BDOS)コンソール入力
 	CALL	_SYS07
 MSG_A:
 	PUSH	AF
@@ -520,18 +528,18 @@ MSG_A:
 	POP	AF
 	RET
 
-_SYS02:		;(BDOS)�R���\�[���o��
+_SYS02:		;(BDOS)コンソール出力
 	CALL	BREAK
 	JR	PRINTX
 
-_SYS06:		;(BDOS)�R���\�[�����ړ��o��
+_SYS06:		;(BDOS)コンソール直接入出力
 	LD	A,E
 	INC	A
 	JP	Z,_INKEY
 PRINTX:
 	JP	_PRINT
 
-_SYS08:		;(BDOS)�G�R�[�Ȃ��R���\�[������
+_SYS08:		;(BDOS)エコーなしコンソール入力
 	CALL	_SYS07
 	JR	BREAK1
 BREAK:
@@ -558,7 +566,7 @@ FLGET1:
 	POP	HL
 	RET
 
-_SYS0B:		;(BDOS)�R���\�[����Ԃ̃`�F�b�N
+_SYS0B:		;(BDOS)コンソール状態のチェック
 	CALL	BREAK
 	LD	A,(_KEYD)
 	OR	A
@@ -575,15 +583,15 @@ CONSTX:
 	RET
 
 ;------------------------
-;BCD��10�i����
+;BCDの10進数化
 ;in
 ;	A  : BCD
 ;out
-;	A  : 10�i��
+;	A  : 10進数
 ;------------------------
 BCD:
 	LD	C,A
-	AND	0F0H	;10�̈�
+	AND	0F0H	;10の位
 	RRCA
 	LD	B,A
 	RRCA
@@ -591,6 +599,6 @@ BCD:
 	ADD	A,B
 	LD	B,A
 	LD	A,C
-	AND	00FH	;1�̈�
+	AND	00FH	;1の位
 	ADD	A,B
 	RET

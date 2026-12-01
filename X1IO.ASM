@@ -2,12 +2,19 @@
 ;	LSX-Dodgers IO
 ;	X1/turbo/Z
 
-_SYS04	EQU	_ERROR		;(BDOS)�O���o��
-_SYS05	EQU	_ERROR		;(BDOS)�v�����^�o��
-_SYS1C	EQU	_ERROR		;(BDOS)�f�B�X�N�̏������݋֎~��
-_SYS1E	EQU	_ERROR		;(BDOS)�t�@�C�������̐ݒ�
-_SYS20	EQU	_ERROR		;(BDOS)���p�Ҕԍ��̐ݒ�Ɠǂݏo��
-_SYS2E	EQU	_ERROR		;(BDOS)�x���t�@�C�E�t���O�̐ݒ�
+;	X1固有の低レベルI/Oドライバ
+;	割り込み処理（INT）
+;	サブCPU経由のキー入力・RTC取得
+;	CRTC/テキストVRAM制御
+;	エスケープシーケンス・漢字ROM表示
+;	DMAスクロール転送
+
+_SYS04	EQU	_ERROR		;(BDOS)外部出力
+_SYS05	EQU	_ERROR		;(BDOS)プリンタ出力
+_SYS1C	EQU	_ERROR		;(BDOS)ディスクの書き込み禁止化
+_SYS1E	EQU	_ERROR		;(BDOS)ファイル属性の設定
+_SYS20	EQU	_ERROR		;(BDOS)利用者番号の設定と読み出し
+_SYS2E	EQU	_ERROR		;(BDOS)ベリファイ・フラグの設定
 
 BIOS:
 	PUSH	HL
@@ -26,7 +33,7 @@ BIOS3:
 	OUT	(C),A
 	RET
 BIOS2:
-	LD	(BIOS_SP),SP	;�X�^�b�N��BIOS-ROM�Ɣ���Ă���ꍇ
+	LD	(BIOS_SP),SP	;スタックがBIOS-ROMと被っている場合
 	LD	SP,EXTSP
 	CALL	BIOS1
 	LD	SP,0
@@ -116,7 +123,7 @@ POP_AF_HL_SCF_RET:
 	SCF
 	RET
 
-_SYS01:		;(BDOS)�R���\�[������
+_SYS01:		;(BDOS)コンソール入力
 	CALL	_SYS07
 MSG_A:
 	PUSH	AF
@@ -127,18 +134,18 @@ MSG_A:
 	POP	AF
 	RET
 
-_SYS02:		;(BDOS)�R���\�[���o��
+_SYS02:		;(BDOS)コンソール出力
 	CALL	BREAK
 	JR	PRINTX
 
-_SYS06:		;(BDOS)�R���\�[�����ړ��o��
+_SYS06:		;(BDOS)コンソール直接入出力
 	LD	A,E
 	INC	A
 	JP	Z,_INKEY
 PRINTX:
 	JP	_PRINT
 
-_SYS08:		;(BDOS)�G�R�[�Ȃ��R���\�[������
+_SYS08:		;(BDOS)エコーなしコンソール入力
 	CALL	_SYS07
 	JR	BREAK1
 BREAK:
@@ -211,7 +218,7 @@ FLGETE:
 	POP	BC
 	RET
 
-_SYS0A:		;(BDOS)���������
+_SYS0A:		;(BDOS)文字列入力
 	PUSH	BC
 	PUSH	HL
 	PUSH	DE
@@ -251,7 +258,7 @@ SAX3:
 	AND	A
 	RET
 
-_SYS0B:		;(BDOS)�R���\�[����Ԃ̃`�F�b�N
+_SYS0B:		;(BDOS)コンソール状態のチェック
 	CALL	BREAK
 	LD	A,(_KEYD)
 	OR	A
@@ -267,7 +274,7 @@ CONSTX:
 	SBC	A,A
 	RET
 
-_SYS2A:		;(BDOS)���t�̊l��
+_SYS2A:		;(BDOS)日付の獲得
 	PUSH	BC
 	LD	A,0EDH		;Read calendar
 	CALL	COMOUT
@@ -275,10 +282,10 @@ _SYS2A:		;(BDOS)���t�̊l��
 	LD	L,A
 	LD	H,0
 ;	LD	DE,1900		;0076CH
-;	CP	90		;90�ȏ��1900�N�� 1990-1999
-;	JR	NC,RDDATE1	;90������2000�N�� 2000-2089
+;	CP	90		;90以上は1900年代 1990-1999
+;	JR	NC,RDDATE1	;90未満は2000年代 2000-2089
 ;	LD	E,0D0H		;2000 & 0FFH D=007H
-	LD	DE,2000		;���ׂ�2000�N��ŏ��� 2000-2099
+	LD	DE,2000		;すべて2000年代で処理 2000-2099
 RDDATE1:
 	ADD	HL,DE
 	CALL	IN49SB		;MW
@@ -294,7 +301,7 @@ RDDATE2:
 	AND	7
 	RET
 
-_SYS2C:		;(BDOS)�����̊l��
+_SYS2C:		;(BDOS)時刻の獲得
 	PUSH	BC
 	LD	A,0EFH		;Read time
 	CALL	COMOUT
@@ -312,14 +319,14 @@ _SYS2C:		;(BDOS)�����̊l��
 IN49SB_BCD:
 	CALL	IN49SB
 ;------------------------
-;BCD��10�i����
+;BCDの10進数化
 ;in
 ;	A  : BCD
 ;out
-;	A  : 10�i��
+;	A  : 10進数
 ;------------------------
 	LD	C,A
-	AND	0F0H	;10�̈�
+	AND	0F0H	;10の位
 	RRCA
 	LD	B,A
 	RRCA
@@ -327,7 +334,7 @@ IN49SB_BCD:
 	ADD	A,B
 	LD	B,A
 	LD	A,C
-	AND	00FH	;1�̈�
+	AND	00FH	;1の位
 	ADD	A,B
 	RET
 
@@ -382,7 +389,7 @@ ANK:
 	LD	A,B
 	OR	038H
 	LD	B,A
-	DB	0EDH,071H	;OUT (C),0	Z80����`����	kanji
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令	kanji
 	RES	3,B
 	OUT	(C),E		;Text
 KANJIE:
@@ -602,7 +609,7 @@ LINECL:
 LINECL1:
 	SET	3,B
 	SET	4,B
-	DB	0EDH,071H	;OUT (C),0	Z80����`����	kanji
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令	kanji
 	RES	3,B
 	OUT	(C),H		;Text
 	RES	4,B
@@ -694,7 +701,7 @@ BEEP1:
 OT49SB:
 	PUSH	BC
 	CALL	CANW
-	LD	B,019H			;�T�u CPU(MSM80C49)
+	LD	B,019H			;サブ CPU(MSM80C49)
 	OUT	(C),A
 	POP	BC
 	RET
@@ -706,7 +713,7 @@ CANR:
 	IN	A,(C)
 	AND	020H
 	JR	NZ,CANR
-	LD	B,019H			;�T�u CPU(MSM80C49)
+	LD	B,019H			;サブ CPU(MSM80C49)
 	IN	A,(C)
 	POP	BC
 	RET
@@ -766,7 +773,7 @@ C1AX1:
 	LD	A,B
 	OR	038H
 	LD	B,A
-	DB	0EDH,071H	;OUT (C),0	Z80����`����	kanji
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令	kanji
 	RES	3,B
 	LD	A,020H
 	OUT	(C),A		;Text
@@ -847,32 +854,32 @@ SDMA:
 	RET
 
 SCRDMAD:
-	DB	0C3H		;WR6 ���Z�b�g
-	DB	09AH		;WR5 �X�g�b�v WAIT READY:HIGH
-	DB	065H		;WR0 �u���b�N��(LH)
+	DB	0C3H		;WR6 リセット
+	DB	09AH		;WR5 ストップ WAIT READY:HIGH
+	DB	065H		;WR0 ブロック長(LH)
 	DW	79
-	DB	01CH		;WR1 �|�[�gA�C���N�������g I/O
-	DB	018H		;WR0 �|�[�gA�A�h���X(LH)
+	DB	01CH		;WR1 ポートAインクリメント I/O
+	DB	018H		;WR0 ポートAアドレス(LH)
 
 UPSUB:
 	LD	A,(_WIDTH)
 	LD	E,A
 	LD	D,0
-	LD	A,0ADH		;WR4 �A�� �|�[�gB�J�n�A�h���X(LH)
+	LD	A,0ADH		;WR4 連続 ポートB開始アドレス(LH)
 	OUT	(C),A
 	OUT	(C),L		;SOURCE
 	OUT	(C),H
 	ADD	HL,DE
-	LD	A,01DH		;WR0 �|�[�gA�J�n�A�h���X(LH) �|�[�gA���|�[�gB �]��
+	LD	A,01DH		;WR0 ポートA開始アドレス(LH) ポートA→ポートB 転送
 	OUT	(C),A
 	OUT	(C),L		;DEST
 	OUT	(C),H
 GO_DMA:
 	LD	A,0CFH
-	OUT	(C),A		;WR6 ���[�h
+	OUT	(C),A		;WR6 ロード
 	LD	A,0B3H
-	OUT	(C),A		;WR6 ����RDY
-	OUT	(C),C		;WR6 �C�l�[�u��
+	OUT	(C),A		;WR6 強制RDY
+	OUT	(C),C		;WR6 イネーブル
 	RET
 
 SCRCL:

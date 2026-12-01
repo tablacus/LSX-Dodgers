@@ -2,6 +2,11 @@
 ;	LSX-Dodgers DISK2
 ;	MZ-700/1500
 
+;	EMMのBPB自動検出と可変セクタサイズ対応 EDRD/EDWT
+;	CMOSメモリ CDRD/CDWT
+;	RAMファイル RDRD/RDWT
+;	MZ-1500専用 G-RAM/PCG 24KBドライバ GDRD/GDWT
+
 ;	EMM DRIVER
 ;	1セクタ可変(256/512/1024)
 

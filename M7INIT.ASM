@@ -2,6 +2,11 @@
 ;	LSX-Dodgers INIT
 ;	MZ-700/1500
 
+;	MZ-700/1500向けLSX-Dodgers初期化モジュール（INIT）
+;	全DRAM切り替え（0E0H/0E1H）・BDOS／ベクタ／TRAP38配置
+;	MZ-1500 PCGバンク検出（0E5H/0E6H）とGRAMFL・サウンドマスク制御
+;	EMM BPB位置判定
+
 	JP	START
 	DW	MACW
 	DW	VER
@@ -10,7 +15,7 @@ START:
 	DI
 	IM	1
 	LD	SP,START
-	CALL	INIT		;NZ�Ȃ�AUTOEXEC�����s
+	CALL	INIT		;NZならAUTOEXECを実行
 	LD	HL,0
 	PUSH	HL
 	RET	Z
@@ -71,34 +76,34 @@ INIT:
 	LD	B,(HL)
 	DI
 	LD	A,1
-	OUT	(0E5H),A	;MZ-1500: PCG�o���N�؂�ւ�
+	OUT	(0E5H),A	;MZ-1500: PCGバンク切り替え
 	LD	C,(HL)
 	LD	A,C
 	ADD	A,0A5H
 	LD	E,A
 	LD	(HL),E
-	OUT	(0E6H),A	;MZ-1500: PCG�o���N�����
+	OUT	(0E6H),A	;MZ-1500: PCGバンクを閉じる
 	LD	(HL),C
 	LD	A,1
-	OUT	(0E5H),A	;MZ-1500: PCG�o���N�؂�ւ�
+	OUT	(0E5H),A	;MZ-1500: PCGバンク切り替え
 	LD	A,(HL)
 	CP	E
-	OUT	(0E6H),A	;MZ-1500: PCG�o���N�����
+	OUT	(0E6H),A	;MZ-1500: PCGバンクを閉じる
 	LD	(HL),B
 	EI
 	JR	Z,MZ1500
-	XOR	A		;MZ-700��PCG�o���N�����݂��Ȃ�
+	XOR	A		;MZ-700はPCGバンクが存在しない
 	LD	(GRAMFL),A
 MZ1500:
 	LD	IX,EMMFL
 	CALL	CHECK_EMM_BPB
 	CP	0EBH
 	JR	Z,EMM_BPB
-	LD	(IX+DPB_MAXSEC),2	;BPB��512�o�C�g�ڂ���n�܂�ꍇ�𒲂ׂ�
+	LD	(IX+DPB_MAXSEC),2	;BPBが512バイト目から始まる場合を調べる
 	CALL	CHECK_EMM_BPB
 	CP	(IX+DPB_FATID)
 	JR	NZ,EMM_BPB
-	LD	(IX+DPB_MAXSEC),0	;BPB���擪�̏ꍇ�ɖ߂�
+	LD	(IX+DPB_MAXSEC),0	;BPBが先頭の場合に戻す
 
 	LD	HL,0E003H		;SOUND MASK (MZ-1500)
 	XOR	A

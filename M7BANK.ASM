@@ -1,8 +1,13 @@
 
 ;	LSX-Dodgers IO
 ;	MZ-700/1500
-;	VRAM/KEY/TIMER(0D000H-0EFFFH)�ɃA�N�Z�X����̂�0D000H-0FFFFH�ɒu���Ȃ�����
-;
+;	VRAM/KEY/TIMER(0D000H-0EFFFH)にアクセスするので0D000H-0FFFFHに置けない部分
+
+;	MZ-700/1500固有の低レベルI/Oドライバ（0CFFEH以下配置）
+;	OUT (0E3H) / (0E1H) / (0E4H) によるMMIO・DRAM・モニタROM切り替え
+;	テキスト／カラーVRAM操作（CLR・PRINT・CLLINE・INSBS・SCRUP）
+;	キーデータ・VSYNC・任意MMIOとMZ-1500 PCGバンク（0E5H/0E6H）制御
+;	条件付き8253タイマ／8255割り込み初期化・処理（USE_8253）
 
 IO_BDOS:
 	OUT	(0E1H),A	;DRAM(D000H-FFFFH)
@@ -17,8 +22,8 @@ C1AX1:
 	XOR	A
 	LD	(DE),A		;Text
 	SET	3,D
-	LD	A,0		;���ȏ�������
-				;BDOS0+13H���O�����珑����������Ă������悤�ɂ���
+	LD	A,0		;自己書き換え
+				;BDOS0+13Hが外部から書き換えされても動くようにする
 ICSMC	EQU	$-1
 	LD	(DE),A		;Color
 	INC	DE
@@ -120,7 +125,7 @@ IO_INSBS1:
 	LD	E,(HL)
 	LD	(HL),C
 	LD	C,E
-IO_INCDEC	EQU	$	; ���ȏ�������
+IO_INCDEC	EQU	$	; 自己書き換え
 	INC	HL		;INS->INC HL or BS->DEC HL
 	DJNZ	IO_INSBS1
 	OUT	(0E1H),A	;DRAM(D000H-FFFFH)
@@ -157,16 +162,16 @@ SCRCL:
 
 RD_PCG:
 	DI
-	OUT	(0E5H),A	;MZ-1500: PCG�o���N�؂�ւ�
+	OUT	(0E5H),A	;MZ-1500: PCGバンク切り替え
 	LD	C,(HL)
 RW_PCG:
-	OUT	(0E6H),A	;MZ-1500: PCG�o���N�����
+	OUT	(0E6H),A	;MZ-1500: PCGバンクを閉じる
 	EI
 	RET
 
 WR_PCG:
 	DI
-	OUT	(0E5H),A	;MZ-1500: PCG�o���N�؂�ւ�
+	OUT	(0E5H),A	;MZ-1500: PCGバンク切り替え
 	LD	(HL),C
 	JR	RW_PCG
 
@@ -177,17 +182,17 @@ IO_MON:
 #IF EXISTS USE_8253
 INITINT:
 	OUT	(0E3H),A	;VRAM/KEY/TIMER(D000H-FFFFH)
-	LD	HL,0E007H	;HL=0E007H 8253 �R���g���[��
-	LD	(HL),0B0H	;Ch.2 �J�E���^�̉��ʃo�C�g����ʃo�C�g�̏��ɘA�����ăA�N�Z�X Mode 0 16�r�b�g�o�C�i��
-	LD	(HL),074H	;Ch.1 �J�E���^�̉��ʃo�C�g����ʃo�C�g�̏��ɘA�����ăA�N�Z�X Mode 2 16�r�b�g�o�C�i��
-	DEC	L		;0E006H 8253 Ch.2 �J�E���^
+	LD	HL,0E007H	;HL=0E007H 8253 コントロール
+	LD	(HL),0B0H	;Ch.2 カウンタの下位バイト→上位バイトの順に連続してアクセス Mode 0 16ビットバイナリ
+	LD	(HL),074H	;Ch.1 カウンタの下位バイト→上位バイトの順に連続してアクセス Mode 2 16ビットバイナリ
+	DEC	L		;0E006H 8253 Ch.2 カウンタ
 	LD	(HL),2
 	LD	(HL),0
-	DEC	L		;0E005H 8253 Ch.1 �J�E���^
+	DEC	L		;0E005H 8253 Ch.1 カウンタ
 	LD	(HL),A
 	LD	(HL),0
 	LD	A,L		;L=5
-	LD	(0E003H),A	;8255 �R���g���[���|�[�g�Ń|�[�gC(0E002H)��INTMSK��1�ɂ���
+	LD	(0E003H),A	;8255 コントロールポートでポートC(0E002H)のINTMSKを1にする
 	OUT	(0E1H),A	;DRAM(D000H-FFFFH)
 	RET
 #ENDIF
@@ -199,9 +204,9 @@ IO_INT8253:
 	LD	(INTMEM_SWC),A
 	OUT	(0E3H),A	;VRAM/KEY/TIMER(D000H-FFFFH)
 	LD	A,1
-	LD	(0E006H),A	;8253 Ch.2 �J�E���^
+	LD	(0E006H),A	;8253 Ch.2 カウンタ
 	XOR	A
-	LD	(0E006H),A	;8253 Ch.2 �J�E���^
+	LD	(0E006H),A	;8253 Ch.2 カウンタ
 	OUT	(0E1H),A	;DRAM(D000H-FFFFH)
 	JP	INT8253
 ROM8253E:

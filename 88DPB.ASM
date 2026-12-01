@@ -2,6 +2,10 @@
 ;	LSX-Dodgers DPB
 ;	PC-8801mkIISR
 
+;	PC-8801mkIISR向けドライブDPBテーブル（_DEVICE: A:〜H: 各32バイト）
+;	A:/B:（FDD0/FDD1）は2Dフォーマット・_FDRD/_FDWT・デバイス番号0A7Hで定義
+;	F:（EMEM）はBDRD/BDWTとBANKFL/BANKCL/BANKDVラベルによる拡張メモリ構成
+
 _DEVICE:
 
 ;	A:

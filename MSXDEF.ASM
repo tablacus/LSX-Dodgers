@@ -2,6 +2,11 @@
 ;	LSX-Dodgers DEF
 ;	MSX
 
+;	MSX向けLSX-Dodgersシステム定数・BIOS／ワーク配置定義（DEF）
+;	RUN=04000H / START2=0C800H / BDOS=0CB06H とWORKAD・FATBF・DTBUF・KBUF・SPBUF
+;	MSX BIOSエントリ・スロット／画面システムワーク・H_STKE／H_PHYDフック定義
+;	ASCII-8K／KONAMI-8KバンクセレクタとMAX_SEC_SZ_H=2（512Bセクタ前提）
+
 MAC	EQU	3	;MSX
 DEV	EQU	1
 

@@ -2,6 +2,13 @@
 ;	LSX-Dodgers INIT
 ;	PC-8801mkIISR
 
+;	èµ·å‹•æ™‚ï¼ˆSTART / INITï¼‰ã®åˆæœŸåŒ–å‡¦ç†
+;	é«˜é€ŸRAMã‚¢ã‚¯ã‚»ã‚¹ãƒ¢ãƒ¼ãƒ‰ã®åˆ‡ã‚Šæ›¿ãˆ
+;	ãƒ†ã‚­ã‚¹ãƒˆVRAMã®ã‚¯ãƒªã‚¢
+;	CRTC/DMACã®è¨­å®š
+;	æ‹¡å¼µRAMãƒãƒ³ã‚¯ã®æ¤œå‡ºã¨RAMãƒ‡ã‚£ã‚¹ã‚¯å®¹é‡ã®ç®—å‡º
+;	ã‚µãƒ–ã‚·ã‚¹ãƒ†ãƒ ã¨TRAP38ã®é…ç½®
+
 	JP	START
 	DW	MACW
 	DW	VER
@@ -10,7 +17,7 @@ START:
 	DI
 	IM	2
 	LD	SP,START
-	CALL	INIT		;NZ‚È‚çAUTOEXEC‚ðŽÀs
+	CALL	INIT		;NZãªã‚‰AUTOEXECã‚’å®Ÿè¡Œ
 	LD	HL,0
 	PUSH	HL
 	RET	Z
@@ -19,10 +26,10 @@ START:
 
 INIT:
 	IN	A,(032H)
-	AND	0EFH		;‚‘¬RAMƒAƒNƒZƒXƒ‚[ƒh/‚‘¬RAM
+	AND	0EFH		;é«˜é€ŸRAMã‚¢ã‚¯ã‚»ã‚¹ãƒ¢ãƒ¼ãƒ‰/é«˜é€ŸRAM
 	OUT	(032H),A
 
-	LD	HL,0F3C8H	;ƒeƒLƒXƒg‚ðƒNƒŠƒA
+	LD	HL,0F3C8H	;ãƒ†ã‚­ã‚¹ãƒˆã‚’ã‚¯ãƒªã‚¢
 	LD	DE,080E8H
 	LD	C,' '
 	LD	A,25
@@ -48,28 +55,28 @@ TVCL3:
 	LDIR
 
 	IN	A,(032H)
-	OR	010H		;‚‘¬RAMƒAƒNƒZƒXƒ‚[ƒh/ƒƒCƒ“RAM
+	OR	010H		;é«˜é€ŸRAMã‚¢ã‚¯ã‚»ã‚¹ãƒ¢ãƒ¼ãƒ‰/ãƒ¡ã‚¤ãƒ³RAM
 	OUT	(032H),A
 INIT_CRTC:
-	LD	A,3		;80Œ…
+	LD	A,3		;80æ¡
 	OUT	(030H),A
 	LD	(WK30),A
 
-	LD	A,022H		;25s 64K RAM
+	LD	A,022H		;25è¡Œ 64K RAM
 	OUT	(031H),A
 	LD	(WK31),A
 
 	LD	A,0FFH
-	OUT	(0E4H),A	;Š„‚èž‚ÝƒŒƒxƒ‹Ý’è
+	OUT	(0E4H),A	;å‰²ã‚Šè¾¼ã¿ãƒ¬ãƒ™ãƒ«è¨­å®š
 	LD	(WKE4),A
 	LD	A,0
-	OUT	(0E6H),A	;Š„‚èž‚Ýƒ}ƒXƒN
+	OUT	(0E6H),A	;å‰²ã‚Šè¾¼ã¿ãƒžã‚¹ã‚¯
 
-	LD	A,IVRTC/256	;Š„‚èž‚ÝƒxƒNƒ^
+	LD	A,IVRTC/256	;å‰²ã‚Šè¾¼ã¿ãƒ™ã‚¯ã‚¿
 	LD	I,A
 
 	LD	A,019H
-	OUT	(040H),A	;CRT I/F “¯ŠúƒrƒbƒgƒIƒ“
+	OUT	(040H),A	;CRT I/F åŒæœŸãƒ“ãƒƒãƒˆã‚ªãƒ³
 	LD	(WK40),A
 	CALL	VBLANK
 
@@ -119,48 +126,48 @@ IVBL1:
 	JR	NZ,IVBL1
 
 	LD	A,011H
-	OUT	(040H),A	;CRT I/F “¯ŠúƒrƒbƒgƒIƒt
+	OUT	(040H),A	;CRT I/F åŒæœŸãƒ“ãƒƒãƒˆã‚ªãƒ•
 	LD	(WK40),A
 
 	CALL	CURSOR_OFF
 BANK:
-	LD	BC,000E3H	;Šg’£RAM ƒoƒ“ƒN‘I‘ð
+	LD	BC,000E3H	;æ‹¡å¼µRAM ãƒãƒ³ã‚¯é¸æŠž
 	LD	HL,07F00H
 	LD	D,(HL)
 	DI
-	LD	A,1		;ƒŠ[ƒh‰Â
-	OUT	(0E2H),A	;Šg’£RAM ƒŠ[ƒh/ƒ‰ƒCƒg§Œä
-	OUT	(C),B		;Šg’£RAM ƒoƒ“ƒN‘I‘ð
+	LD	A,1		;ãƒªãƒ¼ãƒ‰å¯
+	OUT	(0E2H),A	;æ‹¡å¼µRAM ãƒªãƒ¼ãƒ‰/ãƒ©ã‚¤ãƒˆåˆ¶å¾¡
+	OUT	(C),B		;æ‹¡å¼µRAM ãƒãƒ³ã‚¯é¸æŠž
 	LD	A,(0)
 	CP	0EBH
 	JR	NZ,BANK1
 	LD	A,02BH
 	LD	(BANKDV),A
 BANK1:
-	LD	A,1		;ƒŠ[ƒh‰Â
-	OUT	(0E2H),A	;Šg’£RAM ƒŠ[ƒh/ƒ‰ƒCƒg§Œä
-	OUT	(C),B		;Šg’£RAM ƒoƒ“ƒN‘I‘ð
+	LD	A,1		;ãƒªãƒ¼ãƒ‰å¯
+	OUT	(0E2H),A	;æ‹¡å¼µRAM ãƒªãƒ¼ãƒ‰/ãƒ©ã‚¤ãƒˆåˆ¶å¾¡
+	OUT	(C),B		;æ‹¡å¼µRAM ãƒãƒ³ã‚¯é¸æŠž
 	LD	E,(HL)
 	LD	A,E
 	ADD	A,0A5H
-	LD	(HL),A		;ƒƒCƒ“ƒƒ‚ƒŠ‚É‘‚«ž‚Þ
+	LD	(HL),A		;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒªã«æ›¸ãè¾¼ã‚€
 	CP	(HL)
-	JR	Z,BANK2		;ƒƒCƒ“ƒƒ‚ƒŠ‚ª”½‰f‚³‚ê‚Ä‚¢‚é‚©H
-	LD	A,011H		;ƒ‰ƒCƒg/ƒŠ[ƒh‰Â
-	OUT	(0E2H),A	;Šg’£RAM ƒŠ[ƒh/ƒ‰ƒCƒg§Œä
+	JR	Z,BANK2		;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒªãŒåæ˜ ã•ã‚Œã¦ã„ã‚‹ã‹ï¼Ÿ
+	LD	A,011H		;ãƒ©ã‚¤ãƒˆ/ãƒªãƒ¼ãƒ‰å¯
+	OUT	(0E2H),A	;æ‹¡å¼µRAM ãƒªãƒ¼ãƒ‰/ãƒ©ã‚¤ãƒˆåˆ¶å¾¡
 	LD	A,E
 	ADD	A,0A5H
 	LD	(HL),A
 	CP	(HL)
-	LD	(HL),E		;Šg’£RAM ‚ÉŒ³‚Ì’l‚ð–ß‚·
-	JR	NZ,BANK2	;Šg’£RAM ‚É”½‰f‚µ‚Ä‚¢‚é‚©H
+	LD	(HL),E		;æ‹¡å¼µRAM ã«å…ƒã®å€¤ã‚’æˆ»ã™
+	JR	NZ,BANK2	;æ‹¡å¼µRAM ã«åæ˜ ã—ã¦ã„ã‚‹ã‹ï¼Ÿ
 	INC	B
 	BIT	4,B
 	JR	Z,BANK1
 BANK2:
-	XOR	A		;ƒ‰ƒCƒg/ƒŠ[ƒh•s‰Â
-	OUT	(0E2H),A	;Šg’£RAM ƒŠ[ƒh/ƒ‰ƒCƒg§Œä
-	LD	(HL),D		;ƒƒCƒ“ƒƒ‚ƒŠ ‚ÉŒ³‚Ì’l‚ð–ß‚·
+	XOR	A		;ãƒ©ã‚¤ãƒˆ/ãƒªãƒ¼ãƒ‰ä¸å¯
+	OUT	(0E2H),A	;æ‹¡å¼µRAM ãƒªãƒ¼ãƒ‰/ãƒ©ã‚¤ãƒˆåˆ¶å¾¡
+	LD	(HL),D		;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª ã«å…ƒã®å€¤ã‚’æˆ»ã™
 	LD	A,B
 	OR	A
 	JR	Z,NOBANK
@@ -178,21 +185,21 @@ BANK2:
 	CALL	CALC_FATLN
 	LD	(BANKFL),A
 NOBANK:
-				;‰Šú‰»
-	XOR	A		;ƒCƒjƒVƒƒƒ‰ƒCƒY
+				;åˆæœŸåŒ–
+	XOR	A		;ã‚¤ãƒ‹ã‚·ãƒ£ãƒ©ã‚¤ã‚º
 	CALL	PUTCOM
-	LD	A,16H		;‚‘¬ƒŒƒV[ƒuƒƒ‚ƒŠ
+	LD	A,16H		;é«˜é€Ÿãƒ¬ã‚·ãƒ¼ãƒ–ãƒ¡ãƒ¢ãƒª
 	CALL	PUTCOM
-	LD	A,DSS/256	;ŠJŽnƒAƒhƒŒƒXH
+	LD	A,DSS/256	;é–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹H
 	CALL	PUTDAT
-	XOR	A		;ŠJŽnƒAƒhƒŒƒXL
+	XOR	A		;é–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹L
 	CALL	PUTDAT
 	LD	BC,AT_DSSE-AT_DSS
 	BIT	0,C
 	JR	Z,SUBPG1
-	INC	BC		;‹ô”‚É‚·‚é
+	INC	BC		;å¶æ•°ã«ã™ã‚‹
 SUBPG1:
-	LD	A,B		;ƒoƒCƒg”H
+	LD	A,B		;ãƒã‚¤ãƒˆæ•°H
 	CALL	PUTDAT
 	LD	A,C
 	CALL	PUTDAT
@@ -246,14 +253,14 @@ INIT1:
 	CP	3
 	RET
 
-CALC_FATLN:	;FAT12‚ÌƒNƒ‰ƒXƒ^”‚©‚ç•K—v‚ÈFATƒTƒCƒY‚ð‹‚ß‚é(ƒZƒNƒ^ƒTƒCƒY512)
+CALC_FATLN:	;FAT12ã®ã‚¯ãƒ©ã‚¹ã‚¿æ•°ã‹ã‚‰å¿…è¦ãªFATã‚µã‚¤ã‚ºã‚’æ±‚ã‚ã‚‹(ã‚»ã‚¯ã‚¿ã‚µã‚¤ã‚º512)
 	LD	E,L
 	LD	D,H
 	ADD	HL,HL	;*2
 	ADD	HL,DE	;*3
 	SRL	H	;/2
-	RR	L	;1ƒNƒ‰ƒXƒ^•Ó‚è1.5ƒoƒCƒg•K—v
-	LD	DE,511	;Ø‚èã‚°‚é
+	RR	L	;1ã‚¯ãƒ©ã‚¹ã‚¿è¾ºã‚Š1.5ãƒã‚¤ãƒˆå¿…è¦
+	LD	DE,511	;åˆ‡ã‚Šä¸Šã’ã‚‹
 	ADD	HL,DE
 	LD	A,H
 	SRL	A

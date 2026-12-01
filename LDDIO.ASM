@@ -1,10 +1,15 @@
 
 ;	LSX-Dodgers DIO
 
+;	ディスクI/Oバッファ管理
+;	FAT12/FAT16のクラスタチェーン操作（GNCL / SNCL）
+;	BPBからDPBへの変換（BPB2DPB）
+;	2D/2HDメディア自動判別
+
 DRDX:
 	CALL	DRDY
 	RET	Z
-	CALL	DRDX1		;�f�[�^�o�b�t�@�̏���ۑ�
+	CALL	DRDX1		;データバッファの情報を保存
 	RET	C
 	PUSH	HL
 	PUSH	BC
@@ -20,17 +25,17 @@ POP_DE_BC_HL_RET:
 	POP	HL
 	RET
 
-;	CDE:�Z�N�^�ԍ�
+;	CDE:セクタ番号
 DRDN:
 	XOR	A
-DRDN1:	NOP			;���ȏ������� NOP / SCF
+DRDN1:	NOP			;自己書き換え NOP / SCF
 	JR	NC,DRDX
 DRDNX:
 	CALL	DRDY
 	RET	Z
 DRDX1:
 	CALL	DWTX
-				;�f�[�^�o�b�t�@�̓ǂݍ��񂾃h���C�u�E�Z�N�^����ۑ�
+				;データバッファの読み込んだドライブ・セクタ情報を保存
 	LD	(_DBSEC),DE
 	LD	A,C
 	LD	(_DBS24),A
@@ -40,11 +45,11 @@ DRDX1:
 	CALL	_CHGDRV
 	RET	NC
 DRDNE:
-	SBC	A,A		;CF=1�Ȃ��A=0FFH
+	SBC	A,A		;CF=1ならばA=0FFH
 	LD	(_DBDRV),A
 	RET
 
-;	CDE:�Z�N�^�ԍ�
+;	CDE:セクタ番号
 DRDY:
 	LD	A,(_DBS24)
 	CP	C
@@ -57,7 +62,7 @@ DRDY:
 	JR	NZ,POP_HL_RET
 
 	LD	HL,(_DBSEC)
-	SBC	HL,DE		;���XOR���g���Ă���̂�CF=0�̂͂�
+	SBC	HL,DE		;上でXORを使っているのでCF=0のはず
 POP_HL_RET:
 	POP	HL
 	RET
@@ -151,11 +156,11 @@ NCL1X:
 	LD	(NCLPAT_FATIX),A	;_FATIX
 	LD	HL,(_FATDRV)	;L=_FATDRV H=_FATIX
 	CP	H
-	LD	A,(_DRV)	;LD�ł̓t���O�͕ω����Ȃ�
+	LD	A,(_DRV)	;LDではフラグは変化しない
 	LD	(NCLPAT_FATDRV),A	;_FATDRV
-	JR	NZ,NCL2		;FATIX���Ⴄ
+	JR	NZ,NCL2		;FATIXが違う
 	CP	L
-	JR	NZ,NCL2		;�h���C�u���Ⴄ
+	JR	NZ,NCL2		;ドライブが違う
 	POP	HL
 	RET
 NCL2:
@@ -164,7 +169,7 @@ NCL2:
 	PUSH	IX
 	CALL	WTFATX
 	JR	C,POP_IX_DE_BC_HL_RET
-	LD	BC,0		;���ȏ������� C=_FATDRV B=_FATIX
+	LD	BC,0		;自己書き換え C=_FATDRV B=_FATIX
 NCLPAT_FATIX	EQU	$-1
 NCLPAT_FATDRV	EQU	$-2
 	LD	(_FATDRV),BC
@@ -184,7 +189,7 @@ NCL3:
 	RRCA
 	JR	NC,NCL3X1
 	LD	A,(SECSZ_H)
-	CP	4		;1�Z�N�^1024�o�C�g�̏ꍇ�͊�C���f�b�N�X�̍ۂɐ擪��512�o�C�g���炷
+	CP	4		;1セクタ1024バイトの場合は奇数インデックスの際に先頭を512バイトずらす
 	JR	NZ,NCL3X1
 	LD	BC,512
 	ADD	HL,BC
@@ -305,27 +310,27 @@ SNCL16:
 	JR	FAT_CHANGED
 
 ;------------------------
-;���̃Z�N�^��T���ۂ�_SECPS�̒l���`�F�b�N
+;次のセクタを探す際に_SECPSの値をチェック
 ;in
-;	DE : �Z�N�^�ԍ�
+;	DE : セクタ番号
 ;out
-;	DE : ���̃Z�N�^�ԍ�
+;	DE : 次のセクタ番号
 ;note
 ;
 ;------------------------
 NEXTX:
-	LD	A,0	;���ȏ�������
+	LD	A,0	;自己書き換え
 _SECPS	EQU	$-1
 	INC	A
-	AND	0	;���ȏ��������@1�N���X�^�̘_���Z�N�^��-1
+	AND	0	;自己書き換え　1クラスタの論理セクタ数-1
 _NCPAT	EQU	$-1
 	LD	(_SECPS),A
 	RET
 
 GNCLX:
 	CALL	NEXTX
-	RET	NZ	;1�N���X�^�̃Z�N�^�����̏ꍇ�͖߂�
-	JP	_GNCL	;���̃N���X�^��T��
+	RET	NZ	;1クラスタのセクタ未満の場合は戻る
+	JP	_GNCL	;次のクラスタを探す
 
 RDFAT:
 	LD	A,080H
@@ -350,7 +355,7 @@ RDFAT1:
 	CCF
 	RET	C
 	RR	(IX+DPB_FDMODE)
-	CCF			;�t���b�s�[�f�B�X�N��FD���[�h(2D/2HD)��؂�ւ���
+	CCF			;フロッピーディスクのFDモード(2D/2HD)を切り替える
 	RL	(IX+DPB_FDMODE)
 	LD	A,(_DRIVE)
 	AND	3
@@ -401,7 +406,7 @@ RDFAT0X:
 	BIT	3,A
 	JR	Z,RDFAT0X1
 	BIT	5,A
-	RET	NZ		;BPB���擾���Ă���ꍇ��FATID���`�F�b�N���Ȃ�
+	RET	NZ		;BPBを取得している場合はFATIDをチェックしない
 RDFAT0X1:
 	SCF
 	RET
@@ -414,7 +419,7 @@ POP_HL_SCF_RET:
 BPB2DPB:
 	CALL	BPB2DPB1
 	RET	NC
-	LD	DE,64		;BPB��IPL�������ł��Ȃ��ꍇ���l������BPB�����ɂ��炵���ꏊ���`�F�b�N����
+	LD	DE,64		;BPBとIPLが共存できない場合を考慮してBPBを後ろにずらした場所もチェックする
 	ADD	IY,DE
 BPB2DPB1:
 	LD	A,(IY+11)	;BPB_BytsPerSec
@@ -479,13 +484,13 @@ BPBDE1:
 
 	LD	A,(IX+DPB_DEVICE)
 	AND	00FH
-	CP	7		;�t���b�s�[
+	CP	7		;フロッピー
 	JR	NZ,NOT_FD
 	PUSH	HL
 	LD	C,(IY+24)	;BPB_SecPerTr
 	LD	(IX+DPB_MAXSEC),C
 	XOR	A
-	SLA	C		;���ʂȂ̂ŃZ�N�^�����Q�{
+	SLA	C		;両面なのでセクタ数を２倍
 	LD	B,16
 DIVSEC:				;MAXCYL = BPB_TotSec16 / (BPB_SecPerTr * 2)
 	ADD	HL,HL
@@ -497,23 +502,23 @@ DIVSEC:				;MAXCYL = BPB_TotSec16 / (BPB_SecPerTr * 2)
 DIVSEC1:
  	DJNZ	DIVSEC
 	LD	(IX+DPB_MAXCYL),L
-	POP	HL	;�����܂Ńt���b�s�[��p
+	POP	HL	;ここまでフロッピー専用
 NOT_FD:
 	LD	A,H
 	OR	L
-	LD	A,0		;LD�Ńt���O�͕ω����Ȃ��BBPB_TotSec16�� AHL �ň����ׁAA��0������
-	JR	NZ,BPB16BIT	;BPB_TotSec16���u0�v�̏ꍇ��BPB_TotSec32�Ōv�Z
+	LD	A,0		;LDでフラグは変化しない。BPB_TotSec16を AHL で扱う為、Aに0を入れる
+	JR	NZ,BPB16BIT	;BPB_TotSec16が「0」の場合はBPB_TotSec32で計算
 	CPL			;A=0FFH
-	ADD	A,(IY+35)	;�O�̂��߂ɑ��Z�N�^����24�r�b�g�𒴂���ꍇ�̓G���[��Ԃ�
+	ADD	A,(IY+35)	;念のために総セクタ数が24ビットを超える場合はエラーを返す
 	RET	C
-	LD	L,(IY+32)	;BPB_TotSec32 �� AHL ��24�r�b�g�ň���
-	LD	H,(IY+33)	;1�N���X�^�̘_���Z�N�^��(DPB_SECPCL)���ő�128�Ȃ̂ŁA
-	LD	A,(IY+34)	;FAT12,FAT16�ł͑��Z�N�^����24�r�b�g�𒴂��邱�Ƃ͖���
+	LD	L,(IY+32)	;BPB_TotSec32 は AHL の24ビットで扱う
+	LD	H,(IY+33)	;1クラスタの論理セクタ数(DPB_SECPCL)が最大128なので、
+	LD	A,(IY+34)	;FAT12,FAT16では総セクタ数が24ビットを超えることは無い
 BPB16BIT:
 	SBC	HL,DE		;DE=DPB_MAXDIR
 	SBC	A,0
 	LD	B,(IY+13)	;BPB_SecPerClus
-BPBTC1:				;���N���X�^��(AHL) = ���Z�N�^��(AHL) / �Z�N�^�T�C�Y(B)
+BPBTC1:				;総クラスタ数(AHL) = 総セクタ数(AHL) / セクタサイズ(B)
 	RR	B		;->CY
 	JR	C,BPBTC2
 	SRL	A
@@ -522,7 +527,7 @@ BPBTC1:				;���N���X�^��(AHL) = ���Z�N�^��(AHL) / �Z�N�^�T�C�Y(B)
 	JR	BPBTC1
 BPBTC2:
 	ADD	A,0FFH
-	RET	C		;�O�̂���(�N���X�^����16�r�b�g�𒴂���ꍇ)
+	RET	C		;念のため(クラスタ数が16ビットを超える場合)
 	INC	HL
 	INC	HL
 	LD	(IX+DPB_MAXCL),L
@@ -537,16 +542,16 @@ BPBTC2:
 	LD	L,A
 	JR	NC,BPBFAT1
 	OR	080H
-BPBFAT1:			;�����ł�CF=0
+BPBFAT1:			;ここではCF=0
 	LD	(IX+DPB_BPS),A
 CHECK_MAXSECSZ:
 	LD	A,(_MAX_SEC_SZ_H)
 	CP	L
-	RET	Z		;1�Z�N�^1024�o�C�g
-	DEC	L		;�ȉ��̃Z�N�^�T�C�Y�ɍ��v���Ȃ��ꍇ��CF=1�ŃG���[�ɂ���
-	RET	Z		;1�Z�N�^256�o�C�g
+	RET	Z		;1セクタ1024バイト
+	DEC	L		;以下のセクタサイズに合致しない場合はCF=1でエラーにする
+	RET	Z		;1セクタ256バイト
 	DEC	L
-	RET	Z		;1�Z�N�^512�o�C�g
+	RET	Z		;1セクタ512バイト
 	SCF
 	RET
 
@@ -563,7 +568,7 @@ DRD24:
 DRD24B:
 	PUSH	IX
 	LD	IX,(_DPB)
-	CALL	FDRD		;���ȏ��������i�f�B�X�N�ǂݍ��݁j
+	CALL	FDRD		;自己書き換え（ディスク読み込み）
 DRDPAT	EQU	$-2
 	POP	IX
 	RET
@@ -573,38 +578,38 @@ DWT24:
 DWT24B:
 	PUSH	IX
 	LD	IX,(_DPB)
-	CALL	FDWT		;���ȏ��������i�f�B�X�N�������݁j
+	CALL	FDWT		;自己書き換え（ディスク書き込み）
 DWTPAT	EQU	$-2
 	POP	IX
 	RET	NC
 	JP	_DISKE
 
 ;------------------------
-;FAT�̃Z�b�g�A�b�v
+;FATのセットアップ
 ;out
-;	B  : FAT�Z�N�^��
-;	DE : FAT�擪�Z�N�^�ԍ�
-;	HL : FAT�o�b�t�@�|�C���^
-;	CF : 1=�h���C�u�؂�ւ��G���[
+;	B  : FATセクタ数
+;	DE : FAT先頭セクタ番号
+;	HL : FATバッファポインタ
+;	CF : 1=ドライブ切り替えエラー
 ;note
-;	FAT�T�C�Y��FAT�o�b�t�@�𒴂���ꍇ��
-;	�ΏۃN���X�^�̈�==(_FATIX)�ɂ����
-;	FAT12:�ΏۃN���X�^1024����1.5KB��؂�ւ���
-;	FAT16:�ΏۃN���X�^512����1KB��؂�ւ���
+;	FATサイズがFATバッファを超える場合は
+;	対象クラスタ領域==(_FATIX)によって
+;	FAT12:対象クラスタ1024毎に1.5KBを切り替える
+;	FAT16:対象クラスタ512毎に1KBを切り替える
 ;------------------------
 FATSETUP:
 	LD	A,(_FATDRV)
-	CALL	CHGDRVR		;�h���C�u�؂�ւ�
+	CALL	CHGDRVR		;ドライブ切り替え
 	RET	C
 FATS2:
 	LD	A,(IX+DPB_BPS)	;512=2 1024=4
 	RRCA
-	CALL	FATSETUP12	;���ȏ�������
+	CALL	FATSETUP12	;自己書き換え
 FATSX	EQU	$-2
 	LD	HL,0
 	LD	C,D
 	LD	D,H
-	LD	A,(_FATIX)	;�͈�FAT12:0-3/FAT16:0-127(0-07FH):65535*2/1024
+	LD	A,(_FATIX)	;範囲FAT12:0-3/FAT16:0-127(0-07FH):65535*2/1024
 	LD	B,A
 	INC	B
 	LD	A,(IX+DPB_FATLN)
@@ -614,13 +619,13 @@ FAT_SKP:
 	ADD	HL,DE
 	SUB	E
 	JR	NC,FAT_SKP
-	BIT	0,(IX+DPB_FATLN+1)	;FAT�T�C�Y��0100H(256)�̏ꍇ
+	BIT	0,(IX+DPB_FATLN+1)	;FATサイズが0100H(256)の場合
 	RET	Z
 FAT1:
 	EX	DE,HL
-	OR	A		;0�̏ꍇ��0100H�Ƃ��Ĉ���
+	OR	A		;0の場合は0100Hとして扱う
 	JR	Z,FAT3
-	CP	C		;C=FAT�o�b�t�@�ɓǂݍ��߂�Z�N�^��
+	CP	C		;C=FATバッファに読み込めるセクタ数
 	JR	C,FAT2
 FAT3:
 	LD	A,C
@@ -635,11 +640,11 @@ FAT2:
 	LD	C,A
 	RET
 ;
-;	FAT�o�b�t�@�ɓǂݍ��߂�ő�̃Z�N�^����_FATIX�Ői�߂�Z�N�^��
+;	FATバッファに読み込める最大のセクタ数と_FATIXで進めるセクタ数
 ;	FATSETUP* (FAT12/FAT16)
 ;out
-;	D : FAT�o�b�t�@�ɓǂݍ��߂�ő�̃Z�N�^��
-;	E : _FATIX�Ői�߂�Z�N�^��
+;	D : FATバッファに読み込める最大のセクタ数
+;	E : _FATIXで進めるセクタ数
 FATSETUP12:
 	LD	DE,0606H	;256
 	RET	C
@@ -695,7 +700,7 @@ CHGDRV2:
 
 	POP	HL		;L=06:DPB_FATID H=07:DPB_SECPCL
 	LD	A,H
-	LD	(SPCPAT),A	;1�N���X�^�̘_���Z�N�^��
+	LD	(SPCPAT),A	;1クラスタの論理セクタ数
 	DEC	A
 	LD	(_NCPAT),A
 
@@ -715,16 +720,16 @@ CHGDRV2:
 	POP	HL		;L=0E:DPB_FATPS H=0F:DPB_BPS
 	LD	A,H		;DPB_BPS
 	AND	7
-	LD	(SECSZ_H),A	;1�Z�N�^�̃T�C�Y�̏��1�o�C�g 0x400 - 0x200 - 0x100
-				;1�Z�N�^512 2D/2DD/2HC/2HQ(2HD1.44MB)/EMM/BRAM/EMEM��
-				;1�Z�N�^1024 2HD/2HDE98��
-				;1�Z�N�^256 GRAM/RAMF/CMOS��
+	LD	(SECSZ_H),A	;1セクタのサイズの上位1バイト 0x400 - 0x200 - 0x100
+				;1セクタ512 2D/2DD/2HC/2HQ(2HD1.44MB)/EMM/BRAM/EMEM等
+				;1セクタ1024 2HD/2HDE98等
+				;1セクタ256 GRAM/RAMF/CMOS等
 				;1024	512	256
 				;4	2	1
 	ADD	A,A		;8	4	2
 	ADD	A,A		;010H	8	4
 	ADD	A,A		;020H	010H	8
-	LD	(SDECPAT),A	;1�Z�N�^�ӂ�̃f�B���N�g���G���g����
+	LD	(SDECPAT),A	;1セクタ辺りのディレクトリエントリ数
 
 	LD	H,0
 	LD	(_FATPS),HL
@@ -739,7 +744,7 @@ CHGDRV2:
 	POP	HL		;14:DPB_ADDCL
 	LD	(CLSPAT),HL
 
-	LD	SP,0		;����SP�𕜌�
+	LD	SP,0		;元のSPを復元
 SPPAT2	EQU	$-2
 	EI
 	LD	HL,(_DIRPS)
@@ -748,7 +753,7 @@ SPPAT2	EQU	$-2
 	LD	(MD_PAT),HL
 
 	LD	HL,(MAXCLP)
-	LD	DE,0-4086	;�N���X�^����4086����:FAT12 4086�ȏ�:FAT16
+	LD	DE,0-4086	;クラスタ数が4086未満:FAT12 4086以上:FAT16
 	ADD	HL,DE
 	JR	C,SETFAT16
 	LD	HL,GNCL		;FAT12
@@ -790,12 +795,12 @@ GETDPB:
 	RRCA
 	RRCA
 	RRCA
-	DB	0DDH		;Z80����`����
+	DB	0DDH		;Z80未定義命令
 	LD	L,A		;LD	IXL,A
-	DB	0DDH		;Z80����`����
+	DB	0DDH		;Z80未定義命令
 	LD	H,_DEVICE/256	;LD	IXH,_DEVICE/256
 	LD	A,(IX+DPB_FATLN)
-	AND	A		;CF=0�̈�
+	AND	A		;CF=0の為
 	BIT	5,(IX+DPB_BPS)
 	RET	NZ		;FAT16
 	BIT	5,(IX+DPB_DEVICE)
@@ -812,7 +817,7 @@ FFLUSH:
 	LD	(_FATIX),A
 	CPL			;0FFH
 	LD	(_FATDRV),A
-	DB	03EH		;����PUSH AF���X�L�b�v
+	DB	03EH		;次のPUSH AFをスキップ
 FFLUSHBUF:
 	PUSH	AF
 	CALL	DWTX

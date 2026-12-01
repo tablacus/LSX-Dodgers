@@ -2,12 +2,17 @@
 ;	LSX-Dodgers IO
 ;	MSX
 
-_SYS04	EQU	_ERROR		;(BDOS)�O���o��
-_SYS05	EQU	_ERROR		;(BDOS)�v�����^�o��
-_SYS1C	EQU	_ERROR		;(BDOS)�f�B�X�N�̏������݋֎~��
-_SYS1E	EQU	_ERROR		;(BDOS)�t�@�C�������̐ݒ�
-_SYS20	EQU	_ERROR		;(BDOS)���p�Ҕԍ��̐ݒ�Ɠǂݏo��
-_SYS2E	EQU	_ERROR		;(BDOS)�x���t�@�C�E�t���O�̐ݒ�
+;	MSX向けコンソール・RTC・インタースロットコールドライバ（IO）
+;	BDOSコンソール（_SYS01?_SYS0B）・RTC（_SYS2A/_SYS2C）・GETL・FLGET（CBIOS切替対応）
+;	_GETSLT・ENASLT（00H/40H/80H・拡張スロット／0FFFFH・SPBUF退避）によるスロット制御
+;	CALLF・CALSLT・RDSLT・WRSLT・INT38H（INT38H_SUB／ROM_SLT-1経由呼び出し）
+
+_SYS04	EQU	_ERROR		;(BDOS)外部出力
+_SYS05	EQU	_ERROR		;(BDOS)プリンタ出力
+_SYS1C	EQU	_ERROR		;(BDOS)ディスクの書き込み禁止化
+_SYS1E	EQU	_ERROR		;(BDOS)ファイル属性の設定
+_SYS20	EQU	_ERROR		;(BDOS)利用者番号の設定と読み出し
+_SYS2E	EQU	_ERROR		;(BDOS)ベリファイ・フラグの設定
 
 INT	EQU	0
 INTCTCE	EQU	0
@@ -37,7 +42,7 @@ PRINT:
 	LD	A,E
 	JR	MSG_A
 
-_SYS01:		;(BDOS)�R���\�[������
+_SYS01:		;(BDOS)コンソール入力
 	CALL	_SYS07
 MSG_A:
 	CP	3
@@ -72,17 +77,17 @@ MSG_CR:
 	POP	AF
 	RET
 
-_SYS02:		;(BDOS)�R���\�[���o��
+_SYS02:		;(BDOS)コンソール出力
 	CALL	BREAK
 	JP	_PRINT
 
-_SYS06:		;(BDOS)�R���\�[�����ړ��o��
+_SYS06:		;(BDOS)コンソール直接入出力
 	LD	A,E
 	INC	A
 	JP	Z,_INKEY
 	JP	_PRINT
 
-_SYS08:		;(BDOS)�G�R�[�Ȃ��R���\�[������
+_SYS08:		;(BDOS)エコーなしコンソール入力
 	CALL	_SYS07
 	CP	3
 	CALL	Z,_BREAK
@@ -170,7 +175,7 @@ INKEY:
 	RET	Z
 	JR	FLGET
 
-_SYS0A:		;(BDOS)���������
+_SYS0A:		;(BDOS)文字列入力
 	PUSH	BC
 	PUSH	HL
 	PUSH	DE
@@ -273,7 +278,7 @@ GETL3:
 	JR	NZ,GETL3
 	RET
 
-_SYS0B:		;(BDOS)�R���\�[����Ԃ̃`�F�b�N
+_SYS0B:		;(BDOS)コンソール状態のチェック
 CONSTX:
 	PUSH	BC
 	PUSH	DE
@@ -287,26 +292,26 @@ CONSTX:
 	POP	BC
 	RET
 
-_SYS2A:		;(BDOS)���t�̊l��
-	LD	C,11		;�N/Year��HL
+_SYS2A:		;(BDOS)日付の獲得
+	LD	C,11		;年/Year→HL
 	CALL	RDCLK_BCD
 	LD	L,A
 	LD	H,0
 	LD	A,(EXBRSA)
 	OR	A
 	JR	Z,SX2A1
-	LD	DE,1980		;1980�N�`2079�N
+	LD	DE,1980		;1980年～2079年
 	ADD	HL,DE
 SX2A1:
-	LD	C,9		;��/Month��D
+	LD	C,9		;月/Month→D
 	CALL	RDCLK_BCD
 	LD	D,A
 
-	LD	C,7		;��/Day��E
+	LD	C,7		;日/Day→E
 	CALL	RDCLK_BCD
 	LD	E,A
 
-	LD	C,6		;�j��/Week��A
+	LD	C,6		;曜日/Week→A
 RDCLK:
 	PUSH	IX
 	LD	IX,REDCLK
@@ -328,31 +333,31 @@ WRCLK:
 	JR	WRCLK1
 
 RDCLK_BCD:
-	CALL	RDCLK		;1�̈�
+	CALL	RDCLK		;1の位
 	LD	B,A
 	INC	C
-	CALL	RDCLK		;10�̈�
+	CALL	RDCLK		;10の位
 	ADD	A,A		;*2
 	LD	C,A
 	ADD	A,A		;*4
 	ADD	A,A		;*8
 	ADD	A,C		;*10(8+2)
-	ADD	A,B		;1�̈�
+	ADD	A,B		;1の位
 	RET
 
-_SYS2C:		;(BDOS)�����̊l��
-	LD	BC,00115H		;12���Ԍv/24���Ԍv�̐ݒ��24���Ԍv��
+_SYS2C:		;(BDOS)時刻の獲得
+	LD	BC,00115H		;12時間計/24時間計の設定を24時間計に
 	CALL	WRCLK
-	LD	C,4		;H=��/Hour
+	LD	C,4		;H=時/Hour
 	CALL	RDCLK_BCD
 	LD	H,A
-	LD	C,2		;L=��/Minute
+	LD	C,2		;L=分/Minute
 	CALL	RDCLK_BCD
 	LD	L,A
-	LD	C,0		;D=�b/Second
+	LD	C,0		;D=秒/Second
 	CALL	RDCLK_BCD
 	LD	D,A
-	XOR	A		;E=1/100�b
+	XOR	A		;E=1/100秒
 	LD	E,A
 	RET
 
@@ -403,7 +408,7 @@ CTRL02:
 	LD	C,A
 	SUB	H	;CSRX
 	ADD	A,2
-	LD	B,A	;�J�[�\�����E�̕�����
+	LD	B,A	;カーソルより右の文字数
 	LD	H,C	;LINLEN
 	PUSH	BC
 	CALL	LOC0
@@ -432,7 +437,7 @@ INSERT:
 	LD	C,A
 	SUB	H	;CSRX
 	INC	A
-	LD	B,A	;�J�[�\�����E�̕�����
+	LD	B,A	;カーソルより右の文字数
 	PUSH	BC
 	CALL	LOC0
 	POP	BC
@@ -480,24 +485,24 @@ LOC3:
 
 CALSLT_R:
 	PUSH	IY
-	LD	IY,(EXPTBL-1)	;���C��ROM�X���b�g
+	LD	IY,(EXPTBL-1)	;メインROMスロット
 	CALL	_CALSLT
 	POP	IY
 	RET
 
 ;
-; �C���^�[�X���b�g�R�[��
-; �y�[�W3 �ɔz�u
+; インタースロットコール
+; ページ3 に配置
 
 AT_GETSLT	EQU	04000H+$$
 
 ;
-;	���݂̃X���b�g��m��
+;	現在のスロットを知る
 ;in
-;HL�����2�r�b�g�Ő؂�ւ���y�[�W���w��
+;HL←上位2ビットで切り替えるページを指定
 ;out
-;A���X���b�g
-;��ROM�ARAM�̗����̃��[�`�����g�����ߐ�ΔԒn���g��Ȃ�
+;A→スロット
+;※ROM、RAMの両方のルーチンを使うため絶対番地を使わない
 _GETSLT:
 	PUSH	HL
 	IN	A,(0A8H)
@@ -507,13 +512,13 @@ _GETSLT:
 	BIT	6,H
 	LD	HL,EXPTBL
 	JR	NZ,GETSLT_40H
-GETSLT_00H:				;�y�[�W0
+GETSLT_00H:				;ページ0
 	AND	3
 	ADD	A,L
 	LD	L,A
 	BIT	7,(HL)
 	JR	Z,GETSLT_1
-	ADD	A,SLTTBL-EXPTBL		;�g���X���b�g�����[�N�A���A����擾
+	ADD	A,SLTTBL-EXPTBL		;拡張スロットをワークアリアから取得
 	LD	L,A
 	LD	A,(HL)
 GETSLT_3:
@@ -527,12 +532,12 @@ GETSLT_2:
 	OR	H
 	POP	HL
 	RET
-GETSLT_1:				;�X���b�g�͊g������Ă��Ȃ�
+GETSLT_1:				;スロットは拡張されていない
 	SUB	LOW EXPTBL
 	POP	HL
 	RET
 
-GETSLT_40H:				;�y�[�W1
+GETSLT_40H:				;ページ1
 	RRCA
 	RRCA
 	AND	3
@@ -549,7 +554,7 @@ GETSLT_HIGH:
 	BIT	6,H
 	LD	HL,EXPTBL
 	JR	NZ,GETSLT_C0H
-GETSLT_80H:				;�y�[�W2
+GETSLT_80H:				;ページ2
 	RRCA
 	RRCA
 	RRCA
@@ -566,7 +571,7 @@ GETSLT_80H:				;�y�[�W2
 	RRCA
 	JR	GETSLT_2
 
-GETSLT_C0H:				;�y�[�W3
+GETSLT_C0H:				;ページ3
 	RLCA
 	RLCA
 	AND	3
@@ -581,11 +586,11 @@ GETSLT_C0H:				;�y�[�W3
 	RLCA
 	JR	GETSLT_3
 
-SAME_SLOT_00H:			;�y�[�W0�ƃy�[�W3�̃X���b�g������
+SAME_SLOT_00H:			;ページ0とページ3のスロットが同一
 	OUT	(0A8H),A
-	LD	A,(0FFFFH)	;�g���X���b�g�̐؂�ւ�
+	LD	A,(0FFFFH)	;拡張スロットの切り替え
 	CPL
-	AND	0FCH		;�y�[�W0�}�X�N
+	AND	0FCH		;ページ0マスク
 	OR	C
 	LD	(0FFFFH),A
 	LD	(HL),A
@@ -593,12 +598,12 @@ SAME_SLOT_00H:			;�y�[�W0�ƃy�[�W3�̃X���b�g������
 
 ENASLT_HIGH:
 	BIT	6,H
-	RET	NZ			;�y�[�W3�̓X���b�g�؂�ւ��s��
+	RET	NZ			;ページ3はスロット切り替え不可
 ;
-;�y�[�W2����ENASLT
+;ページ2専門のENASLT
 ;in
-;A���X���b�g
-;�j��
+;A←スロット
+;破壊
 ;ABCHL
 ;
 ENASLT_80H:
@@ -611,12 +616,12 @@ ENASLT_80H:
 	RLCA
 	LD	C,A
 	IN	A,(0A8H)
-	LD	B,0CFH	;�y�[�W2�}�X�N
+	LD	B,0CFH	;ページ2マスク
 	AND	B
 	OR	C
 	BIT	7,L
 	JP	Z,ENASLT_NOEXT
-			;�g���X���b�g�̏���
+			;拡張スロットの処理
 	PUSH	DE
 	CALL	ENATBL_BIOS_CHECK
 	RLCA
@@ -630,9 +635,9 @@ ENASLT_80H:
 ;
 ;ENASLT
 ;in
-;A���X���b�g
-;HL�����2�r�b�g�Ő؂�ւ���y�[�W���w��
-;�j��
+;A←スロット
+;HL←上位2ビットで切り替えるページを指定
+;破壊
 ;ABCHL
 ;
 ENASLT:
@@ -646,11 +651,11 @@ _ENASLT_00H:
 	AND	3
 	LD	C,A
 	IN	A,(0A8H)
-	AND	0FCH	;�y�[�W0�}�X�N
+	AND	0FCH	;ページ0マスク
 	OR	C
 	BIT	7,H
 	JR	Z,ENASLT_NOEXT
-			;�g���X���b�g�̏���
+			;拡張スロットの処理
 	PUSH	DE
 	LD	B,H
 	CALL	ENATBL
@@ -660,10 +665,10 @@ _ENASLT_00H:
 	LD	A,E
 	CP	D
 	POP	DE
-	JR	Z,SAME_SLOT_00H	;�y�[�W0�ƃy�[�W3�̃X���b�g������̏ꍇ
+	JR	Z,SAME_SLOT_00H	;ページ0とページ3のスロットが同一の場合
 	LD	H,B
 ENASLT_SUB:
-	LD	A,H		;�y�[�W3�ŃX���b�g���w�肷�邽�߂Ƀy�[�W1��ROM�̃��[�`�����g��
+	LD	A,H		;ページ3でスロットを指定するためにページ1のROMのルーチンを使う
 	PUSH	IX
 	LD	IX,ENASLT_00H
 INT38H_SUB1:
@@ -697,45 +702,45 @@ ENASLT_BIOS:
 ENATBL_BIOS_CHECK:
 	LD	D,A
 	LD	A,(0000H)
-	CP	0F3H	;0000H �� DI �̏ꍇ�̓y�[�W0�� BIOS �Ƃ݂Ȃ�
+	CP	0F3H	;0000H が DI の場合はページ0は BIOS とみなす
 	JR	Z,ENASLT_BIOS
 	LD	H,L
 	LD	A,D
 ENATBL:
-	LD	D,A	;��{�X���b�g�ɏo�͂���l
-			;�Ώۂ̊g���X���b�g��؂�ւ��邽�߂Ɋ�{�X���b�g��؂�ւ���
+	LD	D,A	;基本スロットに出力する値
+			;対象の拡張スロットを切り替えるために基本スロットを切り替える
 	LD	A,H
 	AND	3
-	LD	C,A	;C=�X���b�g#
+	LD	C,A	;C=スロット#
 
-	;�X���b�g�e�[�u��
+	;スロットテーブル
 	LD	L,LOW SLTTBL
 	ADD	A,L
 	LD	L,A
-			;�Ώۂ̊g���X���b�g��؂�ւ��邽�߂Ɋ�{�X���b�g��؂�ւ���
-	LD	A,C	;C=�X���b�g#
+			;対象の拡張スロットを切り替えるために基本スロットを切り替える
+	LD	A,C	;C=スロット#
 	RRCA
-	RRCA		;�y�[�W3
+	RRCA		;ページ3
 	LD	C,A
-	LD	A,D	;��{�X���b�g�ɏo�͂���l
-	AND	03FH	;�y�[�W3�}�X�N
+	LD	A,D	;基本スロットに出力する値
+	AND	03FH	;ページ3マスク
 	OR	C
-	LD	E,A	;��{�X���b�g�Ńy�[�W3�ɃX���b�g�����蓖�Ă�
+	LD	E,A	;基本スロットでページ3にスロットを割り当てる
 	LD	A,H
 	AND	00CH
 	LD	H,HIGH SLTTBL
 	RET
 ENASLT_NOEXT_00H:
 
-ENASLT_NOEXT:				;�X���b�g���g������Ă��Ȃ��ꍇ
+ENASLT_NOEXT:				;スロットが拡張されていない場合
 	OUT	(0A8H),A
 	RET
 
 ;
-;�y�[�W1����ENASLT
+;ページ1専門のENASLT
 ;in
-;A���X���b�g
-;�j��
+;A←スロット
+;破壊
 ;ABCHL
 ;
 ENASLT_40H:
@@ -746,12 +751,12 @@ ENASLT_40H:
 	RLCA
 	LD	C,A
 	IN	A,(0A8H)
-	LD	B,0F3H	;�y�[�W1�}�X�N
+	LD	B,0F3H	;ページ1マスク
 	AND	B
 	OR	C
 	BIT	7,L
 	JR	Z,ENASLT_NOEXT
-			;�g���X���b�g�̏���
+			;拡張スロットの処理
 	PUSH	DE
 	CALL	ENATBL_BIOS_CHECK
 	LD	C,A
@@ -778,7 +783,7 @@ CALLF:
 CALSLT:
 	DI
 	EX	AF,AF'
-	PUSH	AF		;��AF��ۑ�
+	PUSH	AF		;裏AFを保存
 	PUSH	HL
 	LD	HL,08002H
 	ADD	HL,SP
@@ -787,7 +792,7 @@ CALSLT:
 	CALL	CALSLT_2
 CALSLT_E:
 	EX	AF,AF'
-	POP	AF		;�ۑ�������AF
+	POP	AF		;保存した裏AF
 	EX	AF,AF'
 	RET
 CALSLT_1:
@@ -892,7 +897,7 @@ INT38H:
 	LD	HL,08002H
 	ADD	HL,SP
 	JR	C,INT38H1
-	LD	(INTSP),SP	;�X�^�b�N�|�C���^�ۑ�
+	LD	(INTSP),SP	;スタックポインタ保存
 	LD	SP,SPBUF
 	CALL	INT38H_SUB
 	LD	SP,0

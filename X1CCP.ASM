@@ -2,6 +2,8 @@
 ;	LSX-Dodgers CCP
 ;	X1/turbo/Z
 
+;	ウォームブート時のスタック復元、割り込みベクタの再設定、CRTCの初期化
+
 WBOOT1:
 	DI
 	LD	SP,(SYSTEM+1)

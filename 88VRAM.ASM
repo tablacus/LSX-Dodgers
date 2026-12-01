@@ -2,6 +2,9 @@
 ;	LSX-Dodgers VRAM
 ;	PC-8801mkIISR
 
+;	88のテキストVRAM（TVRAMTOP）を扱う画面制御
+;	エスケープ／コントロールコード処理（ESC / CTRL / SCR など）を実装
+
 AT_VRAM:
 	ORG	0F000H,AT_VRAM-OFFSET
 ESC1:

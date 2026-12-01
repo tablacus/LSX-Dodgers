@@ -2,6 +2,11 @@
 ;	LSX-Dodgers DPB
 ;	MSX
 
+;	MSX向けドライブDPBテーブル（_DEVICE〜MSX_E）
+;	A:/B:（ROM0/ROM1）は_FDRD/_FDWT・デバイス番号02EH・先頭BANK（1/46）指定
+;	E:〜H:（DSK0/DSK1/DSK2/DSK7）はPDRD/PDWT・デバイス番号02DH・UNITNO 0..2,7
+;	C:/D:はDS 32領域、715クラスタ／3セクタ・クラスタ／0F9H FATID構成
+
 _DEVICE:
 
 ;	A:

@@ -2,6 +2,8 @@
 ;	LSX-Dodgers DISK
 ;	MZ-700/1500
 
+;	ã‚¹ãƒˆãƒ¬ãƒ¼ã‚¸ãƒ‰ãƒ©ã‚¤ãƒæœ¬ä½“ï¼ˆMB8876 FDCã®è² è«–ç†ãƒ‡ãƒ¼ã‚¿ãƒã‚¹å¯¾å¿œ FDRD/FDWT
+
 SEEK:
 	LD	B,16
 	LD	C,(IX+DPB_MAXSEC)
@@ -17,7 +19,7 @@ DIV1:
 DIV2:
 	DJNZ	DIV1
 
-	INC	A	;Å¬‚ÌƒZƒNƒ^‚Í‚PŒÅ’è
+	INC	A	;æœ€å°ã®ã‚»ã‚¯ã‚¿ã¯ï¼‘å›ºå®š
 	LD	D,L	;TRACK
 	LD	E,A	;SECTOR
 
@@ -25,11 +27,11 @@ DIV2:
 	CP	4
 	CCF
 	RET	C
-	OR	084H		;Motor on + ƒhƒ‰ƒCƒuƒZƒŒƒNƒg—LŒø
-	OUT	(0DCH),A	;ƒ‚[ƒ^/ƒhƒ‰ƒCƒuƒZƒŒƒNƒg§ŒäƒŒƒWƒXƒ^
+	OR	084H		;Motor on + ãƒ‰ãƒ©ã‚¤ãƒ–ã‚»ãƒ¬ã‚¯ãƒˆæœ‰åŠ¹
+	OUT	(0DCH),A	;ãƒ¢ãƒ¼ã‚¿/ãƒ‰ãƒ©ã‚¤ãƒ–ã‚»ãƒ¬ã‚¯ãƒˆåˆ¶å¾¡ãƒ¬ã‚¸ã‚¹ã‚¿
 	SRL	D		;CYLINDER
 	SBC	A,A
-	OUT	(0DDH),A	;ƒwƒbƒhƒZƒŒƒNƒg§ŒäƒŒƒWƒXƒ^
+	OUT	(0DDH),A	;ãƒ˜ãƒƒãƒ‰ã‚»ãƒ¬ã‚¯ãƒˆåˆ¶å¾¡ãƒ¬ã‚¸ã‚¹ã‚¿
 
 	CALL	SETMODE
 	RET	C
@@ -37,9 +39,9 @@ DIV2:
 	CALL	DRIVE
 	CP	0FFH		;A=0FFH Unknown CYLINDER
 	CALL	Z,FDCRES	;Restore
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
-	OUT	(0D9H),A	;MB8876 ƒgƒ‰ƒbƒNƒŒƒWƒXƒ^
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
+	OUT	(0D9H),A	;MB8876 ãƒˆãƒ©ãƒƒã‚¯ãƒ¬ã‚¸ã‚¹ã‚¿
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
 	SUB	D
 	RET	Z		;No seek
 
@@ -49,11 +51,11 @@ DIV2:
 	RET	C
 
 	LD	A,D
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
-	OUT	(0DBH),A	;MB8876 ƒf[ƒ^ƒŒƒWƒXƒ^
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
+	OUT	(0DBH),A	;MB8876 ãƒ‡ãƒ¼ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 	LD	(HL),D
 
-	LD	C,018H		;FDC TypeIƒRƒ}ƒ“ƒh Seek
+	LD	C,018H		;FDC TypeIã‚³ãƒžãƒ³ãƒ‰ Seek
 FDCCMD2:
 	LD	A,(_SEEKSP)
 	OR	C
@@ -81,8 +83,8 @@ SETMODE:
 READY:
 	LD	B,128
 READY2:
-	IN	A,(0D8H)	;MB8876 ƒXƒe[ƒ^ƒX/ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
+	IN	A,(0D8H)	;MB8876 ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹/ã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
 	AND	C		;NOT READY,BUSY
 	RET	Z
 	CALL	RD556VSYNC
@@ -95,13 +97,13 @@ READY2:
 
 FDCRES:
 	LD	(HL),0
-	LD	C,8		;FDC TypeIƒRƒ}ƒ“ƒh Restore
+	LD	C,8		;FDC TypeIã‚³ãƒžãƒ³ãƒ‰ Restore
 	JR	FDCCMD2
 
 FDMOFF:
 	PUSH	AF
-	XOR	A		;Motor off(ƒhƒ‰ƒCƒuƒZƒŒƒNƒg–³Œø)
-	OUT	(0DCH),A	;ƒ‚[ƒ^/ƒhƒ‰ƒCƒuƒZƒŒƒNƒg§ŒäƒŒƒWƒXƒ^
+	XOR	A		;Motor off(ãƒ‰ãƒ©ã‚¤ãƒ–ã‚»ãƒ¬ã‚¯ãƒˆç„¡åŠ¹)
+	OUT	(0DCH),A	;ãƒ¢ãƒ¼ã‚¿/ãƒ‰ãƒ©ã‚¤ãƒ–ã‚»ãƒ¬ã‚¯ãƒˆåˆ¶å¾¡ãƒ¬ã‚¸ã‚¹ã‚¿
 	POP	AF
 	RET
 
@@ -110,12 +112,12 @@ SECSET_FDCCMD:
 SECSET:
 	PUSH	AF
 	LD	A,E
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
-	OUT	(0DAH),A	;MB8876 ƒZƒNƒ^ƒŒƒWƒXƒ^
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
+	OUT	(0DAH),A	;MB8876 ã‚»ã‚¯ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 	POP	AF
 COMSET:
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
-	OUT	(0D8H),A	;MB8876 ƒXƒe[ƒ^ƒX/ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
+	OUT	(0D8H),A	;MB8876 ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹/ã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
 DELAY0:
 	LD	A,26
 DELAY:
@@ -123,14 +125,14 @@ DELAY:
 	JR	NZ,DELAY
 	RET
 
-DRIVE:					;ƒhƒ‰ƒCƒu‚ÌƒVƒŠƒ“ƒ_‚ð“¾‚é
+DRIVE:					;ãƒ‰ãƒ©ã‚¤ãƒ–ã®ã‚·ãƒªãƒ³ãƒ€ã‚’å¾—ã‚‹
 	LD	HL,(_DRIVE)
 	LD	H,_CYL0/256
 	SET	7,L
 	LD	A,(HL)
 	RET
 
-RNF:					;ƒhƒ‰ƒCƒu‚ÌƒVƒŠƒ“ƒ_‚ðƒŠƒZƒbƒg
+RNF:					;ãƒ‰ãƒ©ã‚¤ãƒ–ã®ã‚·ãƒªãƒ³ãƒ€ã‚’ãƒªã‚»ãƒƒãƒˆ
 	CALL	DRIVE
 	LD	(HL),0FFH
 	RET
@@ -142,10 +144,10 @@ RETRY:	DB	2
 
 WTTRK:
 	LD	B,1
-	LD	A,0F4H		;FDC TypeIIIƒRƒ}ƒ“ƒh Write Track
+	LD	A,0F4H		;FDC TypeIIIã‚³ãƒžãƒ³ãƒ‰ Write Track
 	JR	WTTRK1
 FDWT:
-	LD	A,0A0H		;FDC TypeIIƒRƒ}ƒ“ƒh Write Sector
+	LD	A,0A0H		;FDC TypeIIã‚³ãƒžãƒ³ãƒ‰ Write Sector
 WTTRK1:
 	LD	(FDCSMC),A
 DWTBL:
@@ -162,21 +164,21 @@ DWT0:
 	JR	C,ERRDW
 	DI
 	CALL	SECSET_FDCCMD
-	LD	C,0DBH		;MB8876 ƒf[ƒ^ƒŒƒWƒXƒ^
+	LD	C,0DBH		;MB8876 ãƒ‡ãƒ¼ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 DWT1:
 	LD	A,(HL)
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
 	LD	D,A
 
 DWT2:
-	IN	A,(0D8H)	;MB8876 ƒXƒe[ƒ^ƒX/ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
+	IN	A,(0D8H)	;MB8876 ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹/ã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
 	RRCA
 	JR	NC,DWT4
 	RRCA
 	JR	NC,DWT2
 DWT3:
-	OUT	(C),D		;MB8876 ƒf[ƒ^ƒŒƒWƒXƒ^
+	OUT	(C),D		;MB8876 ãƒ‡ãƒ¼ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 	INC	HL
 	JR	DWT1
 
@@ -216,7 +218,7 @@ ERRDW:
 	RET
 
 FDRD:
-	LD	A,080H		;FDC TypeIIƒRƒ}ƒ“ƒh Read Sector
+	LD	A,080H		;FDC TypeIIã‚³ãƒžãƒ³ãƒ‰ Read Sector
 	LD	(FDCSMC),A
 DRDBL:
 	LD	A,B
@@ -232,14 +234,14 @@ DRD0:
 	DI
 	CALL	SECSET_FDCCMD
 DRD1:
-	IN	A,(0D8H)	;MB8876 ƒXƒe[ƒ^ƒX/ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
+	IN	A,(0D8H)	;MB8876 ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹/ã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
 	RRCA
 	JR	NC,DRD3
 	RRCA
 	JR	NC,DRD1
-	IN	A,(0DBH)	;MB8876 ƒf[ƒ^ƒŒƒWƒXƒ^
-	CPL			;ƒf[ƒ^ƒoƒX‚ª•‰˜_—
+	IN	A,(0DBH)	;MB8876 ãƒ‡ãƒ¼ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
+	CPL			;ãƒ‡ãƒ¼ã‚¿ãƒã‚¹ãŒè² è«–ç†
 	LD	(HL),A
 	INC	HL
 	JR	DRD1

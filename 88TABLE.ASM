@@ -1,5 +1,7 @@
 
-;	LSX-Dodgers TABLE �L�[�̃e�[�u��
+;	LSX-Dodgers TABLE キーのテーブル
+
+;	キーマトリクス走査用の通常・SHIFT・CTRL変換テーブル（KEY_TABLE、SHIFT_TABLE、CTRL_TABLE）を定義
 
 KEY_TABLE:
 	DB	'0','1','2','3','4','5','6','7'	;0

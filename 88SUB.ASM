@@ -2,6 +2,10 @@
 ;	LSX-Dodgers SUB DISK SYSTEM
 ;	PC-8801mkIISR
 
+;	ãƒ‡ã‚£ã‚¹ã‚¯ã‚µãƒ–ã‚·ã‚¹ãƒ†ãƒ ï¼ˆDSSï¼‰å´ã®å¸¸é§ãƒ«ãƒ¼ãƒãƒ³ç¾¤
+;	Î¼PD765A FDCã®ã‚·ãƒ¼ã‚¯ãƒ»ãƒªãƒ¼ãƒ‰ï¼ãƒ©ã‚¤ãƒˆï¼ˆREADDISKEX / WRITEDISKEXã€8å›žãƒ«ãƒ¼ãƒ—å±•é–‹ã«ã‚ˆã‚‹é«˜é€Ÿè»¢é€ï¼‰
+;	ãƒªãƒˆãƒ©ã‚¤ã€çµæžœç¢ºèªï¼ˆCHECKRESULTï¼‰
+
 AT_DSS:
 	ORG	DSS,AT_DSS-OFFSET
 	JP	READDISKEX
@@ -17,14 +21,14 @@ AT_DSS:
 
 S_PARAMS:
 	DS	16
-S_UNITNO	EQU	S_PARAMS	;Å‘åƒZƒNƒ^ƒTƒCƒY << 1 + ƒ†ƒjƒbƒg”Ô† 0:ƒhƒ‰ƒCƒuA 1:ƒhƒ‰ƒCƒuB
-S_DPS		EQU	S_PARAMS+1	;1ƒgƒ‰ƒbƒN‚ÌƒZƒNƒ^”
-S_SECTOR_R	EQU	S_PARAMS+2	;ƒZƒNƒ^”Ô†
-S_TRACK		EQU	S_PARAMS+3	;ƒgƒ‰ƒbƒN”Ô†
-S_FDMODE	EQU	S_PARAMS+4	;FDƒ‚[ƒhØ‚è‘Ö‚¦ $FF:2D/2DD $FE:2HD
-S_SECSIZE_N	EQU	S_PARAMS+5	;N ƒZƒNƒ^ƒTƒCƒY
-S_BYTE_H	EQU	S_PARAMS+6	;ƒoƒCƒg”H
-S_MAXCL		EQU	S_PARAMS+7	;ƒVƒŠƒ“ƒ_”
+S_UNITNO	EQU	S_PARAMS	;æœ€å¤§ã‚»ã‚¯ã‚¿ã‚µã‚¤ã‚º << 1 + ãƒ¦ãƒ‹ãƒƒãƒˆç•ªå· 0:ãƒ‰ãƒ©ã‚¤ãƒ–A 1:ãƒ‰ãƒ©ã‚¤ãƒ–B
+S_DPS		EQU	S_PARAMS+1	;1ãƒˆãƒ©ãƒƒã‚¯ã®ã‚»ã‚¯ã‚¿æ•°
+S_SECTOR_R	EQU	S_PARAMS+2	;ã‚»ã‚¯ã‚¿ç•ªå·
+S_TRACK		EQU	S_PARAMS+3	;ãƒˆãƒ©ãƒƒã‚¯ç•ªå·
+S_FDMODE	EQU	S_PARAMS+4	;FDãƒ¢ãƒ¼ãƒ‰åˆ‡ã‚Šæ›¿ãˆ $FF:2D/2DD $FE:2HD
+S_SECSIZE_N	EQU	S_PARAMS+5	;N ã‚»ã‚¯ã‚¿ã‚µã‚¤ã‚º
+S_BYTE_H	EQU	S_PARAMS+6	;ãƒã‚¤ãƒˆæ•°H
+S_MAXCL		EQU	S_PARAMS+7	;ã‚·ãƒªãƒ³ãƒ€æ•°
 
 S_CMD_STATUS:
 	DB	0
@@ -64,7 +68,7 @@ WRDISK3:
 	LD	A,B
 	OR	D
 	LD	(S_LEFT),A
-	IN	A,(0F8H)	;FDC ƒÊPD765A TC“ü—Í
+	IN	A,(0F8H)	;FDC Î¼PD765A TCå…¥åŠ›
 	EI
 	HALT
 	CALL	CHECKRESULT
@@ -122,21 +126,21 @@ GETPARAMS1:
 
 SEEK:
 	PUSH	HL
-	LD	A,(S_FDMODE)	;FDƒ‚[ƒhØ‚è‘Ö‚¦ $FF:2D/2DD $FE:2HD
+	LD	A,(S_FDMODE)	;FDãƒ¢ãƒ¼ãƒ‰åˆ‡ã‚Šæ›¿ãˆ $FF:2D/2DD $FE:2HD
 	RRA
 	CCF
 	SBC	A,A
 	PUSH	AF
 	AND	5
 	LD	C,A
-	LD	A,(S_MAXCL)	;ƒVƒŠƒ“ƒ_”
-	ADD	A,0-45		;ƒI[ƒo[ƒgƒ‰ƒbƒN‚ðl—¶‚µ‚Ä40+ƒ¿
+	LD	A,(S_MAXCL)	;ã‚·ãƒªãƒ³ãƒ€æ•°
+	ADD	A,0-45		;ã‚ªãƒ¼ãƒãƒ¼ãƒˆãƒ©ãƒƒã‚¯ã‚’è€ƒæ…®ã—ã¦40+Î±
 	SBC	A,A
 	AND	4
 	OR	C
-	LD	C,0FFH-5	;ƒ}ƒXƒN
+	LD	C,0FFH-5	;ãƒžã‚¹ã‚¯
 	LD	B,A
-	LD	A,(S_UNITNO)	;(MAX_SEC_SZ_H << 1) + UNITNO(0:ƒhƒ‰ƒCƒuA 1:ƒhƒ‰ƒCƒuB)
+	LD	A,(S_UNITNO)	;(MAX_SEC_SZ_H << 1) + UNITNO(0:ãƒ‰ãƒ©ã‚¤ãƒ–A 1:ãƒ‰ãƒ©ã‚¤ãƒ–B)
 	OR	A
 	JR	Z,SET_WKF4
 	SLA	B
@@ -146,17 +150,17 @@ SET_WKF4:
 	AND	C
 	OR	B
 	LD	C,A
-	OUT	(0F4H),A	;ƒhƒ‰ƒCƒu§Œä
-	AND	0FFH-020H	;CLK‚Ì•ª‚Í”²‚¢‚Ä‚¨‚­
+	OUT	(0F4H),A	;ãƒ‰ãƒ©ã‚¤ãƒ–åˆ¶å¾¡
+	AND	0FFH-020H	;CLKã®åˆ†ã¯æŠœã„ã¦ãŠã
 	LD	B,A
 	POP	AF
 	AND	020H		;bit5:CLK
 	OR	B
-	OUT	(0F4H),A	;ƒhƒ‰ƒCƒu§Œä
+	OUT	(0F4H),A	;ãƒ‰ãƒ©ã‚¤ãƒ–åˆ¶å¾¡
 	LD	(S_WKF4),A
 	LD	B,A
 	XOR	C
-	AND	020H		;CLK‚ª•Ï‰»‚µ‚½‚çˆê’èŽžŠÔ‘Ò‚Â
+	AND	020H		;CLKãŒå¤‰åŒ–ã—ãŸã‚‰ä¸€å®šæ™‚é–“å¾…ã¤
 	JR	Z,NOCHGCLK
 	LD	HL,0F060H
 WAIT_CLK:
@@ -185,7 +189,7 @@ NOSPECIFY:
 	LD	A,D		;TRACK
 	SRL	A		;CYLINDER
 	LD	A,00FH		;SEEK
-	JR	NZ,SEEK1	;0ƒVƒŠƒ“ƒ_‚Ìê‡‚ÍRECALIBRATEA‚»‚êˆÈŠO‚ÍSEEK‚ðŽg‚¤
+	JR	NZ,SEEK1	;0ã‚·ãƒªãƒ³ãƒ€ã®å ´åˆã¯RECALIBRATEã€ãã‚Œä»¥å¤–ã¯SEEKã‚’ä½¿ã†
 	LD	A,7		;RECALIBRATE
 SEEK1:
 	RST	20H
@@ -193,7 +197,7 @@ SEEK1:
 	RST	20H
 	LD	A,D		;TRACK
 	SRL	A		;CYLINDER
-	CALL	NZ,20H		;SEEK‚Ìê‡‚¾‚¯ŒÄ‚Ô(0ƒVƒŠƒ“ƒ_‚Ìê‡‚ÍRECALIBRATE‚ðŽg‚¤‚Ì‚ÅƒVƒŠƒ“ƒ_‚ÌÝ’è‚Í•s—v)
+	CALL	NZ,20H		;SEEKã®å ´åˆã ã‘å‘¼ã¶(0ã‚·ãƒªãƒ³ãƒ€ã®å ´åˆã¯RECALIBRATEã‚’ä½¿ã†ã®ã§ã‚·ãƒªãƒ³ãƒ€ã®è¨­å®šã¯ä¸è¦)
 	EI
 	HALT
 	LD	A,8		;SENSE
@@ -238,75 +242,75 @@ FDCOMMAND2:
 	LD	E,020H		;NO SERVICE
 	RST	20H
 
-	LD	HL,DSS_DATA	;ŠJŽnƒAƒhƒŒƒX
+	LD	HL,DSS_DATA	;é–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹
 	LD	A,B		;EOT
 	RST	20H
 
-	LD	BC,000FBH	;B:ƒoƒCƒg”L C:FDC ƒÊPD765A ƒf[ƒ^ƒŒƒWƒXƒ^
+	LD	BC,000FBH	;B:ãƒã‚¤ãƒˆæ•°L C:FDC Î¼PD765A ãƒ‡ãƒ¼ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 	LD	A,054H		;GSL
 	RST	20H
 
 	LD	A,(S_BYTE_H)
-	LD	D,A		;ƒoƒCƒg”H
+	LD	D,A		;ãƒã‚¤ãƒˆæ•°H
 
 	XOR	A		;DTL
 	RST	20H
 	AND	A
 	RET
 
-RDDISK1:			;‚‘¬‰»‚Ìˆ×‚Éƒ‹[ƒv“WŠJx8
+RDDISK1:			;é«˜é€ŸåŒ–ã®ç‚ºã«ãƒ«ãƒ¼ãƒ—å±•é–‹x8
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E		;NO SERVICE
 	RET	Z
 	INI
@@ -316,59 +320,59 @@ RDDISK1:			;‚‘¬‰»‚Ìˆ×‚Éƒ‹[ƒv“WŠJx8
 	JP	NZ,RDDISK1
 	RET
 
-WRDISK1:			;‚‘¬‰»‚Ìˆ×‚Éƒ‹[ƒv“WŠJx8
+WRDISK1:			;é«˜é€ŸåŒ–ã®ç‚ºã«ãƒ«ãƒ¼ãƒ—å±•é–‹x8
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
 
 	EI
 	HALT
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	AND	E
 	RET	Z
 	OUTI
@@ -382,7 +386,7 @@ RESULTEX:
 	LD	A,(S_CMD_STATUS)
 	INC	A
 	JR	Z,RESULTEX1
-	LD	A,(S_BYTE_H)	;ƒoƒCƒg”H
+	LD	A,(S_BYTE_H)	;ãƒã‚¤ãƒˆæ•°H
 RESULTEX1:
 	RST	18H
 	JP	MAIN
@@ -418,11 +422,11 @@ GETDEVSTAT:
 	RST	20H
 
 RDFDC:
-	IN	A,(0FAH)	;FDC ƒÊPD765A ƒXƒe[ƒ^ƒXƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FAH)	;FDC Î¼PD765A ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	CPL
-	AND	0C0H		;RQM‚ÆDIO‚ª—¼•û1‚É‚È‚é‚Ü‚Å‘Ò‚Â
+	AND	0C0H		;RQMã¨DIOãŒä¸¡æ–¹1ã«ãªã‚‹ã¾ã§å¾…ã¤
 	JR	NZ,RDFDC
-	IN	A,(0FBH)	;FDC ƒÊPD765A ƒf[ƒ^ƒŒƒWƒXƒ^ƒŠ[ƒh
+	IN	A,(0FBH)	;FDC Î¼PD765A ãƒ‡ãƒ¼ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿ãƒªãƒ¼ãƒ‰
 	RET
 
 	ORG	$$+OFFSET,$$	;$DEPHASE

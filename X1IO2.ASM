@@ -1,9 +1,10 @@
 
 ;	LSX-Dodgers IO2
 ;	X1/turbo/Z
-;	(–¢Žg—p)ƒƒ‚ƒŠ‚ª‹ó‚¢‚½‚ç–ß‚µ‚½‚¢
 
-_SYS03:		;(BDOS)ŠO•”“ü—Í
+;	(æœªä½¿ç”¨)ãƒ¡ãƒ¢ãƒªãŒç©ºã„ãŸã‚‰æˆ»ã—ãŸã„
+
+_SYS03:		;(BDOS)å¤–éƒ¨å…¥åŠ›
 	DI
 	PUSH	BC
 SIOAD:	LD	BC,01F91H
@@ -38,7 +39,7 @@ BREAK2:
 SIOAD0:	LD	BC,01F91H
 	JR	BREAK2X
 
-_SYS04:		;(BDOS)ŠO•”o—Í
+_SYS04:		;(BDOS)å¤–éƒ¨å‡ºåŠ›
 	PUSH	BC
 SIOAD1:	LD	BC,01F91H
 XMIT1:
@@ -55,7 +56,7 @@ XMIT1:
 	RET
 
 
-_SYS05:		;(BDOS)ƒvƒŠƒ“ƒ^o—Í
+_SYS05:		;(BDOS)ãƒ—ãƒªãƒ³ã‚¿å‡ºåŠ›
 	PUSH	BC
 	LD	BC,01A01H
 _S05X1:

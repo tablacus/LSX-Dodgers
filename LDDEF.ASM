@@ -1,11 +1,13 @@
 
 ;	LSX-Dodgers DEF
 
+;   OS共通のシステム変数・DPBオフセット定義
+
 VER_1   EQU	1
 VER_2   EQU	6
-VER_3   EQU	3
-MACW	EQU	MAC + 01D00H	;�@��t���O��LD���ʃt���O
-MACD	EQU	MAC + DEV * 256	;�@��t���O�ƃf�o�C�X�t���O
+VER_3   EQU	4
+MACW	EQU	MAC + 01D00H	;機種フラグとLD判別フラグ
+MACD	EQU	MAC + DEV * 256	;機種フラグとデバイスフラグ
 VER	EQU	VER_1 * 256 + VER_2 * 16 + VER_3
 
 _DVSW	EQU	00004H

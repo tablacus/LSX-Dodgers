@@ -2,8 +2,9 @@
 ;	LSX-Dodgers CPU
 ;	X1/turbo/Z
 
-;	�m���^�[�{�p�p�b�`
-;	DMA���g���ē]�����Ă��镔����CPU�ɍ����ւ���
+;	ノンターボ（無印X1）用パッチ
+;	DMAを持たない機種向けに
+;	画面スクロールやFDC（MB8877A）のセクタリード/ライトをCPUポーリング処理へ差し替えるルーチン
 
 AT_SCR1:
 	EXX
@@ -104,7 +105,7 @@ ERRDR:
 
 AT_WTTRK:
 	LD	B,1
-	LD	A,0F4H		;FDC TypeIII�R�}���h Write Track
+	LD	A,0F4H		;FDC TypeIIIコマンド Write Track
 	JP	AT_WTTRK1+AT_R
 
 AT_SCRN:
@@ -113,7 +114,7 @@ AT_SCRN:
 AT_SCRE:
 
 AT_DWT:
-	LD	A,0A0H		;FDC TypeII�R�}���h Write Sector
+	LD	A,0A0H		;FDC TypeIIコマンド Write Sector
 AT_WTTRK1:
 	LD	(FDCSWC),A
 DWTBL:
@@ -129,12 +130,12 @@ DWT0:
 	JP	C,ERRDW+AT_RS
 	DI
 	CALL	SECSET_FDCCMD
-	LD	C,0FBH		;MB8877A �f�[�^���W�X�^
+	LD	C,0FBH		;MB8877A データレジスタ
 DWT1:
 	LD	D,(HL)
 DWT2:
 	LD	A,B
-	IN	A,(0F8H)	;MB8877A �X�e�[�^�X�^�R�}���h���W�X�^
+	IN	A,(0F8H)	;MB8877A ステータス／コマンドレジスタ
 	RRCA
 	JR	NC,DWT4
 	RRCA
@@ -164,7 +165,7 @@ AT_WTB:	LD	B,1
 	RET
 
 AT_DRD:
-	LD	A,080H		;FDC TypeII�R�}���h Read Sector
+	LD	A,080H		;FDC TypeIIコマンド Read Sector
 	LD	(FDCSWC),A
 DRDBL:
 	LD	A,B
@@ -179,10 +180,10 @@ DRD0:
 	JP	C,ERRDR+AT_RS
 	DI
 	CALL	SECSET_FDCCMD
-	LD	C,0FBH		;MB8877A �f�[�^���W�X�^
+	LD	C,0FBH		;MB8877A データレジスタ
 DRD1:
 	LD	A,B
-	IN	A,(0F8H)	;MB8877A �X�e�[�^�X�^�R�}���h���W�X�^
+	IN	A,(0F8H)	;MB8877A ステータス／コマンドレジスタ
 	RRCA
 	JR	NC,DRD3
 	RRCA

@@ -2,6 +2,12 @@
 ;	LSX-Dodgers INIT
 ;	X1/turbo/Z
 
+;	ブート直後のハードウェア初期化
+;	CTC/SIO/DMAの設定
+;	サブCPU(80C49)通信
+;	X1/turboの機種判定
+;	バンクメモリ/EMMの容量検出とFATサイズ計算
+
 	JP	START
 	DW	MACW
 	DW	VER
@@ -10,11 +16,11 @@ START:
 	DI
 	IM	2
 	LD	SP,EXTSP
-	CALL	INIT		;NZ�Ȃ�AUTOEXEC�����s
+	CALL	INIT		;NZならAUTOEXECを実行
 	LD	HL,0
 	PUSH	HL
 	PUSH	AF
-				;2HD��1�Z�N�^1024�o�C�g�ŋN����(Japan2HD)
+				;2HD等1セクタ1024バイトで起動時(Japan2HD)
 	LD	A,(0FE0CH)
 	CP	4
 	JR	NZ,NOT_2HD2014
@@ -72,16 +78,16 @@ INISIO:
 	LD	D,1
 	OUT	(C),D
 
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 	LD	C,093H
 	OUT	(C),D
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 	LD	C,099H		;INIT SIO
 	LD	D,1
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 	LD	C,09BH
 	OUT	(C),D
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 
 	LD	C,080H		;INIT DMA
 	LD	HL,0C306H
@@ -102,7 +108,7 @@ INIDMA:
 	DEC	C
 	DEC	C
 
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 	LD	A,CTC0-CPM_BOOT
 	OUT	(C),A
 
@@ -138,20 +144,20 @@ SINIT2:
 	OUT	(C),A
 
 	LD	C,0C0H
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 
 	INC	C
 	LD	A,40
 	OUT	(C),A
 
 	INC	C
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 
 	INC	C
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 
 	LD	C,0C5H
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 
 TEXT:
 	LD	C,0B0H
@@ -167,10 +173,10 @@ TEXT1:
 	DEC	D
 	JR	NZ,TEXT1
 	LD	BC,01FB0H
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 
 	LD	C,0C4H
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 
 	LD	BC,01A01H
 	IN	A,(C)
@@ -190,13 +196,13 @@ PRN:
 	XOR	A
 	CALL	FILL_MEMORY
 
-	LD	A,(0FF87H)	;�N���h���C�u
+	LD	A,(0FF87H)	;起動ドライブ
 	AND	06FH
 	CP	8
 	JR	C,INIDRV
 	XOR	A
 INIDRV:
-	LD	(_DVSW),A	;�J�����g�h���C�u
+	LD	(_DVSW),A	;カレントドライブ
 
 	LD	A,0C3H		;JP
 	LD	HL,CPM_WBOOT
@@ -221,7 +227,7 @@ INIDRV:
 	JP	(HL)
 	LD	(0000FH),A
 				;KEY
-	LD	A,0E6H		;�L�[�f�[�^�ǂݏo��
+	LD	A,0E6H		;キーデータ読み出し
 	CALL	COMOUT
 	CALL	IN49SB
 	PUSH	AF
@@ -247,13 +253,13 @@ KEYR:
 NON:
 	LD	HL,AT_SCR1
 	LD	DE,SCR1
-	LD	BC,SCRNE-SCR1	;�]����̃T�C�Y�m�F�p
+	LD	BC,SCRNE-SCR1	;転送先のサイズ確認用
 	LD	BC,AT_SCRE-AT_SCR1
 	LDIR
 
 	LD	HL,AT_DWT
 	LD	DE,WTTRK
-	LD	BC,DMAE-WTTRK	;�]����̃T�C�Y�m�F�p
+	LD	BC,DMAE-WTTRK	;転送先のサイズ確認用
 	LD	BC,AT_CPUE-AT_DWT
 	LDIR
 
@@ -265,12 +271,12 @@ NON:
 	LD	(_FDWT+1),HL
 	LD	HL,AT_SCRN+AT_RS
 	LD	(_SCRN+1),HL
-						;�m���^�[�{��2D/2HD�؂�ւ����s��Ȃ�
+						;ノンターボは2D/2HD切り替えを行わない
 	LD	IX,_DEVICE
-	RES	7,(IX+DPB_DEVICE)		;A�h���C�u
-	RES	7,(IX+DPB_DEVICE+32)		;B�h���C�u
-	RES	7,(IX+DPB_DEVICE+32*2)		;C�h���C�u
-	RES	7,(IX+DPB_DEVICE+32*3)		;D�h���C�u
+	RES	7,(IX+DPB_DEVICE)		;Aドライブ
+	RES	7,(IX+DPB_DEVICE+32)		;Bドライブ
+	RES	7,(IX+DPB_DEVICE+32*2)		;Cドライブ
+	RES	7,(IX+DPB_DEVICE+32*3)		;Dドライブ
 
 	LD	HL,0
 	LD	(X1PAT),HL
@@ -291,7 +297,7 @@ BIOSOK:
 	LD	A,0C3H		;JP
 	LD	(00018H),A
 NOBIOS:
-	LD	A,01FH		;�X�^�[�g�|�[�g
+	LD	A,01FH		;スタートポート
 	IN	A,(0F0H)
 	RRCA
 	JR	C,CRT1
@@ -304,13 +310,13 @@ CRT1:
 	SUB	2
 	JR	NZ,BANK
 
-;	XOR	A		;���ł�0�̃n�Y
-TZ1:				;DPB�̃��[�h��2HD�ɂ��Ă���
+;	XOR	A		;すでに0のハズ
+TZ1:				;DPBのモードを2HDにしておく
 	PUSH	AF
 	CALL	_GETDPB
 	LD	A,(IX+DPB_DEVICE)
 	AND	08FH
-	CP	087H		;�t���b�s�[�Ő؂�ւ���ON
+	CP	087H		;フロッピーで切り替えがON
 	JR	NZ,TZ2
 	RES	0,(IX+DPB_FDMODE)
 TZ2:
@@ -393,16 +399,16 @@ ECHECK2:
 	OUT	(C),A
 	CP	0EBH
 	JR	Z,EMM_BPB
-	LD	(IX+DPB_MAXSEC),2	;BPB��512�o�C�g�ڂ���n�܂�ꍇ�𒲂ׂ�
+	LD	(IX+DPB_MAXSEC),2	;BPBが512バイト目から始まる場合を調べる
 	CALL	EADR0
 	IN	A,(C)
 	CP	(IX+DPB_FATID)
 	JR	Z,EMM_NOBPB
-	LD	(IX+DPB_DEVICE),026H	;BPB���g��
+	LD	(IX+DPB_DEVICE),026H	;BPBを使う
 	LD	HL,0-11
 	JR	EMM_BPB1
 EMM_BPB:
-	LD	(IX+DPB_DEVICE),026H	;BPB���g��
+	LD	(IX+DPB_DEVICE),026H	;BPBを使う
 EMM_NOBPB:
 	LD	(IX+DPB_MAXSEC),0
 	LD	HL,0-9
@@ -432,7 +438,7 @@ KEYR1:
 	CALL	MSX
 
 	DI
-	LD	L,0-2		;CALL�̃X�^�b�N�����炷
+	LD	L,0-2		;CALLのスタック分減らす
 	ADD	HL,SP
 	LD	DE,0FF00H
 	LD	B,L
@@ -449,7 +455,7 @@ KEYR1:
 	LD	BC,AT_TRAPE-AT_TRAP38
 	LDIR
 
-	LD	A,0E6H		;�L�[�f�[�^�ǂݏo��
+	LD	A,0E6H		;キーデータ読み出し
 	CALL	COMOUT
 	CALL	IN49SB
 	CALL	IN49SB
@@ -475,7 +481,7 @@ CHKCTC:
 INICTC1:
 	INC	C
 	OUT	(C),D
-	DB	0EDH,071H	;OUT (C),0	Z80����`����
+	DB	0EDH,071H	;OUT (C),0	Z80未定義命令
 	DEC	E
 	JR	NZ,INICTC1
 	POP	BC
@@ -516,14 +522,14 @@ SETCRT1:
 	OUTI
 	RET
 
-CALC_FATLN:	;FAT12�̃N���X�^������K�v��FAT�T�C�Y�����߂�(�Z�N�^�T�C�Y512)
+CALC_FATLN:	;FAT12のクラスタ数から必要なFATサイズを求める(セクタサイズ512)
 	LD	E,L
 	LD	D,H
 	ADD	HL,HL	;*2
 	ADD	HL,DE	;*3
 	SRL	H	;/2
-	RR	L	;1�N���X�^�ӂ�1.5�o�C�g�K�v
-	LD	DE,511	;�؂�グ��
+	RR	L	;1クラスタ辺り1.5バイト必要
+	LD	DE,511	;切り上げる
 	ADD	HL,DE
 	LD	A,H
 	SRL	A

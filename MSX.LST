@@ -8,6 +8,11 @@
                                 ;   LSX-Dodgers DEF
                                 ;   MSX
                                 
+                                ;   MSX向けLSX-Dodgersシステム定数・BIOS／ワーク配置定義（DEF）
+                                ;   RUN=04000H / START2=0C800H / BDOS=0CB06H とWORKAD・FATBF・DTBUF・KBUF・SPBUF
+                                ;   MSX BIOSエントリ・スロット／画面システムワーク・H_STKE／H_PHYDフック定義
+                                ;   ASCII-8K／KONAMI-8KバンクセレクタとMAX_SEC_SZ_H=2（512Bセクタ前提）
+                                
        0003                     MAC EQU 3   ;MSX
        0001                     DEV EQU 1
                                 
@@ -100,12 +105,14 @@
                                 
                                 ;   LSX-Dodgers DEF
                                 
+                                ;   OS共通のシステム変数・DPBオフセット定義
+                                
        0001                     VER_1   EQU 1
        0006                     VER_2   EQU 6
-       0003                     VER_3   EQU 3
+       0004                     VER_3   EQU 4
        1D03                     MACW    EQU MAC + 01D00H    ;機種フラグとLD判別フラグ
        0103                     MACD    EQU MAC + DEV * 256 ;機種フラグとデバイスフラグ
-       0163                     VER EQU VER_1 * 256 + VER_2 * 16 + VER_3
+       0164                     VER EQU VER_1 * 256 + VER_2 * 16 + VER_3
                                 
        0004                     _DVSW   EQU 00004H
        0005                     SYSTEM  EQU 00005H
@@ -140,7 +147,7 @@
        001A                     DPB_SDIR    EQU 1AH
        001C                     DPB_NAME    EQU 1CH
                                 
-[EOF:LDDEF.ASM:SHIFT_JIS]
+[EOF:LDDEF.ASM:UTF_8]
 000000 4000                         ORG RUN
                                 
                                 ; MSX ROM header
@@ -154,6 +161,12 @@
                                     INCLUDE "MSXFDIPL.ASM"
                                 ;   LSX-Dodgers FDIPL
                                 ;   MSX
+                                
+                                ;   MSX向けフロッピーディスクIPL（FDIPL・INIT_FDD_BOOT / 0407FH RET配置）
+                                ;   ページ1（4000H）のRAM切り替え（_ENASLT）とSTART2〜MSX_EのLDIR転送
+                                ;   _DEVICE（E:〜H:→A:〜D:）のDPBシフトとFDD_INIT1によるUNITNO・名前更新
+                                ;   SET_BDOS・INIT_SWC（ROMCHECKED）・00006H（BDOS）設定とJP START2起動
+                                
 000010 4010 186E            12      JR  INIT_FDD_BOOT
 00007F 407F                         ORG 0407FH
 00007F 407F C9              10      RET
@@ -200,6 +213,11 @@
                                 
                                 ;   LSX-Dodgers IO
                                 ;   MSX
+                                
+                                ;   MSX向けページ0スロット切替・割り込み補助ルーチン（INT38H_ROM / ENASLT_00H / AT_3B）
+                                ;   EXPTBL→RAMAD0切替による00038H呼び出し（INT38H_ROM）と0A8Hページ0マスク（0FCH）制御
+                                ;   拡張スロット時のENATBL・AT_3B（ENASUB相当・0FFFFH更新とDによる基本スロット復帰）
+                                ;   ページ1配置のENASLT_00HとAT_3B〜AT_3B_Eブロック転送配置（SET_ISCのAT_3B→ENASUB連携）
                                 
        40D6                     INT38H_ROM:
 0000D6 40D6 3AC1FC          13      LD  A,(EXPTBL)  ;メインROMに切り替える
@@ -282,6 +300,12 @@
                                     INCLUDE "MSXINIT.ASM"
                                 ;   LSX-Dodgers INIT
                                 ;   MSX
+                                
+                                ;   MSX向けLSX-Dodgers初期化モジュール（START / INIT_ROM / AT_START2 / INIT）
+                                ;   似非RAM対策バンク設定・AT_GETSLT／FIXRAMAD・CHK_RAMによるRAMスロット探索
+                                ;   SET_BDOS／SET_ISC（_RDSLT〜_CALLF, 00038H, ENASUB）とASCII-8K/16K・KONAMI-8K判別
+                                ;   INITXT/SETTXT画面初期化・INIMES表示・M2DD定義・INITE（JP BDOS0）配置
+                                
        4200                     START:
 000200 4200 F3               4      DI
 000201 4201 ED56             8      IM  1
@@ -410,11 +434,11 @@
 0002E8 C885 065C             7      LD  B,05CH
 0002EA C887 3E                      DB  03EH    ;LD A,??
 0002EB C888 EF              12      RST 28H
-0002EC C889 CDC2D7          17      CALL    FILL_MEMORY
+0002EC C889 CDC8D7          17      CALL    FILL_MEMORY
 0002EF C88C 06A4             7      LD  B,0A4H
 0002F1 C88E AF               4      XOR A
 0002F2 C88F 320400          13      LD  (_DVSW),A
-0002F5 C892 CDC2D7          17      CALL    FILL_MEMORY
+0002F5 C892 CDC8D7          17      CALL    FILL_MEMORY
                                 
 0002F8 C895 CD16C9          17      CALL    SET_BDOS
 0002FB C898 CD3EC9          17      CALL    SET_ISC
@@ -636,7 +660,7 @@
             6765727320666F72    
             204D53582076        
 0004A3 CA40 312E                    DB  030H + VER_1, '.'
-0004A5 CA42 3633                    DB  030H + VER_2 ,030H + VER_3
+0004A5 CA42 3634                    DB  030H + VER_2 ,030H + VER_3
                                 ;   DB  ''
 0004A7 CA44 2047616B750D0A          DB  " Gaku",0DH,0AH
 0004AE CA4B 00                      DB  0
@@ -651,11 +675,15 @@
        CA5E                     INITE:
 0004C1 CA5E                         DS  BDOS-INITE
 000569 CB06 C3D2CF          10      JP  BDOS0
-[EOF:MSXINIT.ASM:SHIFT_JIS]
+[EOF:MSXINIT.ASM:UTF_8]
                                     INCLUDE "MSXDISK.ASM"
                                 
                                 ;   LSX-Dodgers DISK
                                 ;   MSX
+                                
+                                ;   MSX向けROMディスクドライバ（FDRD・256/512/1024B可変セクタ対応）
+                                ;   8000H-BFFFHウィンドウへのセグメント切替（_WRSLT / ENASLT_80H / RAMAD2復帰）
+                                ;   ASCII-8K / ASCII-16K（NOP・マスク切替）とDPB_MAXCYL・DPB_BPS対応
                                 
                                 ;   ROM DISK DRIVER
                                 ;   1セクタ可変(256/512/1024)
@@ -771,6 +799,10 @@
                                 ;   LSX-Dodgers CCP
                                 ;   MSX
                                 
+                                ;   MSX向けCCPバッファ・ウォームブート入口（S27BUF_COM / WBOOT1 / WBOOT2）
+                                ;   BUF_COMのDTA設定（_SYS1A）と0100Hスタック予備サイズ算出→S27BUF2
+                                ;   FDD起動時WBOOT1（A=3, SP=(SYSTEM+1)設定→MSG_A）とWBOOT2エントリ
+                                
        CB9C                     S27BUF_COM:
 0005FF CB9C 110001          10      LD  DE,BUF_COM
 000602 CB9F CDD5D1          17      CALL    _SYS1A      ;(BDOS)DTAの設定
@@ -786,6 +818,9 @@
                                     INCLUDE "LDCCP.ASM"
                                 
                                 ;   LSX-Dodgers CCP
+                                
+                                ;   コマンドライン入力（COMMAND）
+                                ;   内部コマンド（DIR, COPY, CD, DEL, PATH, REN, REM）および .COM / .BAT 実行制御
                                 
        CBB1                     COMMAND:
 000614 CBB1 3A69E5          13      LD  A,(FCB_BAT)
@@ -828,7 +863,7 @@
 00065E CBFB CDA4D9          17      CALL    CPNAME
        CBFE                     COMB:
 000661 CBFE D1              10      POP DE
-000662 CBFF D294D2          10      JP  NC,JPHL
+000662 CBFF D290D2          10      JP  NC,JPHL
        CC02                     COMB2:
 000665 CC02 EB               4      EX  DE,HL
 000666 CC03 22D0CC          16      LD  (COMSWC),HL
@@ -1135,7 +1170,7 @@
 00084D CDEA C3CDE6          10      JP  _PRINT
                                 
        CDED                     C_PATH:
-000850 CDED CDEDD7          17      CALL    SPCUT
+000850 CDED CDF3D7          17      CALL    SPCUT
 000853 CDF0 2103E5          10      LD  HL,PATHD
 000856 CDF3 FE21             7      CP  021H
 000858 CDF5 300C            12      JR  NC,CPATH0
@@ -1159,7 +1194,7 @@
                                 
        CE0F                     PUTDRV:
 000872 CE0F 3A14E6          13      LD  A,(FDRV)
-000875 CE12 CD20D8          17      CALL    GETDRV1
+000875 CE12 CD26D8          17      CALL    GETDRV1
 000878 CE15 C641             7      ADD A,'A'
 00087A CE17 CDA4D2          17      CALL    MSG_A
 00087D CE1A 3E3A             7      LD  A,':'
@@ -1240,7 +1275,7 @@
 0008E6 CE83 C9              10      RET
                                 
        CE84                     SETFCB:
-0008E7 CE84 CDEDD7          17      CALL    SPCUT
+0008E7 CE84 CDF3D7          17      CALL    SPCUT
 0008EA CE87 1A               7      LD  A,(DE)
 0008EB CE88 FE20             7      CP  020H
 0008ED CE8A 3801            12      JR  C,SETFCBA
@@ -1250,7 +1285,7 @@
 0008F2 CE8F 215C00          10      LD  HL,FCB1
 0008F5 CE92 E5              11      PUSH    HL
 0008F6 CE93 AF               4      XOR A
-0008F7 CE94 CDC2D7          17      CALL    FILL_MEMORY
+0008F7 CE94 CDC8D7          17      CALL    FILL_MEMORY
 0008FA CE97 E1              10      POP HL
 0008FB CE98 D5              11      PUSH    DE
 0008FC CE99 CD3BD2          17      CALL    _SYS29      ;(BDOS)ファイル名の解析
@@ -1402,7 +1437,7 @@
        CF9B                     CWILD2:
 0009FE CF9B 3E3F             7      LD  A,'?'
 000A00 CF9D 060B             7      LD  B,11
-000A02 CF9F C3C2D7          10      JP  FILL_MEMORY
+000A02 CF9F C3C8D7          10      JP  FILL_MEMORY
                                 
        CFA2                     COMTB:
 000A05 CFA2 44202020                DB  "D   "  ;1
@@ -1421,10 +1456,12 @@
 000A2D CFCA 43CD                    DW  C_REN
 000A2F CFCC 52454D20                DB  "REM "  ;8
 000A33 CFD0 00D0                    DW  C_REM
-[EOF:LDCCP.ASM:SHIFT_JIS]
+[EOF:LDCCP.ASM:UTF_8]
                                     INCLUDE "LDOS.ASM"
                                 
                                 ;   LSX-Dodgers OS
+                                
+                                ;   BDOS（システムコール 00H〜3CH および MSX-DOS2互換ファンクション）のディスパッチャと基本ファイル操作
                                 
        CFD2                     BDOS0:
 000A35 CFD2 E5              11      PUSH    HL
@@ -1452,7 +1489,7 @@
 000A56 CFF3 FE6F             7      CP  06FH        ;(BDOS)MSX-DOS のバージョン番号の獲得(_DOSVER)
 000A58 CFF5 2009            12      JR  NZ,_ERROR
 000A5A CFF7 011D00          10      LD  BC,VER_6F
-000A5D CFFA 116301          10      LD  DE,VER
+000A5D CFFA 116401          10      LD  DE,VER
 000A60 CFFD 210301          10      LD  HL,MACD
        D000                     C_REM:
        D000                     _ERROR:
@@ -1507,13 +1544,13 @@
 000A9E D03B C9              10      RET
                                 
        D03C                     _SYS0F:     ;(BDOS)ファイルのオープン
-000A9F D03C CDFFD7          17      CALL    SETDRV
+000A9F D03C CD05D8          17      CALL    SETDRV
 000AA2 D03F FD7E1C          19      LD  A,(IY+28)   ;(FCB)オープンモード
 000AA5 D042 C602             7      ADD A,002H      ;Write
 000AA7 D044 2848            12      JR  Z,FEND0F
 000AA9 D046 CD4EDB          17      CALL    CHKWILDX
                                 
-000AAC D049 D429D8          17      CALL    NC,SOPENX
+000AAC D049 D42FD8          17      CALL    NC,SOPENX
        D04C                     _S16XX:
 000AAF D04C 3840            12      JR  C,FEND0F
                                                 ;Directory location
@@ -1558,7 +1595,7 @@
 000AF1 D08E 1845            12      JR  FEND10
                                 
        D090                     _SYS10:     ;(BDOS)ファイルのクローズ
-000AF3 D090 CDFFD7          17      CALL    SETDRV
+000AF3 D090 CD05D8          17      CALL    SETDRV
 000AF6 D093 FD7E1C          19      LD  A,(IY+28)   ;(FCB)オープンモード
 000AF9 D096 D6FE             7      SUB 0FEH
 000AFB D098 37               4      SCF
@@ -1598,8 +1635,8 @@
 000B38 D0D5 1842            12      JR  FEND
                                 
        D0D7                     _SYS11:     ;(BDOS)最初のファイルの検索
-000B3A D0D7 CDFFD7          17      CALL    SETDRV
-000B3D D0DA CD58D8          17      CALL    SOPEN
+000B3A D0D7 CD05D8          17      CALL    SETDRV
+000B3D D0DA CD5ED8          17      CALL    SOPEN
        D0DD                     _S12X1:
 000B40 D0DD 383A            12      JR  C,FEND
 000B42 D0DF CDF7D8          17      CALL    SOPENE2
@@ -1670,7 +1707,7 @@
 000BA2 D13F FDE5            15      PUSH    IY
 000BA4 D141 D1              10      POP DE
 000BA5 D142 7E               7      LD  A,(HL)
-000BA6 D143 CD14D8          17      CALL    IS_SAME_DRV_A_DE
+000BA6 D143 CD1AD8          17      CALL    IS_SAME_DRV_A_DE
 000BA9 D146 2006            12      JR  NZ,S16K3
                                                 ;ここはCFが必ず0
 000BAB D148 ED52            15      SBC HL,DE       ;CP HL,DE
@@ -1683,13 +1720,13 @@
 000BB1 D14E FDE5            15      PUSH    IY
 000BB3 D150 D1              10      POP DE
        D151                     _SYS13:     ;(BDOS)ファイルの削除
-000BB4 D151 CDFFD7          17      CALL    SETDRV
+000BB4 D151 CD05D8          17      CALL    SETDRV
 000BB7 D154 CD86DA          17      CALL    KILL
        D157                     FEND13:
 000BBA D157 18C0            12      JR  FEND
                                 
        D159                     _SYS14:     ;(BDOS)シーケンシャルな読み出し
-000BBC D159 CDFFD7          17      CALL    SETDRV
+000BBC D159 CD05D8          17      CALL    SETDRV
 000BBF D15C CDC2DF          17      CALL    INIT_SEQ
        D15F                     SREAD:
 000BC2 D15F CD94DF          17      CALL    RB_READ
@@ -1706,7 +1743,7 @@
 000BD0 D16D 18AB            12      JR  FENDE
                                 
        D16F                     _SYS15:     ;(BDOS)シーケンシャルな書き込み
-000BD2 D16F CDFFD7          17      CALL    SETDRV
+000BD2 D16F CD05D8          17      CALL    SETDRV
 000BD5 D172 CDC2DF          17      CALL    INIT_SEQ
        D175                     SWRITE:
 000BD8 D175 CD8FDF          17      CALL    RB_WRITE
@@ -1715,12 +1752,12 @@
 000BDD D17A 18ED            12      JR  FENDX
                                 
        D17C                     _SYS17:     ;(BDOS)ファイル名の変更
-000BDF D17C CDFFD7          17      CALL    SETDRV
+000BDF D17C CD05D8          17      CALL    SETDRV
 000BE2 D17F CDDCDA          17      CALL    NAME
 000BE5 D182 18D3            12      JR  FEND13
                                 
        D184                     _SYS16:     ;(BDOS)ファイルの作成
-000BE7 D184 CDFFD7          17      CALL    SETDRV
+000BE7 D184 CD05D8          17      CALL    SETDRV
                                 
 000BEA D187 CD4EDB          17      CALL    CHKWILDX
 000BED D18A 38CB            12      JR  C,FEND13
@@ -1743,7 +1780,7 @@
                                 
 000C07 D1A4 CD4FDC          17      CALL    SETTMSX
 000C0A D1A7 FD360DFF        19      LD  (IY+13),0FFH    ;(FCB)Attribute
-000C0E D1AB CD29D8          17      CALL    SOPENX
+000C0E D1AB CD2FD8          17      CALL    SOPENX
 000C11 D1AE 3F               4      CCF
 000C12 D1AF CC2AD1          17      CALL    Z,_S16K
 000C15 D1B2 D408D9          17      CALL    NC,COPEN
@@ -1751,13 +1788,13 @@
 000C1B D1B8 C34CD0          10      JP  _S16XX
                                 
        D1BB                     _SYS21:     ;(BDOS)ランダムな読み出し
-000C1E D1BB CDFFD7          17      CALL    SETDRV
+000C1E D1BB CD05D8          17      CALL    SETDRV
 000C21 D1BE CD9ADC          17      CALL    INIT_RND
 000C24 D1C1 189C            12      JR  SREAD
                                 
        D1C3                     _SYS22:     ;(BDOS)ランダムな書き込み
        D1C3                     _SYS28:     ;(BDOS)ランダムな書き込み・その2
-000C26 D1C3 CDFFD7          17      CALL    SETDRV
+000C26 D1C3 CD05D8          17      CALL    SETDRV
 000C29 D1C6 CD9ADC          17      CALL    INIT_RND
 000C2C D1C9 18AA            12      JR  SWRITE
                                 
@@ -1778,7 +1815,7 @@
                                 
        D1DB                     _SYS1B:     ;(BDOS)ディスク情報の獲得
 000C3E D1DB 7B               4      LD  A,E
-000C3F D1DC CD0DD8          17      CALL    GETDRV
+000C3F D1DC CD13D8          17      CALL    GETDRV
 000C42 D1DF CDDCE6          17      CALL    _GETDPB
 000C45 D1E2 D4E2E6          17      CALL    NC,_RDFATX
 000C48 D1E5 210000          10      LD  HL,0
@@ -1904,24 +1941,29 @@
 000CE3 D280 CD0CD7          17      CALL    FILEC
 000CE6 D283 2178D2          10      LD  HL,POP_HL_DE_BC_SBCAA_RET
 000CE9 D286 E5              11      PUSH    HL
-000CEA D287 3A21E6          13      LD  A,(FDRV+13) ;(FCB)属性(アトリビュート))
-000CED D28A E610             7      AND 010H        ;ディレクトリ
-000CEF D28C 37               4      SCF
-000CF0 D28D C8              11      RET Z
-000CF1 D28E 1114E6          10      LD  DE,FDRV
-000CF4 D291 2A4EE7          16      LD  HL,(STABLE+2*027H)  ;(BDOS)ランダムブロック読み込み
-       D294                     JPHL:
-000CF7 D294 E9               4      JP  (HL)
+000CEA D287 3C               4      INC A       ;FILEC: A=0FFH if the directory could not be opened
+000CEB D288 37               4      SCF
+000CEC D289 C8              11      RET Z
+000CED D28A 1114E6          10      LD  DE,FDRV
+000CF0 D28D 2A4EE7          16      LD  HL,(STABLE+2*027H)  ;(BDOS)ランダムブロック読み込み
+       D290                     JPHL:
+000CF3 D290 E9               4      JP  (HL)
+000CF4 D291                         DS  4       ;keep module size unchanged (X1/88 fixed addresses)
                                 
        D295                     SHOW_ERROR:         ;(9)
 000CF8 D295 1179E6          10      LD  DE,COMERM
 000CFB D298 CD02D0          17      CALL    _SYS09      ;(BDOS)文字列出力
 000CFE D29B C300E6          10      JP  CPM_BOOT
-[EOF:LDOS.ASM:SHIFT_JIS]
+[EOF:LDOS.ASM:UTF_8]
                                     INCLUDE "MSXIO.ASM"
                                 
                                 ;   LSX-Dodgers IO
                                 ;   MSX
+                                
+                                ;   MSX向けコンソール・RTC・インタースロットコールドライバ（IO）
+                                ;   BDOSコンソール（_SYS01?_SYS0B）・RTC（_SYS2A/_SYS2C）・GETL・FLGET（CBIOS切替対応）
+                                ;   _GETSLT・ENASLT（00H/40H/80H・拡張スロット／0FFFFH・SPBUF退避）によるスロット制御
+                                ;   CALLF・CALSLT・RDSLT・WRSLT・INT38H（INT38H_SUB／ROM_SLT-1経由呼び出し）
                                 
        D000                     _SYS04  EQU _ERROR      ;(BDOS)外部出力
        D000                     _SYS05  EQU _ERROR      ;(BDOS)プリンタ出力
@@ -2826,12 +2868,14 @@
 00116C D709 F1              10      POP AF
 00116D D70A FB               4      EI
 00116E D70B C9              10      RET
-[EOF:MSXIO.ASM:SHIFT_JIS]
+[EOF:MSXIO.ASM:UTF_8]
                                     INCLUDE "LDFILE.ASM"
                                 
                                 ;   LSX-Dodgers FILE
                                 
+                                ;   パス解析（FILE）、ディレクトリ検索（SOPEN / NOPEN）などのファイルシステム下位ルーチン
                                 ;   【注意】バイナリサイズを下位1バイトを0丁度に調整する必要あり(X1/88)
+                                
        0000                     CHECK_FILE_SIZE EQU (FILEC-FILE_E) & 0FFH
        D70C                     FILEC:
 00116F D70C CD17D7          17      CALL    FILE
@@ -2839,257 +2883,259 @@
 001172 D70F 3A15E6          13      LD  A,(FDRV+1)
 001175 D712 FE20             7      CP  020H
 001177 D714 C8              11      RET Z
-001178 D715 1839            12      JR  SETDIR1
+001178 D715 183E            12      JR  SETDIR1
                                 
        D717                     FILE:
-00117A D717 AF               4      XOR A
-00117B D718 3214E6          13      LD  (FDRV),A
-00117E D71B 67               4      LD  H,A
-00117F D71C 6F               4      LD  L,A
-001180 D71D 2222E6          16      LD  (FDRV+14),HL
-001183 D720 CDEDD7          17      CALL    SPCUT
-001186 D723 CDD2D7          17      CALL    CCHK3
-001189 D726 2812            12      JR  Z,DEVI1
-00118B D728 13               6      INC DE
-00118C D729 1A               7      LD  A,(DE)
-00118D D72A 1B               6      DEC DE
-00118E D72B FE3A             7      CP  ':'
-001190 D72D 200B            12      JR  NZ,DEVI1
-001192 D72F 1A               7      LD  A,(DE)      ;DRIVE
-001193 D730 CD33DA          17      CALL    CAP
-001196 D733 D640             7      SUB '@'
-001198 D735 13               6      INC DE
-001199 D736 13               6      INC DE
-00119A D737 3214E6          13      LD  (FDRV),A
-       D73A                     DEVI1:
-00119D D73A 1A               7      LD  A,(DE)
-00119E D73B D65C             7      SUB 05CH        ;\
-0011A0 D73D 2009            12      JR  NZ,NOROOT
-0011A2 D73F 6F               4      LD  L,A     ;A=0でH=0のはずなのでHL=0
-0011A3 D740 222EE6          16      LD  (FDRV+26),HL
-0011A6 D743 2C               4      INC L
-0011A7 D744 2222E6          16      LD  (FDRV+14),HL
-0011AA D747 13               6      INC DE
-       D748                     NOROOT:
+00117A D717 3E10             7      LD  A,010H      ;default attribute: directory (blank name = root)
+00117C D719 3221E6          13      LD  (FDRV+13),A
+00117F D71C AF               4      XOR A
+001180 D71D 3214E6          13      LD  (FDRV),A
+001183 D720 67               4      LD  H,A
+001184 D721 6F               4      LD  L,A
+001185 D722 2222E6          16      LD  (FDRV+14),HL
+001188 D725 CDF3D7          17      CALL    SPCUT
+00118B D728 CDD8D7          17      CALL    CCHK3
+00118E D72B 2812            12      JR  Z,DEVI1
+001190 D72D 13               6      INC DE
+001191 D72E 1A               7      LD  A,(DE)
+001192 D72F 1B               6      DEC DE
+001193 D730 FE3A             7      CP  ':'
+001195 D732 200B            12      JR  NZ,DEVI1
+001197 D734 1A               7      LD  A,(DE)      ;DRIVE
+001198 D735 CD33DA          17      CALL    CAP
+00119B D738 D640             7      SUB '@'
+00119D D73A 13               6      INC DE
+00119E D73B 13               6      INC DE
+00119F D73C 3214E6          13      LD  (FDRV),A
+       D73F                     DEVI1:
+0011A2 D73F 1A               7      LD  A,(DE)
+0011A3 D740 D65C             7      SUB 05CH        ;\
+0011A5 D742 2009            12      JR  NZ,NOROOT
+0011A7 D744 6F               4      LD  L,A     ;A=0でH=0のはずなのでHL=0
+0011A8 D745 222EE6          16      LD  (FDRV+26),HL
+0011AB D748 2C               4      INC L
+0011AC D749 2222E6          16      LD  (FDRV+14),HL
+0011AF D74C 13               6      INC DE
+       D74D                     NOROOT:
                                 
-       D748                     SETDIR:
-0011AB D748 CD73D7          17      CALL    FILED
-0011AE D74B 1A               7      LD  A,(DE)
-0011AF D74C FE5C             7      CP  05CH        ;\
-0011B1 D74E C0              11      RET NZ
-0011B2 D74F 13               6      INC DE
-       D750                     SETDIR1:
-0011B3 D750 3E10             7      LD  A,010H      ;Directory
-0011B5 D752 3221E6          13      LD  (FDRV+13),A
-0011B8 D755 D5              11      PUSH    DE
-0011B9 D756 1114E6          10      LD  DE,FDRV
-0011BC D759 0E0F             7      LD  C,00FH      ;(BDOS)ファイルのオープン
-0011BE D75B CDD2CF          17      CALL    BDOS0
-0011C1 D75E D1              10      POP DE
-0011C2 D75F B7               4      OR  A
-0011C3 D760 C0              11      RET NZ
+       D74D                     SETDIR:
+0011B0 D74D CD79D7          17      CALL    FILED
+0011B3 D750 1A               7      LD  A,(DE)
+0011B4 D751 FE5C             7      CP  05CH        ;\
+0011B6 D753 C0              11      RET NZ
+0011B7 D754 13               6      INC DE
+       D755                     SETDIR1:
+0011B8 D755 3E10             7      LD  A,010H      ;Directory
+0011BA D757 3221E6          13      LD  (FDRV+13),A
+0011BD D75A D5              11      PUSH    DE
+0011BE D75B 1114E6          10      LD  DE,FDRV
+0011C1 D75E 0E0F             7      LD  C,00FH      ;(BDOS)ファイルのオープン
+0011C3 D760 CDD2CF          17      CALL    BDOS0
+0011C6 D763 D1              10      POP DE
+0011C7 D764 B7               4      OR  A
+0011C8 D765 C0              11      RET NZ
                                 
-0011C4 D761 3A21E6          13      LD  A,(FDRV+13)
-0011C7 D764 E610             7      AND 010H        ;ディレクトリ
-0011C9 D766 C8              11      RET Z
+0011C9 D766 3A21E6          13      LD  A,(FDRV+13)
+0011CC D769 E610             7      AND 010H        ;directory?
+0011CE D76B 2F               4      CPL         ;CPLではZフラグは変化しない
+0011CF D76C C8              11      RET Z       ;Aが$FFの場合(ディレクトリではない場合)にRETする
                                 
-0011CA D767 CDBAD7          17      CALL    FILEI
-0011CD D76A 2A2EE6          16      LD  HL,(FDRV+26)
-0011D0 D76D 23               6      INC HL
-0011D1 D76E 2222E6          16      LD  (FDRV+14),HL
-0011D4 D771 18D5            12      JR  SETDIR
+0011D0 D76D CDC0D7          17      CALL    FILEI
+0011D3 D770 2A2EE6          16      LD  HL,(FDRV+26)
+0011D6 D773 23               6      INC HL
+0011D7 D774 2222E6          16      LD  (FDRV+14),HL
+0011DA D777 18D4            12      JR  SETDIR
                                 
-       D773                     FILED:
-0011D6 D773 CDBAD7          17      CALL    FILEI
-0011D9 D776 2115E6          10      LD  HL,FNAME
+       D779                     FILED:
+0011DC D779 CDC0D7          17      CALL    FILEI
+0011DF D77C 2115E6          10      LD  HL,FNAME
                                 
-0011DC D779 0608             7      LD  B,8
-       D77B                     FILE2:
-0011DE D77B CDC7D7          17      CALL    CCHKF
-0011E1 D77E C8              11      RET Z
-0011E2 D77F FE2A             7      CP  '*'
-0011E4 D781 282E            12      JR  Z,FILE9
-0011E6 D783 FE2E             7      CP  '.'
-0011E8 D785 280C            12      JR  Z,FILE4
-0011EA D787 77               7      LD  (HL),A
-0011EB D788 23               6      INC HL
-0011EC D789 10F0            13      DJNZ    FILE2
+0011E2 D77F 0608             7      LD  B,8
+       D781                     FILE2:
+0011E4 D781 CDCDD7          17      CALL    CCHKF
+0011E7 D784 C8              11      RET Z
+0011E8 D785 FE2A             7      CP  '*'
+0011EA D787 282E            12      JR  Z,FILE9
+0011EC D789 FE2E             7      CP  '.'
+0011EE D78B 280C            12      JR  Z,FILE4
+0011F0 D78D 77               7      LD  (HL),A
+0011F1 D78E 23               6      INC HL
+0011F2 D78F 10F0            13      DJNZ    FILE2
                                 
-       D78B                     FILE3:
-0011EE D78B CDC7D7          17      CALL    CCHKF
-0011F1 D78E C8              11      RET Z
-0011F2 D78F FE2E             7      CP  '.'
-0011F4 D791 20F8            12      JR  NZ,FILE3
+       D791                     FILE3:
+0011F4 D791 CDCDD7          17      CALL    CCHKF
+0011F7 D794 C8              11      RET Z
+0011F8 D795 FE2E             7      CP  '.'
+0011FA D797 20F8            12      JR  NZ,FILE3
                                 
-       D793                     FILE4:
-0011F6 D793 211DE6          10      LD  HL,FNAME+8
-0011F9 D796 0603             7      LD  B,3
+       D799                     FILE4:
+0011FC D799 211DE6          10      LD  HL,FNAME+8
+0011FF D79C 0603             7      LD  B,3
                                 
-       D798                     FILE4L:
-0011FB D798 CDC7D7          17      CALL    CCHKF
-0011FE D79B C8              11      RET Z
-0011FF D79C FE2E             7      CP  '.'
-001201 D79E 2008            12      JR  NZ,FILE12
-001203 D7A0 3215E6          13      LD  (FNAME),A   ;Parent directory(..)
-001206 D7A3 3216E6          13      LD  (FNAME+1),A
-001209 D7A6 3E20             7      LD  A,020H
-       D7A8                     FILE12:
-00120B D7A8 FE2A             7      CP  '*'
-00120D D7AA 280A            12      JR  Z,FILE10
-00120F D7AC 77               7      LD  (HL),A
-001210 D7AD 23               6      INC HL
-001211 D7AE 10E8            13      DJNZ    FILE4L
-001213 D7B0 C9              10      RET
+       D79E                     FILE4L:
+001201 D79E CDCDD7          17      CALL    CCHKF
+001204 D7A1 C8              11      RET Z
+001205 D7A2 FE2E             7      CP  '.'
+001207 D7A4 2008            12      JR  NZ,FILE12
+001209 D7A6 3215E6          13      LD  (FNAME),A   ;Parent directory(..)
+00120C D7A9 3216E6          13      LD  (FNAME+1),A
+00120F D7AC 3E20             7      LD  A,020H
+       D7AE                     FILE12:
+001211 D7AE FE2A             7      CP  '*'
+001213 D7B0 280A            12      JR  Z,FILE10
+001215 D7B2 77               7      LD  (HL),A
+001216 D7B3 23               6      INC HL
+001217 D7B4 10E8            13      DJNZ    FILE4L
+001219 D7B6 C9              10      RET
                                 
-       D7B1                     FILE9:              ;名前の*処理、名前の残りを?で埋める
-001214 D7B1 CDB6D7          17      CALL    FILE10
-001217 D7B4 18D5            12      JR  FILE3
+       D7B7                     FILE9:              ;名前の*処理、名前の残りを?で埋める
+00121A D7B7 CDBCD7          17      CALL    FILE10
+00121D D7BA 18D5            12      JR  FILE3
                                 
-       D7B6                     FILE10:
-001219 D7B6 3E3F             7      LD  A,'?'
-00121B D7B8 1808            12      JR  FILL_MEMORY
-       D7BA                     FILEI:              ;名前＋拡張子をスペースで初期化
-00121D D7BA 3E20             7      LD  A,020H
-00121F D7BC 01000B          10      LD  BC,11*256   ;C=0にしておく
-001222 D7BF 2115E6          10      LD  HL,FNAME
-       D7C2                     FILL_MEMORY:            ;HLからBバイトAで埋める
-001225 D7C2 77               7      LD  (HL),A
-001226 D7C3 23               6      INC HL
-001227 D7C4 10FC            13      DJNZ    FILL_MEMORY
-001229 D7C6 C9              10      RET
+       D7BC                     FILE10:
+00121F D7BC 3E3F             7      LD  A,'?'
+001221 D7BE 1808            12      JR  FILL_MEMORY
+       D7C0                     FILEI:              ;名前＋拡張子をスペースで初期化
+001223 D7C0 3E20             7      LD  A,020H
+001225 D7C2 01000B          10      LD  BC,11*256   ;C=0にしておく
+001228 D7C5 2115E6          10      LD  HL,FNAME
+       D7C8                     FILL_MEMORY:            ;HLからBバイトAで埋める
+00122B D7C8 77               7      LD  (HL),A
+00122C D7C9 23               6      INC HL
+00122D D7CA 10FC            13      DJNZ    FILL_MEMORY
+00122F D7CC C9              10      RET
                                 
-       D7C7                     CCHKF:
-00122A D7C7 1A               7      LD  A,(DE)
-00122B D7C8 CDCFD7          17      CALL    CCHK2
-00122E D7CB C8              11      RET Z
-00122F D7CC C33BDB          10      JP  FKAN
+       D7CD                     CCHKF:
+001230 D7CD 1A               7      LD  A,(DE)
+001231 D7CE CDD5D7          17      CALL    CCHK2
+001234 D7D1 C8              11      RET Z
+001235 D7D2 C33BDB          10      JP  FKAN
                                 
-       D7CF                     CCHK2:
-001232 D7CF 0C               4      INC C
-001233 D7D0 0D               4      DEC C
-001234 D7D1 C0              11      RET NZ
-       D7D2                     CCHK3:              ;ZF=1 で使えない文字
-001235 D7D2 FE2B             7      CP  '+'
-001237 D7D4 C8              11      RET Z
-001238 D7D5 FE2C             7      CP  ','
-00123A D7D7 C8              11      RET Z
-00123B D7D8 FE2F             7      CP  '/'
+       D7D5                     CCHK2:
+001238 D7D5 0C               4      INC C
+001239 D7D6 0D               4      DEC C
+00123A D7D7 C0              11      RET NZ
+       D7D8                     CCHK3:              ;ZF=1 で使えない文字
+00123B D7D8 FE2B             7      CP  '+'
 00123D D7DA C8              11      RET Z
-00123E D7DB FE3A             7      CP  ':'
+00123E D7DB FE2C             7      CP  ','
 001240 D7DD C8              11      RET Z
-001241 D7DE FE3B             7      CP  ';'
+001241 D7DE FE2F             7      CP  '/'
 001243 D7E0 C8              11      RET Z
-001244 D7E1 FE3D             7      CP  '='
+001244 D7E1 FE3A             7      CP  ':'
 001246 D7E3 C8              11      RET Z
-001247 D7E4 FE5C             7      CP  05CH    ;\
+001247 D7E4 FE3B             7      CP  ';'
 001249 D7E6 C8              11      RET Z
-00124A D7E7 FE20             7      CP  020H
-00124C D7E9 D0              11      RET NC
-00124D D7EA BF               4      CP  A       ;Z=1
-00124E D7EB C9              10      RET
+00124A D7E7 FE3D             7      CP  '='
+00124C D7E9 C8              11      RET Z
+00124D D7EA FE5C             7      CP  05CH    ;\
+00124F D7EC C8              11      RET Z
+001250 D7ED FE20             7      CP  020H
+001252 D7EF D0              11      RET NC
+001253 D7F0 BF               4      CP  A       ;Z=1
+001254 D7F1 C9              10      RET
                                 
-       D7EC                     SS1:
-00124F D7EC 13               6      INC DE
-       D7ED                     SPCUT:              ;スペースをカット
-001250 D7ED 1A               7      LD  A,(DE)
-001251 D7EE FE20             7      CP  020H
-001253 D7F0 28FA            12      JR  Z,SS1
-001255 D7F2 C9              10      RET
+       D7F2                     SS1:
+001255 D7F2 13               6      INC DE
+       D7F3                     SPCUT:              ;スペースをカット
+001256 D7F3 1A               7      LD  A,(DE)
+001257 D7F4 FE20             7      CP  020H
+001259 D7F6 28FA            12      JR  Z,SS1
+00125B D7F8 C9              10      RET
                                 
-       D7F3                     SETDRVF:
-001256 D7F3 1114E6          10      LD  DE,FDRV
-       D7F6                     SETDRV0:
-001259 D7F6 CDFFD7          17      CALL    SETDRV
-00125C D7F9 FDE1            14      POP IY
-00125E D7FB C1              10      POP BC
-00125F D7FC D1              10      POP DE
-001260 D7FD E1              10      POP HL
-001261 D7FE C9              10      RET
+       D7F9                     SETDRVF:
+00125C D7F9 1114E6          10      LD  DE,FDRV
+       D7FC                     SETDRV0:
+00125F D7FC CD05D8          17      CALL    SETDRV
+001262 D7FF FDE1            14      POP IY
+001264 D801 C1              10      POP BC
+001265 D802 D1              10      POP DE
+001266 D803 E1              10      POP HL
+001267 D804 C9              10      RET
                                 
-       D7FF                     SETDRV:
-001262 D7FF E3              19      EX  (SP),HL     ;HL=RETURN ADDRESS
-001263 D800 D5              11      PUSH    DE      ;PUSH HL/DE/BC/IY
-001264 D801 C5              11      PUSH    BC
-001265 D802 1A               7      LD  A,(DE)
-001266 D803 D5              11      PUSH    DE
-001267 D804 FDE3            23      EX  (SP),IY
+       D805                     SETDRV:
+001268 D805 E3              19      EX  (SP),HL     ;HL=RETURN ADDRESS
+001269 D806 D5              11      PUSH    DE      ;PUSH HL/DE/BC/IY
+00126A D807 C5              11      PUSH    BC
+00126B D808 1A               7      LD  A,(DE)
+00126C D809 D5              11      PUSH    DE
+00126D D80A FDE3            23      EX  (SP),IY
                                 
-001269 D806 CD0DD8          17      CALL    GETDRV
-00126C D809 CDD9E6          17      CALL    _CHGDRV
+00126F D80C CD13D8          17      CALL    GETDRV
+001272 D80F CDD9E6          17      CALL    _CHGDRV
                                 
-00126F D80C E9               4      JP  (HL)
+001275 D812 E9               4      JP  (HL)
                                 
-       D80D                     GETDRV:
-001270 D80D CD20D8          17      CALL    GETDRV1
-001273 D810 3288E6          13      LD  (_DRV),A
-001276 D813 C9              10      RET
+       D813                     GETDRV:
+001276 D813 CD26D8          17      CALL    GETDRV1
+001279 D816 3288E6          13      LD  (_DRV),A
+00127C D819 C9              10      RET
                                 
-       D814                     IS_SAME_DRV_A_DE:
+       D81A                     IS_SAME_DRV_A_DE:
                                 ;   A と (DE) が同じドライブか調べる
                                 ;   ZF=1ならば同じドライブ
-001277 D814 CD20D8          17      CALL    GETDRV1
-00127A D817 C5              11      PUSH    BC
-00127B D818 4F               4      LD  C,A
-00127C D819 1A               7      LD  A,(DE)
-00127D D81A CD20D8          17      CALL    GETDRV1
-001280 D81D A9               4      XOR C
-001281 D81E C1              10      POP BC
-001282 D81F C9              10      RET
-       D820                     GETDRV1:
-001283 D820 E67F             7      AND 07FH
-001285 D822 D601             7      SUB 001H
-001287 D824 D0              11      RET NC
-001288 D825 3A0400          13      LD  A,(_DVSW)   ;Current Drive
-00128B D828 C9              10      RET
+00127D D81A CD26D8          17      CALL    GETDRV1
+001280 D81D C5              11      PUSH    BC
+001281 D81E 4F               4      LD  C,A
+001282 D81F 1A               7      LD  A,(DE)
+001283 D820 CD26D8          17      CALL    GETDRV1
+001286 D823 A9               4      XOR C
+001287 D824 C1              10      POP BC
+001288 D825 C9              10      RET
+       D826                     GETDRV1:
+001289 D826 E67F             7      AND 07FH
+00128B D828 D601             7      SUB 001H
+00128D D82A D0              11      RET NC
+00128E D82B 3A0400          13      LD  A,(_DVSW)   ;Current Drive
+001291 D82E C9              10      RET
                                 
-       D829                     SOPENX:
-00128C D829 1139E6          10      LD  DE,SFILE
-00128F D82C FD7E00          19      LD  A,(IY+0)        ;(FCB)ドライブ番号
-001292 D82F CD14D8          17      CALL    IS_SAME_DRV_A_DE
-001295 D832 2024            12      JR  NZ,SOPEN
-001297 D834 13               6      INC DE
-001298 D835 FDE5            15      PUSH    IY
-00129A D837 E1              10      POP HL
-00129B D838 23               6      INC HL
-00129C D839 CDC4D9          17      CALL    CPFILE
-00129F D83C 201A            12      JR  NZ,SOPEN
+       D82F                     SOPENX:
+001292 D82F 1139E6          10      LD  DE,SFILE
+001295 D832 FD7E00          19      LD  A,(IY+0)        ;(FCB)ドライブ番号
+001298 D835 CD1AD8          17      CALL    IS_SAME_DRV_A_DE
+00129B D838 2024            12      JR  NZ,SOPEN
+00129D D83A 13               6      INC DE
+00129E D83B FDE5            15      PUSH    IY
+0012A0 D83D E1              10      POP HL
+0012A1 D83E 23               6      INC HL
+0012A2 D83F CDC4D9          17      CALL    CPFILE
+0012A5 D842 201A            12      JR  NZ,SOPEN
                                 
-0012A1 D83E 2AF4E7          16      LD  HL,(SCDIR)
-0012A4 D841 FD750E          19      LD  (IY+14),L   ;(FCB)アクセスするディレクトリのクラスタ番号+1
-0012A7 D844 FD740F          19      LD  (IY+15),H
+0012A7 D844 2AF4E7          16      LD  HL,(SCDIR)
+0012AA D847 FD750E          19      LD  (IY+14),L   ;(FCB)アクセスするディレクトリのクラスタ番号+1
+0012AD D84A FD740F          19      LD  (IY+15),H
                                 
-0012AA D847 2AF8E7          16      LD  HL,(SFNDF)  ;Direcroty location and Flags
-0012AD D84A 229FE6          16      LD  (_FILEN),HL
+0012B0 D84D 2AF8E7          16      LD  HL,(SFNDF)  ;Direcroty location and Flags
+0012B3 D850 229FE6          16      LD  (_FILEN),HL
                                 
-0012B0 D84D ED5BF6E7        20      LD  DE,(SFBPS)
-0012B4 D851 2139E6          10      LD  HL,SFILE
-0012B7 D854 36FF            10      LD  (HL),0FFH
-0012B9 D856 23               6      INC HL
-0012BA D857 C9              10      RET
-       D858                     SOPEN:
-0012BB D858 216CD9          10      LD  HL,FILESE
-       D85B                     SOPENC:
-0012BE D85B 2294D8          16      LD  (OPENPAT),HL
+0012B6 D853 ED5BF6E7        20      LD  DE,(SFBPS)
+0012BA D857 2139E6          10      LD  HL,SFILE
+0012BD D85A 36FF            10      LD  (HL),0FFH
+0012BF D85C 23               6      INC HL
+0012C0 D85D C9              10      RET
+       D85E                     SOPEN:
+0012C1 D85E 216CD9          10      LD  HL,FILESE
+       D861                     SOPENC:
+0012C4 D861 2294D8          16      LD  (OPENPAT),HL
                                 
-0012C1 D85E CDE2E6          17      CALL    _RDFATX     ;Detect Media
-0012C4 D861 3856            12      JR  C,RDDERR
+0012C7 D864 CDE2E6          17      CALL    _RDFATX     ;Detect Media
+0012CA D867 3850            12      JR  C,RDDERR
                                 
-0012C6 D863 AF               4      XOR A
-0012C7 D864 329FE6          13      LD  (_FILEN),A
-0012CA D867 CD70DA          17      CALL    LDDIRX1     ;A=0で呼び出す
-0012CD D86A 2818            12      JR  Z,SDIRX1
+0012CC D869 AF               4      XOR A
+0012CD D86A 329FE6          13      LD  (_FILEN),A
+0012D0 D86D CD70DA          17      CALL    LDDIRX1     ;A=0で呼び出す
+0012D3 D870 2812            12      JR  Z,SDIRX1
                                 
-0012CF D86C CD5DD9          17      CALL    READ_DIR    ;Sub Directory
-0012D2 D86F 3808            12      JR  C,SDIRX0
-0012D4 D871 2A7EE7          16      LD  HL,(_DTBUF)
-0012D7 D874 7E               7      LD  A,(HL)
-0012D8 D875 FE2E             7      CP  '.'
-0012DA D877 280F            12      JR  Z,SOPEN1
-       D879                     SDIRX0:
-0012DC D879 AF               4      XOR A
-0012DD D87A 32A0E6          13      LD  (_DIRF),A
-0012E0 D87D FD360E01        19      LD  (IY+14),1   ;(FCB)レコードサイズ
-0012E4 D881 FD770F          19      LD  (IY+15),A
+0012D5 D872 CD5DD9          17      CALL    READ_DIR    ;Sub Directory
+0012D8 D875 3842            12      JR  C,RDDERR    ;Read error: error, no fallback to root
+0012DA D877 2A7EE7          16      LD  HL,(_DTBUF)
+0012DD D87A 7E               7      LD  A,(HL)
+0012DE D87B FE2E             7      CP  '.'
+0012E0 D87D 2809            12      JR  Z,SOPEN1
+0012E2 D87F 1838            12      JR  RDDERR  ;Not a directory: error, no fallback to root
+                                
+0012E4 D881                     DS  3       ;keep size/addresses up to CAP4 (X1/88)
+                                
        D884                     SDIRX1:
 0012E7 D884 ED5BFCE7        20      LD  DE,(_DIRPS) ;Root Directory
        D888                     SOPEN1:
@@ -3141,7 +3187,7 @@
 001329 D8C6 CD4EDB          17      CALL    CHKWILDX
 00132C D8C9 30EB            12      JR  NC,SCF_FF_RET
 00132E D8CB FD7E00          19      LD  A,(IY+0)
-001331 D8CE CD0DD8          17      CALL    GETDRV
+001331 D8CE CD13D8          17      CALL    GETDRV
 001334 D8D1 CDD9E6          17      CALL    _CHGDRV
 001337 D8D4 D8              11      RET C
 001338 D8D5 2AF8E7          16      LD  HL,(SFNDF)  ;Direcroty location and Flags
@@ -3175,7 +3221,7 @@
 00136B D908 FD360D20        19      LD  (IY+13),020H    ;(FCB)属性(アトリビュート)
                                 
 00136F D90C 2189D9          10      LD  HL,NEXTSE
-001372 D90F CD5BD8          17      CALL    SOPENC
+001372 D90F CD61D8          17      CALL    SOPENC
 001375 D912 D0              11      RET NC
 001376 D913 C8              11      RET Z
 001377 D914 3AA0E6          13      LD  A,(_DIRF)   ;ディレクトリか判別
@@ -3451,7 +3497,7 @@
        DA86                     KILL:
 0014E9 DA86 CD4EDB          17      CALL    CHKWILDX
 0014EC DA89 3834            12      JR  C,KILLW
-0014EE DA8B CD29D8          17      CALL    SOPENX
+0014EE DA8B CD2FD8          17      CALL    SOPENX
        DA8E                     KILLS:
 0014F1 DA8E 3E1F             7      LD  A,01FH
 0014F3 DA90 D4D2DA          17      CALL    NC,CHKATT
@@ -3481,7 +3527,7 @@
 001520 DABD 18E1            12      JR  KILLS1
                                 
        DABF                     KILLW:
-001522 DABF CD58D8          17      CALL    SOPEN
+001522 DABF CD5ED8          17      CALL    SOPEN
        DAC2                     KILLW1:
 001525 DAC2 380B            12      JR  C,KILLW2
 001527 DAC4 CDF7D8          17      CALL    SOPENE2
@@ -3513,7 +3559,7 @@
 00154B DAE8 CD52DB          17      CALL    CHKWILD
 00154E DAEB D8              11      RET C
                                 
-00154F DAEC CD29D8          17      CALL    SOPENX
+00154F DAEC CD2FD8          17      CALL    SOPENX
 001552 DAEF 3E0F             7      LD  A,00FH
 001554 DAF1 D4D2DA          17      CALL    NC,CHKATT
 001557 DAF4 D8              11      RET C
@@ -3521,10 +3567,10 @@
 001558 DAF5 FDE5            15      PUSH    IY
 00155A DAF7 FD210000        14      LD  IY,0        ;自己書き換え
        DAF9                     NAMEP   EQU $-2
-00155E DAFB CD29D8          17      CALL    SOPENX
+00155E DAFB CD2FD8          17      CALL    SOPENX
 001561 DAFE FDE3            23      EX  (SP),IY
 001563 DB00 3F               4      CCF
-001564 DB01 D458D8          17      CALL    NC,SOPEN
+001564 DB01 D45ED8          17      CALL    NC,SOPEN
 001567 DB04 EB               4      EX  DE,HL
 001568 DB05 E1              10      POP HL
 001569 DB06 D8              11      RET C
@@ -3913,10 +3959,13 @@
        D8B6                     _SYS39  EQU SCF_FF_RET  ;(BDOS)サブディレクトリの作成
        D8B6                     _SYS3A  EQU SCF_FF_RET  ;(BDOS)サブディレクトリの削除
                                 
-[EOF:LDFILE.ASM:SHIFT_JIS]
+[EOF:LDFILE.ASM:UTF_8]
                                     INCLUDE "LDFILE2.ASM"
                                 
                                 ;   LSX-Dodgers FILE2
+                                
+                                ;   ランダムブロック読み書き（_SYS26 / _SYS27）とCP/M互換読み書きからの変換
+                                ;   連続セクタのまとめ読み書き（DRW_FLUSH）による高速化処理
                                 
                                                 ;Write random block
        DD0C                     _SYS26:     ;(BDOS)ランダムブロック書き込み
@@ -3924,7 +3973,7 @@
 001770 DD0D 32F5DF          13      LD  (DRDN1),A   ;NOP
 001773 DD10 22F6DC          16      LD  (RBSIZE),HL ;HL←書き込むレコード数
 001776 DD13 225DE6          16      LD  (LEFTX),HL
-001779 DD16 CDFFD7          17      CALL    SETDRV
+001779 DD16 CD05D8          17      CALL    SETDRV
                                 
 00177C DD19 CD7FDE          17      CALL    RBX0
 00177F DD1C DAA9DD          10      JP  C,RBWERR
@@ -4050,7 +4099,7 @@
                                                 ;Read random block
        DDDA                     _SYS27:     ;(BDOS)ランダムブロック読み込み
 00183D DDDA 225DE6          16      LD  (LEFTX),HL
-001840 DDDD CDFFD7          17      CALL    SETDRV
+001840 DDDD CD05D8          17      CALL    SETDRV
                                 
 001843 DDE0 FDCB0D66        20      BIT 4,(IY+13)   ;(FCB)属性(アトリビュート)
 001847 DDE4 C26DDE          10      JP  NZ,RBRDIR   ;ディレクトリ
@@ -4379,10 +4428,15 @@
 001A36 DFD3 CB3C             8      SRL H   ;HL=HL/2
 001A38 DFD5 CB1D             8      RR  L   ;
 001A3A DFD7 C9              10      RET
-[EOF:LDFILE2.ASM:SHIFT_JIS]
+[EOF:LDFILE2.ASM:UTF_8]
                                     INCLUDE "LDDIO.ASM"
                                 
                                 ;   LSX-Dodgers DIO
+                                
+                                ;   ディスクI/Oバッファ管理
+                                ;   FAT12/FAT16のクラスタチェーン操作（GNCL / SNCL）
+                                ;   BPBからDPBへの変換（BPB2DPB）
+                                ;   2D/2HDメディア自動判別
                                 
        DFD8                     DRDX:
 001A3B DFD8 CD16E0          17      CALL    DRDY
@@ -5212,11 +5266,16 @@
 001ED9 E476 13               6      INC DE
 001EDA E477 10FC            13      DJNZ    FILL_MEMORY_DE
 001EDC E479 C9              10      RET
-[EOF:LDDIO.ASM:SHIFT_JIS]
+[EOF:LDDIO.ASM:UTF_8]
                                     INCLUDE "MSXDISK2.ASM"
                                 
                                 ;   LSX-Dodgers DISK2
                                 ;   MSX
+                                
+                                ;   MSX向けPHYDIOドライバ（DISK2・256/512/1024B可変セクタ対応）
+                                ;   H_PHYDフック経由のブロック読み書き（PDWX/PDWXR, CF=0読込/CF=1書込）
+                                ;   BIT 7,H判定による_DTBUF中継転送とFFLUSHBUF連携（PDWT/PDRD）
+                                ;   DPB_BPS・DPB_DEVICE・DPB_FATID・DPB_UNITNO参照とWTTRK/FDWT未対応スタブ
                                 
                                 ;   PHYDIO DRIVER
                                 ;   1セクタ可変(256/512/1024)
@@ -5322,6 +5381,10 @@
                                 
                                 ;   LSX-Dodgers CCP WORK
                                 
+                                ;   CCPワーク
+                                ;   PATHおよびバッチファイル用FCB
+                                ;   CCP用の文字列
+                                
        0040                     PATHX   EQU 64
 001F66 E503                     PATHD:  DS  PATHX
 001FA6 E543 00                  PATHE:  DB  0
@@ -5339,8 +5402,12 @@
                                     INCLUDE "LDWORK.ASM"
                                 
                                 ;   LSX-Dodgers WORK0
-                                ;
+                                
                                 ;   CP/M互換BIOS
+                                ;   システムワーク
+                                ;   割り込みベクタ
+                                ;   LSX-Dodgers独自BIOSエントリ
+                                
                                 ;   BOOT:アドレス下位1バイトが0になるように
                                 ;   ALIGN   256
        0060                     FREESIZE    EQU WORKAD-AT_WORK
@@ -5540,7 +5607,7 @@
 002160 E6FD C3DCCB          10      JP  COMANL
                                 
        E700                     _WE:
-[EOF:LDWORK.ASM:SHIFT_JIS]
+[EOF:LDWORK.ASM:UTF_8]
                                     INCLUDE "LDCALL.ASM"
                                 
                                 ;   LSX-Dodgers システムコール(BDOS)
@@ -5634,11 +5701,16 @@
 002261 E7FE 0000                _CLPS:  DW  0
                                 
        E800                     _PE:
-[EOF:LDCALL.ASM:SHIFT_JIS]
+[EOF:LDCALL.ASM:UTF_8]
                                     INCLUDE "MSXDPB.ASM"
                                 
                                 ;   LSX-Dodgers DPB
                                 ;   MSX
+                                
+                                ;   MSX向けドライブDPBテーブル（_DEVICE〜MSX_E）
+                                ;   A:/B:（ROM0/ROM1）は_FDRD/_FDWT・デバイス番号02EH・先頭BANK（1/46）指定
+                                ;   E:〜H:（DSK0/DSK1/DSK2/DSK7）はPDRD/PDWT・デバイス番号02DH・UNITNO 0..2,7
+                                ;   C:/D:はDS 32領域、715クラスタ／3セクタ・クラスタ／0F9H FATID構成
                                 
        E800                     _DEVICE:
                                 

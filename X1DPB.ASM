@@ -2,6 +2,10 @@
 ;	LSX-Dodgers DPB
 ;	X1/turbo/Z
 
+;	X1/turbo/Z向けドライブDPBテーブル（_DEVICE: A:〜H:）
+;	A:〜D:（FDD0〜FDD3）は2D・_FDRD/_FDWT・デバイス番号0A7H
+;	E:（EMM0）・F:（BRAM）・G:（GRAM）の拡張／メモリドライブを定義
+
 _DEVICE:
 
 ;	A:

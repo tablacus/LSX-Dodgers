@@ -2,6 +2,8 @@
 ;	LSX-Dodgers DEF
 ;	X1/turbo/Z
 
+;   X1固有のI/O・ワーク定義
+
 MAC	EQU	0		;X1
 DEV	EQU	0
 

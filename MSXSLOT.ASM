@@ -2,6 +2,11 @@
 ; インタースロットコール
 ; ページ3 に配置
 
+;	MSX向けページ3配置インタースロットコール本体（_GETSLT〜ISC_E）
+;	_GETSLT（EXPTBL/SLTTBL参照）とENASLT（00H/40H/80H・ENATBL・ENASUB・SAME_SLOT_00H）
+;	CALLF・CALSLT・RDSLT・WRSLTによるスロット切替アクセスと08002H+SP判定のSPBUF退避
+;	INT38H割り込みハンドリング（INTSP/SPBUF切替）とISC_E終端ラベル
+
 ;
 ;	現在のスロットを知る
 ;in

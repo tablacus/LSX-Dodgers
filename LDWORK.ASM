@@ -1,8 +1,12 @@
 
 ;	LSX-Dodgers WORK0
-;
-;	CP/M�݊�BIOS
-;	BOOT:�A�h���X����1�o�C�g��0�ɂȂ�悤��
+
+;	CP/M互換BIOS
+;	システムワーク
+;	割り込みベクタ
+;	LSX-Dodgers独自BIOSエントリ
+
+;	BOOT:アドレス下位1バイトが0になるように
 ;	ALIGN	256
 FREESIZE	EQU	WORKAD-AT_WORK
 AT_WORK:
@@ -10,21 +14,21 @@ AT_WORK:
 
 CPM_BOOT:
 	JP	0
-_SYS00:		;(BDOS)�v���O�����I��
+_SYS00:		;(BDOS)プログラム終了
 CPM_WBOOT:
 	JP	WBOOT1
 CPM_CONST:
 	JP	CONSTX
-_SYS07:		;(BDOS)�R���\�[�����ړ���
+_SYS07:		;(BDOS)コンソール直接入力
 CPM_CONIN:
 	JP	FLGET
 CPM_CONOUT:
 	JP	CONOUT1
 
-DECBF:				;10�i���\�����̃o�b�t�@(5�o�C�g)
+DECBF:				;10進数表示時のバッファ(5バイト)
 	DS	5
-RR_BUF_HL	EQU	DECBF	;CP/M�݊��t�@�C���A�N�Z�X�̍ۂ̃����_�����R�[�h�̈ꎞ�I�ȕۊǏꏊ
-RR_BUF_A	EQU	DECBF+2	;�v3�o�C�g
+RR_BUF_HL	EQU	DECBF	;CP/M互換ファイルアクセスの際のランダムレコードの一時的な保管場所
+RR_BUF_A	EQU	DECBF+2	;計3バイト
 
 FDRV:
 	DB	0
@@ -38,18 +42,18 @@ _DISKE:
 LEFTX:	DW	0
 DTAX:	DW	0
 
-;	PSG�̃r�[�v���̃f�[�^(X1)
+;	PSGのビープ音のデータ(X1)
 BEEPD:
 	DB	0,08EH,1,0,00BH,0,00CH,010H
 	DB	007H,03EH,008H,010H,00DH,0,0FFH
 ;
-RTC_YY	EQU	BEEPD+1	;RTC�̃o�b�t�@�N(88)
-RTC_MW	EQU	BEEPD+2	;RTC�̃o�b�t�@��(88)
-RTC_DD	EQU	BEEPD+3	;RTC�̃o�b�t�@��(88)
-RTC_TT	EQU	BEEPD+4	;RTC�̃o�b�t�@��(88)
-RTC_MM	EQU	BEEPD+5	;RTC�̃o�b�t�@��(88)
-RTC_SS	EQU	BEEPD+6	;RTC�̃o�b�t�@�b(88)
-ROM_SLT	EQU	BEEPD+1	;ROM�̃X���b�g(MSX)
+RTC_YY	EQU	BEEPD+1	;RTCのバッファ年(88)
+RTC_MW	EQU	BEEPD+2	;RTCのバッファ月(88)
+RTC_DD	EQU	BEEPD+3	;RTCのバッファ日(88)
+RTC_TT	EQU	BEEPD+4	;RTCのバッファ時(88)
+RTC_MM	EQU	BEEPD+5	;RTCのバッファ分(88)
+RTC_SS	EQU	BEEPD+6	;RTCのバッファ秒(88)
+ROM_SLT	EQU	BEEPD+1	;ROMのスロット(MSX)
 ZERO	EQU	BEEPD
 
 CHECK:
@@ -60,8 +64,8 @@ OK:
 	DS	5
 COMERM:
 	DB	"Error!$"
-;	�V�X�e�����[�N�G���A
-;	_CYL0:�A�h���X����1�o�C�g��080H�ɂȂ�悤��
+;	システムワークエリア
+;	_CYL0:アドレス下位1バイトが080Hになるように
 _CYL0:
 	DB	0FFH	;Cylinder
 _CYL1:
@@ -90,19 +94,19 @@ _TXADR:
 _KEYPS:
 	DW	0
 _KEYD:
-	DB	000H	;�L�[�f�[�^
+	DB	000H	;キーデータ
 _KEYST:
-	DB	0FFH	;�L�[�X�e�[�^�X(SHIFT,CTRL�̏��)
+	DB	0FFH	;キーステータス(SHIFT,CTRLの状態)
 _KEYSP_L:
-	DB	KEYSP_L	;�I�[�g���s�[�g�̑��x
+	DB	KEYSP_L	;オートリピートの速度
 _KEYSP_H:
-	DB	KEYSP_H	;�I�[�g���s�[�g�̑��x
+	DB	KEYSP_H	;オートリピートの速度
 _COLORF:
-	DB	COLORF	;�F
+	DB	COLORF	;色
 _LINE:
 	DB	LINE
 
-			;���̃t�@�C���̌���(C=12)�Ŏg�p����FCB
+			;次のファイルの検索(C=12)で使用するFCB
 _FCB:
 	DW	0	;SEARCH FILES
 _FBPS:
@@ -114,28 +118,28 @@ _FBCNT:
 _FILEN:
 	DB	0	;    //
 _DIRF:
-	DB	0	;bit7:�f�B���N�g�� bit0-6:�Z�N�^�C���f�b�N�X
+	DB	0	;bit7:ディレクトリ bit0-6:セクタインデックス
 	DS	1
 _WTFATF:
-	DB	0	;FAT�o�b�t�@�̍X�V�t���O
+	DB	0	;FATバッファの更新フラグ
 	DS	1
 _WTDBF:
-	DB	0	;�f�[�^�o�b�t�@�̍X�V�t���O
+	DB	0	;データバッファの更新フラグ
 _DBDRV:
-	DB	0FFH	;�f�[�^�o�b�t�@�ɂ���f�[�^��ǂݍ��񂾃h���C�u
+	DB	0FFH	;データバッファにあるデータを読み込んだドライブ
 _DBSEC:
-	DW	0	;�f�[�^�o�b�t�@�ɂ���f�[�^��ǂݍ��񂾃Z�N�^�ԍ�
+	DW	0	;データバッファにあるデータを読み込んだセクタ番号
 _DPB:
 	DW	0
 _FATDRV:
-	DB	0FFH	;FAT�o�b�t�@�ɓǂݍ���ł���h���C�u
+	DB	0FFH	;FATバッファに読み込んでいるドライブ
 _FATIX:
-	DB	0	;FAT�o�b�t�@�ɓǂݍ���ł���C���f�b�N�X
+	DB	0	;FATバッファに読み込んでいるインデックス
 _FAKEFREE:
-	DW	0	;�U�̎c�ʁiFAT�T�C�Y���傫���Ȃ�Əd���Ȃ�̂ł��̑΍�j
+	DW	0	;偽の残量（FATサイズが大きくなると重くなるのでその対策）
 
 	DS	2
-;	��ʎ���̃f�[�^
+;	画面周りのデータ
 CRTCD:
 	DB	06FH
 _WIDTH:
@@ -161,14 +165,14 @@ WK31:
 WK1FD0:
 	DB	020H
 
-;	���荞�݃x�N�^(X1)
+;	割り込みベクタ(X1)
 CTC0:	DW	INTCTCE
 CTC1:	DW	INTCTCE
 CTC2:	DW	INTCTCE
 CTC3:	DW	INTCTCE
 INTVEC:	DW	INT
 
-;	LSX-Dodgers �Ǝ�BIOS
+;	LSX-Dodgers 独自BIOS
 
 _INKEY:	JP	INKEY
 _PRINT:	JP	PRINT

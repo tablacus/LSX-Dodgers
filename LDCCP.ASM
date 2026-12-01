@@ -1,6 +1,9 @@
 
 ;	LSX-Dodgers CCP
 
+;	ã‚³ãƒžãƒ³ãƒ‰ãƒ©ã‚¤ãƒ³å…¥åŠ›ï¼ˆCOMMANDï¼‰
+;	å†…éƒ¨ã‚³ãƒžãƒ³ãƒ‰ï¼ˆDIR, COPY, CD, DEL, PATH, REN, REMï¼‰ãŠã‚ˆã³ .COM / .BAT å®Ÿè¡Œåˆ¶å¾¡
+
 COMMAND:
 	LD	A,(FCB_BAT)
 	OR	A
@@ -13,7 +16,7 @@ COMMAND:
 	CALL	MSG_A
 	LD	A,80
 	LD	(DE),A
-	CALL	_SYS0A		;(BDOS)•¶Žš—ñ“ü—Í
+	CALL	_SYS0A		;(BDOS)æ–‡å­—åˆ—å…¥åŠ›
 	CALL	LTNL
 COMMAND2:
 	LD	DE,DTA1+2
@@ -74,13 +77,13 @@ SDVSW:
 	LD	A,(FDRV)
 	DEC	A
 	LD	E,A
-	LD	C,00EH		;(BDOS)ƒJƒŒƒ“ƒgƒhƒ‰ƒCƒu‚ÌÝ’è
+	LD	C,00EH		;(BDOS)ã‚«ãƒ¬ãƒ³ãƒˆãƒ‰ãƒ©ã‚¤ãƒ–ã®è¨­å®š
 	JR	SYSTEM0
 
 OPEN1:
 	LD	HL,FDRV
 OPEN:
-	LD	C,011H		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌŒŸõ
+	LD	C,011H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®æ¤œç´¢
 OPEN3:
 	PUSH	DE
 	LD	DE,DTA_CCP
@@ -98,20 +101,20 @@ DEFCB:				;Z=Ok NZ=Error
 	LD	DE,DTA_CCP
 	CALL	SYSC0F
 
-	LD	DE,DTA_CCP+33	;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	DE,DTA_CCP+33	;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 	LD	B,4
 	CALL	ZERO_MEMORY_DE
 SETDTA100:
 	LD	DE,BUFFER
 SETDTA:
-	JP	_SYS1A		;(BDOS)DTA‚ÌÝ’è
+	JP	_SYS1A		;(BDOS)DTAã®è¨­å®š
 
 SETDTA1:
 	LD	DE,DTA1
 	JR	SETDTA
 
 SYSC0F:
-	LD	C,00FH		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒI[ƒvƒ“
+	LD	C,00FH		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³
 SYSTEM0:
 	CALL	SYSTEM
 	OR	A
@@ -122,7 +125,7 @@ C_CD:
 	JR	SYSTEM0
 
 S27BUF:
-	LD	HL,0-BUFFER-00100H	;ƒoƒbƒtƒ@[+ƒXƒ^ƒbƒN—\”õ(0100H)
+	LD	HL,0-BUFFER-00100H	;ãƒãƒƒãƒ•ã‚¡ãƒ¼+ã‚¹ã‚¿ãƒƒã‚¯äºˆå‚™(0100H)
 S27BUF2:
 	ADD	HL,SP
 	LD	L,0
@@ -132,7 +135,7 @@ S27BUF2:
 S27DTA:
 	LD	DE,DTA_CCP
 S27:
-	LD	C,027H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýž‚Ý
+	LD	C,027H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿è¾¼ã¿
 	JR	SYSTEM0
 
 CEXE4:
@@ -208,7 +211,7 @@ C_BAT1:
 	CALL	FGETC_BAT
 	LD	HL,DTA1+1
 	JR	NZ,END_BATCH
-	CP	021H		;ƒXƒy[ƒX‚â‰üs‚È‚Ç§Œä•¶Žš‚ð”ò‚Î‚·
+	CP	021H		;ã‚¹ãƒšãƒ¼ã‚¹ã‚„æ”¹è¡Œãªã©åˆ¶å¾¡æ–‡å­—ã‚’é£›ã°ã™
 	JR	C,C_BAT1
 	LD	(HL),' '
 	INC	HL
@@ -231,14 +234,14 @@ RUN_BATCH:
 	LD	(HL),0
 	JP	COMMAND2
 END_BATCH:
-	XOR	A		;ƒoƒbƒ`ƒtƒ@ƒCƒ‹‚ð•Â‚¶‚é
+	XOR	A		;ãƒãƒƒãƒãƒ•ã‚¡ã‚¤ãƒ«ã‚’é–‰ã˜ã‚‹
 	LD	(FCB_BAT),A
 	JP	CPM_BOOT
 
 FGETC_BAT:
 	LD	DE,FCB_BAT
-FGETC:				;1•¶Žš‚¸‚Â“Ç‚Ýž‚Þ
-	PUSH	HL		;Z:¬Œ÷
+FGETC:				;1æ–‡å­—ãšã¤èª­ã¿è¾¼ã‚€
+	PUSH	HL		;Z:æˆåŠŸ
 	LD	HL,1
 	CALL	S27
 	POP	HL
@@ -247,16 +250,16 @@ FGETC:				;1•¶Žš‚¸‚Â“Ç‚Ýž‚Þ
 
 C_DEL:
 	CALL	SETFCB
-	CALL	_SYS08		;(BDOS)ƒGƒR[‚È‚µƒRƒ“ƒ\[ƒ‹“ü—Í
+	CALL	_SYS08		;(BDOS)ã‚¨ã‚³ãƒ¼ãªã—ã‚³ãƒ³ã‚½ãƒ¼ãƒ«å…¥åŠ›
 
 	LD	C,013H
-	JR	CDEL1		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìíœ
+	JR	CDEL1		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®å‰Šé™¤
 
 C_REN:
 	CALL	SETFCB
-	LD	A,010H		;ƒfƒBƒŒƒNƒgƒŠ‚à‘ÎÛ‚É‚·‚é
-	LD	(FCB1+13),A	;‘®«
-	LD	C,017H		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì•ÏX
+	LD	A,010H		;ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã‚‚å¯¾è±¡ã«ã™ã‚‹
+	LD	(FCB1+13),A	;å±žæ€§
+	LD	C,017H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åã®å¤‰æ›´
 CDEL1:
 	LD	DE,FCB1
 	CALL	SYSTEM
@@ -279,17 +282,17 @@ CDIR1:
 PDSKF:
 	LD	A,(FDRV)
 	LD	E,A
-	LD	C,01BH		;(BDOS)ƒfƒBƒXƒNî•ñ‚ÌŠl“¾
+	LD	C,01BH		;(BDOS)ãƒ‡ã‚£ã‚¹ã‚¯æƒ…å ±ã®ç²å¾—
 	CALL	SYSTEM
-	LD	C,A		;C©1ƒNƒ‰ƒXƒ^•Ó‚è‚Ì˜_—ƒZƒNƒ^”
+	LD	C,A		;Câ†1ã‚¯ãƒ©ã‚¹ã‚¿è¾ºã‚Šã®è«–ç†ã‚»ã‚¯ã‚¿æ•°
 	ADD	A,001H
-	RET	C		;A‚ª0FFH‚¾‚Á‚½ê‡
+	RET	C		;AãŒ0FFHã ã£ãŸå ´åˆ
 	LD	A,8-2
-PDS1:				;HL=–¢Žg—pƒNƒ‰ƒXƒ^‚Ì‘”
+PDS1:				;HL=æœªä½¿ç”¨ã‚¯ãƒ©ã‚¹ã‚¿ã®ç·æ•°
 	INC	A
 	RR	C
 	JR	NC,PDS1
-PDS2:				;B©˜_—ƒZƒNƒ^‚ÌƒTƒCƒY‚ÌãˆÊ8ƒrƒbƒg
+PDS2:				;Bâ†è«–ç†ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚ºã®ä¸Šä½8ãƒ“ãƒƒãƒˆ
 	INC	A
 	RR	B
 	JR	NC,PDS2
@@ -305,11 +308,11 @@ PDS3:
 PDSKF1:
 	CALL	PRDEC_DEHL
 	LD	DE,FREE
-	CALL	_SYS09		;(BDOS)•¶Žš—ño—Í
+	CALL	_SYS09		;(BDOS)æ–‡å­—åˆ—å‡ºåŠ›
 	CALL	PUTDRV
 	LD	A,05CH		;\
 	CALL	MSG_A
-	LD	HL,(FDRV+14)	;ƒfƒBƒŒƒNƒgƒŠ‚ÌƒNƒ‰ƒXƒ^”Ô†
+	LD	HL,(FDRV+14)	;ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·
 	XOR	A
 	LD	DE,0-2
 	ADD	HL,DE
@@ -327,7 +330,7 @@ P_NAME:
 	BIT	4,A
 	JR	Z,DIR3
 	LD	DE,DIRMES
-	CALL	_SYS09		;(BDOS)•¶Žš—ño—Í
+	CALL	_SYS09		;(BDOS)æ–‡å­—åˆ—å‡ºåŠ›
 	JR	DIR6
 DIR3:
 	LD	DE,(DTA_CCP+1+01EH)
@@ -431,15 +434,15 @@ DEC5:
 	JR	MSG_AR
 
 FPRNT:
-	LD	B,8	;ƒtƒ@ƒCƒ‹–¼‚ð•\Ž¦
+	LD	B,8	;ãƒ•ã‚¡ã‚¤ãƒ«åã‚’è¡¨ç¤º
 	CALL	P_N1
 	LD	A,(HL)
 	CALL	CAP3
-	RET	C	;Šg’£Žq‚ª–³‚¢
+	RET	C	;æ‹¡å¼µå­ãŒç„¡ã„
 
 	LD	A,'.'
 	CALL	MSG_A
-	LD	B,3	;Šg’£Žq‚ð•\Ž¦
+	LD	B,3	;æ‹¡å¼µå­ã‚’è¡¨ç¤º
 P_N1:
 	LD	A,(HL)
 	CALL	CAP3
@@ -467,9 +470,9 @@ SETFCBA:
 	CALL	FILL_MEMORY
 	POP	HL
 	PUSH	DE
-	CALL	_SYS29		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì‰ðÍ
+	CALL	_SYS29		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åã®è§£æž
 	LD	HL,FCB2
-	CALL	_SYS29		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì‰ðÍ
+	CALL	_SYS29		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åã®è§£æž
 	POP	HL
 	LD	BC,05000H
 	LD	DE,00081H
@@ -525,7 +528,7 @@ COPY1:
 	JR	COPY0
 
 COPY8:
-	CALL	_SYS09		;(BDOS)•¶Žš—ño—Í
+	CALL	_SYS09		;(BDOS)æ–‡å­—åˆ—å‡ºåŠ›
 	CALL	LTNL
 COPY9:
 	CALL	OPEN2
@@ -563,12 +566,12 @@ PUTNAME:
 	CALL	MSG_A
 PUTN1:
 	LD	DE,FDRV
-	LD	C,016H		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìì¬
+	LD	C,016H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ä½œæˆ
 	CALL	SYSTEM0
 	JR	NZ,COPYE2
 	LD	H,A		;A=0
 	LD	L,A
-	LD	(FDRV+33),HL	;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FDRV+33),HL	;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 	LD	(FDRV+35),HL
 COPY6:
 	CALL	S27BUF
@@ -579,20 +582,20 @@ COPY6:
 	OR	L
 	JR	Z,COPY7
 	LD	DE,FDRV
-	LD	C,026H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN‘‚«ž‚Ý
+	LD	C,026H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯æ›¸ãè¾¼ã¿
 	CALL	SYSTEM0
 	JR	NZ,COPYE
 	DJNZ	COPY6
 COPY7:
-	LD	A,(DTA_CCP+13)	;(FCB)‘®«
+	LD	A,(DTA_CCP+13)	;(FCB)å±žæ€§
 	LD	(FDRV+13),A
-	LD	HL,DTA_CCP+20	;(FCB)ƒ^ƒCƒ€ƒXƒ^ƒ“ƒv
+	LD	HL,DTA_CCP+20	;(FCB)ã‚¿ã‚¤ãƒ ã‚¹ã‚¿ãƒ³ãƒ—
 	LD	DE,FDRV+20
 	LD	BC,4
 	LDIR
 
 	LD	DE,FDRV
-	LD	C,010H		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒNƒ[ƒY
+	LD	C,010H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º
 	CALL	SYSTEM0
 	JR	NZ,COPYE
 
@@ -601,7 +604,7 @@ COPY7:
 
 COPYE:
 	LD	DE,FDRV
-	LD	C,013H		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìíœ
+	LD	C,013H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®å‰Šé™¤
 	CALL	SYSTEM
 COPYE2:
 	SCF

@@ -2,6 +2,10 @@
 ;	LSX-Dodgers DISK
 ;	MSX
 
+;	MSX向けROMディスクドライバ（FDRD・256/512/1024B可変セクタ対応）
+;	8000H-BFFFHウィンドウへのセグメント切替（_WRSLT / ENASLT_80H / RAMAD2復帰）
+;	ASCII-8K / ASCII-16K（NOP・マスク切替）とDPB_MAXCYL・DPB_BPS対応
+
 ;	ROM DISK DRIVER
 ;	1セクタ可変(256/512/1024)
 

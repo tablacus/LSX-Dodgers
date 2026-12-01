@@ -2,6 +2,12 @@
 ;	LSX-Dodgers DISK
 ;	X1/turbo/Z
 
+;	SHARP X1 / turbo / Z向けフロッピーディスクドライバ
+;	MB8877A FDC（0F8H-0FFCH）制御とDMA（DMAD）によるセクタ読み書き
+;	論理セクタ→シリンダ・サイド・セクタ変換とDPB／現在シリンダ管理
+;	リード／ライト／トラックライト（WTTRK）とリトライ・RNF処理
+;	FDCSWC・DMASWCの自己書き換えと2D/2DD/2HDモード切り替え
+
 SEEK:
 	LD	B,16
 	LD	C,(IX+DPB_MAXSEC)
@@ -17,7 +23,7 @@ DIV1:
 DIV2:
 	DJNZ	DIV1
 
-	INC	A	;�ŏ��̃Z�N�^�͂P�Œ�
+	INC	A	;最小のセクタは１固定
 	LD	D,L	;TRACK
 	LD	E,A	;SECTOR
 	SRL	D	;CYLINDER
@@ -28,8 +34,8 @@ DIV2:
 	LD	A,(_DRIVE)
 	AND	3
 	OR	C
-	LD	(_DRIVE),A	;�T�C�h�I���ƃh���C�u��ۑ�
-	LD	BC,00FFCH	;���[�^�[����A�T�C�h�I���A �h���C�u�I��
+	LD	(_DRIVE),A	;サイド選択とドライブを保存
+	LD	BC,00FFCH	;モーター制御、サイド選択、 ドライブ選択
 	OR	080H		;Motor on
 	OUT	(C),A
 
@@ -39,10 +45,10 @@ DIV2:
 	CALL	DRIVE
 	CP	0FFH		;A=0FFH Unknown CYLINDER
 	CALL	Z,FDCRES	;Restore
-	LD	C,0F9H		;MB8877A �g���b�N���W�X�^
+	LD	C,0F9H		;MB8877A トラックレジスタ
 	OUT	(C),A		;Currrent CYLINDER
 	SUB	D
-	RET	Z		;No seek �V�[�N�̕K�v�Ȃ�
+	RET	Z		;No seek シークの必要なし
 
 	LD	A,(_ISEEK)
 	LD	C,A
@@ -57,12 +63,12 @@ DIV2:
 	BIT	0,(IX+DPB_FDMODE)
 	JR	Z,SETM2		;2HD
 	LD	A,B		;2DD
-	IN	A,(0FEH)	;1.6M(2HD) �^�C�v�w�� (turbo/Z/CZ-8BF1�̂�)
+	IN	A,(0FEH)	;1.6M(2HD) タイプ指定 (turbo/Z/CZ-8BF1のみ)
 SETM2:
-	LD	C,0FBH		;MB8877A �f�[�^���W�X�^
+	LD	C,0FBH		;MB8877A データレジスタ
 	OUT	(C),D
 	LD	(HL),D
-	LD	C,018H		;FDC TypeI�R�}���h Seek
+	LD	C,018H		;FDC TypeIコマンド Seek
 FDCCMD2:
 	LD	A,(_SEEKSP)
 	OR	C
@@ -86,18 +92,18 @@ SST1:
 	INC	A		;A=1
 	CALL	READY
 SETMODE:
-	LD	C,(IX+DPB_FDMODE)	;�t���b�s�[�f�B�X�N�̃��[�h
+	LD	C,(IX+DPB_FDMODE)	;フロッピーディスクのモード
 	IN	A,(C)
 
 	LD	A,B
-	IN	A,(0FDH)	;MFM �����w��
+	IN	A,(0FDH)	;MFM 方式指定
 
 	CALL	DELAY0		;Head select time
 	LD	A,081H		;NOT READY,BUSY
 READY:
 	PUSH	HL
 	LD	H,A
-	LD	C,0F8H		;MB8877A �X�e�[�^�X�^�R�}���h���W�X�^
+	LD	C,0F8H		;MB8877A ステータス／コマンドレジスタ
 	LD	L,C
 READY2:
 	IN	A,(C)
@@ -117,13 +123,13 @@ READYE:
 
 FDCRES:
 	LD	(HL),0
-	LD	C,8		;FDC TypeI�R�}���h Restore
+	LD	C,8		;FDC TypeIコマンド Restore
 	JR	FDCCMD2
 
 FDMOFF:
 	PUSH	AF
 	PUSH	BC		;Motor off
-	LD	BC,00FFCH	;���[�^�[����A�T�C�h�I���A �h���C�u�I��
+	LD	BC,00FFCH	;モーター制御、サイド選択、 ドライブ選択
 	LD	A,(_DRIVE)
 	OUT	(C),A
 	POP	BC
@@ -133,10 +139,10 @@ FDMOFF:
 SECSET_FDCCMD:
 	LD	A,(FDCSWC)
 SECSET:
-	LD	BC,00FFAH	;MB8877A �Z���N�^���W�X�^
+	LD	BC,00FFAH	;MB8877A セレクタレジスタ
 	OUT	(C),E
 COMSET:
-	LD	C,0F8H		;MB8877A �X�e�[�^�X�^�R�}���h���W�X�^
+	LD	C,0F8H		;MB8877A ステータス／コマンドレジスタ
 	OUT	(C),A
 DELAY0:
 	LD	A,26
@@ -145,14 +151,14 @@ DELAY:
 	JR	NZ,DELAY
 	RET
 
-DRIVE:					;�h���C�u�̃V�����_�𓾂�
+DRIVE:					;ドライブのシリンダを得る
 	LD	L,(IX+DPB_UNITNO)
 	LD	H,_CYL0/256
 	SET	7,L
 	LD	A,(HL)
 	RET
 
-RNF:					;�h���C�u�̃V�����_�����Z�b�g
+RNF:					;ドライブのシリンダをリセット
 	CALL	DRIVE
 	LD	(HL),0FFH
 	RET
@@ -165,10 +171,10 @@ RETRY:	DB	2
 
 WTTRK:
 	LD	B,1
-	LD	A,0F4H		;FDC TypeIII�R�}���h Write Track
+	LD	A,0F4H		;FDC TypeIIIコマンド Write Track
 	JR	WTTRK1
 FDWT:
-	LD	A,0A0H		;FDC TypeII�R�}���h Write Sector
+	LD	A,0A0H		;FDC TypeIIコマンド Write Sector
 WTTRK1:
 	LD	(FDCSWC),A
 	LD	A,DMA_WRITE-DMAD
@@ -181,7 +187,7 @@ FDCNT	EQU	$-1
 	RET
 
 FDRD:
-	LD	A,080H		;FDC TypeII�R�}���h Read Sector
+	LD	A,080H		;FDC TypeIIコマンド Read Sector
 	LD	(FDCSWC),A
 	LD	A,DMA_READ-DMAD
 
@@ -200,11 +206,11 @@ DISK2:
 	JR	C,ERRF
 	DI
 
-	LD	A,DMA_READ-DMAD	;���ȏ�������
+	LD	A,DMA_READ-DMAD	;自己書き換え
 DMASWC	EQU	$-1
 	LD	HL,DMAD
 	CALL	SETDMA
-	OUT	(C),C		;OUT 01F87H,087H WR6 �C�l�[�u��
+	OUT	(C),C		;OUT 01F87H,087H WR6 イネーブル
 	PUSH	BC
 	CALL	SECSET_FDCCMD
 	LD	HL,(DMAHL)
@@ -216,8 +222,8 @@ DMASWC	EQU	$-1
 	IN	A,(C)
 
 	POP	BC
-	OUT	(C),D		;�ǂݏo���}�X�N�ݒ�
-	OUT	(C),E		;�o�C�g�J�E���^(LH)
+	OUT	(C),D		;読み出しマスク設定
+	OUT	(C),E		;バイトカウンタ(LH)
 	IN	E,(C)
 	IN	D,(C)
 	ADD	HL,DE
@@ -249,22 +255,22 @@ ERR:
 	RET
 
 DMAD:			;X1turbo DISK DMA
-	DB	0C3H	;WR6 ���Z�b�g
-	DB	07DH	;WR0 �|�[�gA���|�[�gB �]��	�i�ǂݍ��݁j
-	DW	00FFBH	;�|�[�gA�J�n�A�h���X (FDC MB8877A �f�[�^���W�X�^)
-	DW	0FFFFH	;�u���b�N��(�]���T�C�Y-1)
-	DB	02CH	;WR1 �|�[�gA�A�h���X�Œ� I/O
-	DB	010H	;WR2 �|�[�gB�C���N�������g
+	DB	0C3H	;WR6 リセット
+	DB	07DH	;WR0 ポートA→ポートB 転送	（読み込み）
+	DW	00FFBH	;ポートA開始アドレス (FDC MB8877A データレジスタ)
+	DW	0FFFFH	;ブロック長(転送サイズ-1)
+	DB	02CH	;WR1 ポートAアドレス固定 I/O
+	DB	010H	;WR2 ポートBインクリメント
 	DB	080H	;WR3
 	DB	092H	;WR5 WAIT RDY:LOW
-	DB	08DH	;WR4 �o�C�g �|�[�gB�J�n�A�h���X(LH)
-DMAHL:	DW	0	;�|�[�gB�J�n�A�h���X
-	DB	0CFH	;WR6 ���[�h
+	DB	08DH	;WR4 バイト ポートB開始アドレス(LH)
+DMAHL:	DW	0	;ポートB開始アドレス
+	DB	0CFH	;WR6 ロード
 DMA_READ:
-	DB	001H	;WR0 �|�[�gB���|�[�gB �]��	�i�������݂̍ۂɓ]���������t�ɂ���j
-	DB	0CFH	;WR6 ���[�h
+	DB	001H	;WR0 ポートB←ポートB 転送	（書き込みの際に転送方向を逆にする）
+	DB	0CFH	;WR6 ロード
 DMA_WRITE:
-	DB	087H	;WR6 �C�l�[�u��
+	DB	087H	;WR6 イネーブル
 DMAE:
 
 AT_R	EQU	WTTRK-AT_DWT

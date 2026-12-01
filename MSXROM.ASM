@@ -2,6 +2,11 @@
 ;	LSX-Dodgers IO
 ;	MSX
 
+;	MSX向けページ0スロット切替・割り込み補助ルーチン（INT38H_ROM / ENASLT_00H / AT_3B）
+;	EXPTBL→RAMAD0切替による00038H呼び出し（INT38H_ROM）と0A8Hページ0マスク（0FCH）制御
+;	拡張スロット時のENATBL・AT_3B（ENASUB相当・0FFFFH更新とDによる基本スロット復帰）
+;	ページ1配置のENASLT_00HとAT_3B〜AT_3B_Eブロック転送配置（SET_ISCのAT_3B→ENASUB連携）
+
 INT38H_ROM:
 	LD	A,(EXPTBL)	;メインROMに切り替える
 	CALL	ENASLT_00H

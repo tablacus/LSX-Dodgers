@@ -1,10 +1,16 @@
 ;	LSX-Dodgers INIT
 ;	MSX
+
+;	MSX向けLSX-Dodgers初期化モジュール（START / INIT_ROM / AT_START2 / INIT）
+;	似非RAM対策バンク設定・AT_GETSLT／FIXRAMAD・CHK_RAMによるRAMスロット探索
+;	SET_BDOS／SET_ISC（_RDSLT〜_CALLF, 00038H, ENASUB）とASCII-8K/16K・KONAMI-8K判別
+;	INITXT/SETTXT画面初期化・INIMES表示・M2DD定義・INITE（JP BDOS0）配置
+
 START:
 	DI
 	IM	1
 	XOR	A				;A=0
-	LD	(BANK0_SEL),A			;����RAM�΍�Ńo���N0��ݒ�
+	LD	(BANK0_SEL),A			;似非RAM対策でバンク0を設定
 	INC	A				;A=1
 	LD	(BANK1_SEL),A
 	LD	HL,AT_START2
@@ -61,7 +67,7 @@ AT_START2:
 	ORG	START2,AT_START2-RUN
 
 	LD	SP,START2
-	CALL	INIT		;NZ�Ȃ�AUTOEXEC�����s
+	CALL	INIT		;NZならAUTOEXECを実行
 INIT_SWC	EQU	$-2
 	LD	HL,0
 	PUSH	HL
@@ -139,10 +145,10 @@ RAMCHK0:
 
 	LD	A,(RAMAD1)
 	CALL	ENASLT_40H
-				;MSX���[�N�G���A
+				;MSXワークエリア
 	LD	A,3
 	LD	(INTFLG),A
-				;ROM�^�C�v����(ASCII-8K/ASCII-16K)
+				;ROMタイプ判別(ASCII-8K/ASCII-16K)
 	LD	E,0
 	LD	A,(ROM_SLT)
 	LD	HL,BANK1_SEL
@@ -153,7 +159,7 @@ RAMCHK0:
 	CALL	_RDSLT
 	CP	'A'
 	JR	Z,ROM8K
-				;ASCII-8K/Konami-8K�ł͂Ȃ�(ASCII-16K)
+				;ASCII-8K/Konami-8Kではない(ASCII-16K)
 	DB	03EH	;LD A,??
 	NOP
 	LD	(ASCII16K1),A
@@ -161,7 +167,7 @@ RAMCHK0:
 	LD	A,03FH
 	LD	(ASCII16K3),A
 	JR	ROMCHECKED
-ROM8K:				;Konami-8K�`�F�b�N
+ROM8K:				;Konami-8Kチェック
 	LD	E,1
 	LD	A,(ROM_SLT)
 	LD	HL,BANK2_SEL
@@ -220,7 +226,7 @@ SET_BDOS:
 	LD	(0000BH),A
 	RET
 
-SET_ISC:				;�C���^�[�X���b�g�R�[��
+SET_ISC:				;インタースロットコール
 	LD	A,0C3H		;JP
 	LD	HL,RDSLT
 	LD	(_RDSLT),A
@@ -256,50 +262,50 @@ CHK_RAM:
 	CALL	CHK_RAM0
 	POP	HL
 	RET	Z
-	LD	A,(EXPTBL)		;�X���b�g#0
+	LD	A,(EXPTBL)		;スロット#0
 	AND	080H
 	CALL	CHK_RAM_SLT
 	RET	Z
-	LD	A,(EXPTBL+1)		;�X���b�g#1
+	LD	A,(EXPTBL+1)		;スロット#1
 	AND	080H
 	ADD	A,1
 	CALL	CHK_RAM_SLT
 	RET	Z
-	LD	A,(EXPTBL+2)		;�X���b�g#2
+	LD	A,(EXPTBL+2)		;スロット#2
 	AND	080H
 	ADD	A,2
 	CALL	CHK_RAM_SLT
 	RET	Z
-	LD	A,(EXPTBL+3)		;�X���b�g#3
+	LD	A,(EXPTBL+3)		;スロット#3
 	AND	080H
 	ADD	A,3
 CHK_RAM_SLT:
 	PUSH	HL
-	CALL	CHK_RAM0		;�X���b�g#X or X-0
+	CALL	CHK_RAM0		;スロット#X or X-0
 	POP	HL
 	RET	Z
 	BIT	7,C
-	JR	Z,CHK_RAM_E		;�X���b�g�͊g������Ă��Ȃ�
+	JR	Z,CHK_RAM_E		;スロットは拡張されていない
 	LD	A,C
-	ADD	A,4*1			;�X���b�g#X-1
+	ADD	A,4*1			;スロット#X-1
 	PUSH	HL
 	CALL	CHK_RAM0
 	POP	HL
 	RET	Z
 	LD	A,C
-	ADD	A,4*2			;�X���b�g#X-2
+	ADD	A,4*2			;スロット#X-2
 	PUSH	HL
 	CALL	CHK_RAM0
 	POP	HL
 	RET	Z
 	LD	A,C
-	ADD	A,4*3			;�X���b�g#X-3
+	ADD	A,4*3			;スロット#X-3
 	PUSH	HL
 	CALL	CHK_RAM0
 	POP	HL
 CHK_RAM_E:
 	XOR	A
-	INC	A			;ZF=0�ɂ���
+	INC	A			;ZF=0にする
 	LD	A,0
 	RET
 
@@ -334,13 +340,13 @@ CHK_RAM1:
 	ADD	A,4
 	LD	L,A
 	JR	NZ,CHK_RAM1
-	LD	A,C		;ZF=1�̃n�Y
+	LD	A,C		;ZF=1のハズ
 	RET
 
 CALSLT_RAM:
 	PUSH	BC
 	PUSH	HL
-	LD	IY,(EXPTBL-1) ;���C��ROM�X���b�g
+	LD	IY,(EXPTBL-1) ;メインROMスロット
 	CALL	_CALSLT
 	POP	HL
 	POP	BC

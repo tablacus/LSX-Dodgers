@@ -2,6 +2,12 @@
 ;	LSX-Dodgers DISK
 ;	PC-8801mkIISR
 
+;	PC-8801mkIISR向けフロッピーディスクドライバ
+;	8255（0FCH-0FFH）ハンドシェイクによるディスクサブシステム通信
+;	通常／高速データ転送（PUTDAT/GETDAT, FPUTDAT/FGETDAT）
+;	論理セクタ→トラック・セクタ変換とDPBパラメータ連携
+;	WRITEDISKEX / READDISKEX / RESULTEX によるセクタ読み書き
+
 ;	FLOPPY DISK DRIVER
 ;
 PUTCOM_EXECUTE:
