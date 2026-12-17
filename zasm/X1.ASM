@@ -6,6 +6,8 @@
 ;	LSX-Dodgers DEF
 ;	X1/turbo/Z
 
+;   X1å›ºæœ‰ãEI/Oãƒ»ãƒ¯ãƒ¼ã‚¯å®šç¾©
+
 MAC	EQU	0		;X1
 DEV	EQU	0
 
@@ -36,11 +38,13 @@ S27BUF_COM	EQU	S27BUF
 
 ;	LSX-Dodgers DEF
 
+;   OSå…±é€šãEã‚·ã‚¹ãƒEƒ å¤‰æ•°ãƒ»DPBã‚ªãƒ•ã‚»ãƒEƒˆå®šç¾©
+
 VER_1   EQU	1
 VER_2   EQU	6
-VER_3   EQU	3
-MACW	EQU	MAC + 01D00H	;‹@Žíƒtƒ‰ƒO‚ÆLD”»•Êƒtƒ‰ƒO
-MACD	EQU	MAC + DEV * 256	;‹@Žíƒtƒ‰ƒO‚ÆƒfƒoƒCƒXƒtƒ‰ƒO
+VER_3   EQU	5
+MACW	EQU	MAC + 01D00H	;æ©Ÿç¨®ãƒ•ãƒ©ã‚°ã¨LDåˆ¤åˆ¥ãƒ•ãƒ©ã‚°
+MACD	EQU	MAC + DEV * 256	;æ©Ÿç¨®ãƒ•ãƒ©ã‚°ã¨ãƒEƒã‚¤ã‚¹ãƒ•ãƒ©ã‚°
 VER	EQU	VER_1 * 256 + VER_2 * 16 + VER_3
 
 _DVSW	EQU	00004H
@@ -93,6 +97,12 @@ DPB_NAME	EQU	1CH
 ;	LSX-Dodgers INIT
 ;	X1/turbo/Z
 
+;	ãƒ–ãEãƒˆç›´å¾ŒãEãƒãEãƒ‰ã‚¦ã‚§ã‚¢åˆæœŸåŒE
+;	CTC/SIO/DMAã®è¨­å®E
+;	ã‚µãƒ–CPU(80C49)é€šä¿¡
+;	X1/turboã®æ©Ÿç¨®åˆ¤å®E
+;	ãƒãƒ³ã‚¯ãƒ¡ãƒ¢ãƒª/EMMã®å®¹é‡æ¤œåEã¨FATã‚µã‚¤ã‚ºè¨ˆç®E
+
 	JP	START
 	DW	MACW
 	DW	VER
@@ -101,11 +111,11 @@ START:
 	DI
 	IM	2
 	LD	SP,EXTSP
-	CALL	INIT		;NZ‚È‚çAUTOEXEC‚ðŽÀs
+	CALL	INIT		;NZãªã‚‰AUTOEXECã‚’å®Ÿè¡E
 	LD	HL,0
 	PUSH	HL
 	PUSH	AF
-				;2HD“™1ƒZƒNƒ^1024ƒoƒCƒg‚Å‹N“®Žž(Japan2HD)
+				;2HDç­Eã‚»ã‚¯ã‚¿1024ãƒã‚¤ãƒˆã§èµ·å‹•æ™‚(Japan2HD)
 	LD	A,(0FE0CH)
 	CP	4
 	JR	NZ,NOT_2HD2014
@@ -163,16 +173,16 @@ INISIO:
 	LD	D,1
 	OUT	(C),D
 
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 	LD	C,093H
 	OUT	(C),D
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 	LD	C,099H		;INIT SIO
 	LD	D,1
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 	LD	C,09BH
 	OUT	(C),D
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 
 	LD	C,080H		;INIT DMA
 	LD	HL,0C306H
@@ -193,7 +203,7 @@ INIDMA:
 	DEC	C
 	DEC	C
 
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 	LD	A,CTC0-CPM_BOOT
 	OUT	(C),A
 
@@ -229,20 +239,20 @@ SINIT2:
 	OUT	(C),A
 
 	LD	C,0C0H
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 
 	INC	C
 	LD	A,40
 	OUT	(C),A
 
 	INC	C
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 
 	INC	C
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 
 	LD	C,0C5H
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 
 TEXT:
 	LD	C,0B0H
@@ -258,10 +268,10 @@ TEXT1:
 	DEC	D
 	JR	NZ,TEXT1
 	LD	BC,01FB0H
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 
 	LD	C,0C4H
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 
 	LD	BC,01A01H
 	IN	A,(C)
@@ -281,13 +291,13 @@ PRN:
 	XOR	A
 	CALL	FILL_MEMORY
 
-	LD	A,(0FF87H)	;‹N“®ƒhƒ‰ƒCƒu
+	LD	A,(0FF87H)	;èµ·å‹•ãƒ‰ãƒ©ã‚¤ãƒE
 	AND	06FH
 	CP	8
 	JR	C,INIDRV
 	XOR	A
 INIDRV:
-	LD	(_DVSW),A	;ƒJƒŒƒ“ƒgƒhƒ‰ƒCƒu
+	LD	(_DVSW),A	;ã‚«ãƒ¬ãƒ³ãƒˆãƒ‰ãƒ©ã‚¤ãƒE
 
 	LD	A,0C3H		;JP
 	LD	HL,CPM_WBOOT
@@ -312,7 +322,7 @@ INIDRV:
 	JP	(HL)
 	LD	(0000FH),A
 				;KEY
-	LD	A,0E6H		;ƒL[ƒf[ƒ^“Ç‚Ýo‚µ
+	LD	A,0E6H		;ã‚­ãƒ¼ãƒEEã‚¿èª­ã¿å‡ºãE
 	CALL	COMOUT
 	CALL	IN49SB
 	PUSH	AF
@@ -338,13 +348,13 @@ KEYR:
 NON:
 	LD	HL,AT_SCR1
 	LD	DE,SCR1
-	LD	BC,SCRNE-SCR1	;“]‘—æ‚ÌƒTƒCƒYŠm”F—p
+	LD	BC,SCRNE-SCR1	;è»¢é€åEã®ã‚µã‚¤ã‚ºç¢ºèªç”¨
 	LD	BC,AT_SCRE-AT_SCR1
 	LDIR
 
 	LD	HL,AT_DWT
 	LD	DE,WTTRK
-	LD	BC,DMAE-WTTRK	;“]‘—æ‚ÌƒTƒCƒYŠm”F—p
+	LD	BC,DMAE-WTTRK	;è»¢é€åEã®ã‚µã‚¤ã‚ºç¢ºèªç”¨
 	LD	BC,AT_CPUE-AT_DWT
 	LDIR
 
@@ -356,12 +366,12 @@ NON:
 	LD	(_FDWT+1),HL
 	LD	HL,AT_SCRN+AT_RS
 	LD	(_SCRN+1),HL
-						;ƒmƒ“ƒ^[ƒ{‚Í2D/2HDØ‚è‘Ö‚¦‚ðs‚í‚È‚¢
+						;ãƒŽãƒ³ã‚¿ãƒ¼ãƒœãE2D/2HDåˆE‚Šæ›¿ãˆã‚’è¡Œã‚ãªãE
 	LD	IX,_DEVICE
-	RES	7,(IX+DPB_DEVICE)		;Aƒhƒ‰ƒCƒu
-	RES	7,(IX+DPB_DEVICE+32)		;Bƒhƒ‰ƒCƒu
-	RES	7,(IX+DPB_DEVICE+32*2)		;Cƒhƒ‰ƒCƒu
-	RES	7,(IX+DPB_DEVICE+32*3)		;Dƒhƒ‰ƒCƒu
+	RES	7,(IX+DPB_DEVICE)		;Aãƒ‰ãƒ©ã‚¤ãƒE
+	RES	7,(IX+DPB_DEVICE+32)		;Bãƒ‰ãƒ©ã‚¤ãƒE
+	RES	7,(IX+DPB_DEVICE+32*2)		;Cãƒ‰ãƒ©ã‚¤ãƒE
+	RES	7,(IX+DPB_DEVICE+32*3)		;Dãƒ‰ãƒ©ã‚¤ãƒE
 
 	LD	HL,0
 	LD	(X1PAT),HL
@@ -382,7 +392,7 @@ BIOSOK:
 	LD	A,0C3H		;JP
 	LD	(00018H),A
 NOBIOS:
-	LD	A,01FH		;ƒXƒ^[ƒgƒ|[ƒg
+	LD	A,01FH		;ã‚¹ã‚¿ãƒ¼ãƒˆãEãƒ¼ãƒE
 	IN	A,(0F0H)
 	RRCA
 	JR	C,CRT1
@@ -395,13 +405,13 @@ CRT1:
 	SUB	2
 	JR	NZ,BANK
 
-;	XOR	A		;‚·‚Å‚É0‚ÌƒnƒY
-TZ1:				;DPB‚Ìƒ‚[ƒh‚ð2HD‚É‚µ‚Ä‚¨‚­
+;	XOR	A		;ã™ã§ã«0ã®ãƒã‚º
+TZ1:				;DPBã®ãƒ¢ãƒ¼ãƒ‰ã‚’2HDã«ã—ã¦ãŠã
 	PUSH	AF
 	CALL	_GETDPB
 	LD	A,(IX+DPB_DEVICE)
 	AND	08FH
-	CP	087H		;ƒtƒƒbƒs[‚ÅØ‚è‘Ö‚¦‚ªON
+	CP	087H		;ãƒ•ãƒ­ãƒEƒ”ãƒ¼ã§åˆE‚Šæ›¿ãˆãŒON
 	JR	NZ,TZ2
 	RES	0,(IX+DPB_FDMODE)
 TZ2:
@@ -413,8 +423,19 @@ TZ2:
 BANK:
 	LD	BC,00B00H
 	LD	HL,07F00H
+	LD	D,010H
 	DI
-	OUT	(C),L
+	OUT	(C),C
+	LD	E,(HL)
+	LD	A,E
+	ADD	A,0A5H
+	OUT	(C),D
+	LD	(HL),A
+	OUT	(C),C
+	CP	(HL)
+	LD	(HL),E
+	JR	Z,BANK2
+
 	LD	A,(0)
 	CP	0EBH
 	JR	NZ,BANK1
@@ -433,8 +454,7 @@ BANK1:
 	BIT	4,L
 	JR	Z,BANK1
 BANK2:
-	LD	A,010H
-	OUT	(C),A
+	OUT	(C),D
 	LD	A,L
 	OR	A
 	JR	Z,NOBANK
@@ -484,16 +504,16 @@ ECHECK2:
 	OUT	(C),A
 	CP	0EBH
 	JR	Z,EMM_BPB
-	LD	(IX+DPB_MAXSEC),2	;BPB‚ª512ƒoƒCƒg–Ú‚©‚çŽn‚Ü‚éê‡‚ð’²‚×‚é
+	LD	(IX+DPB_MAXSEC),2	;BPBãE12ãƒã‚¤ãƒˆç›®ã‹ã‚‰å§‹ã¾ã‚‹å ´åˆã‚’èª¿ã¹ã‚E
 	CALL	EADR0
 	IN	A,(C)
 	CP	(IX+DPB_FATID)
 	JR	Z,EMM_NOBPB
-	LD	(IX+DPB_DEVICE),026H	;BPB‚ðŽg‚¤
+	LD	(IX+DPB_DEVICE),026H	;BPBã‚’ä½¿ãE
 	LD	HL,0-11
 	JR	EMM_BPB1
 EMM_BPB:
-	LD	(IX+DPB_DEVICE),026H	;BPB‚ðŽg‚¤
+	LD	(IX+DPB_DEVICE),026H	;BPBã‚’ä½¿ãE
 EMM_NOBPB:
 	LD	(IX+DPB_MAXSEC),0
 	LD	HL,0-9
@@ -523,7 +543,7 @@ KEYR1:
 	CALL	MSX
 
 	DI
-	LD	L,0-2		;CALL‚ÌƒXƒ^ƒbƒN•ªŒ¸‚ç‚·
+	LD	L,0-2		;CALLã®ã‚¹ã‚¿ãƒE‚¯åˆE¸›ã‚‰ãE
 	ADD	HL,SP
 	LD	DE,0FF00H
 	LD	B,L
@@ -540,7 +560,7 @@ KEYR1:
 	LD	BC,AT_TRAPE-AT_TRAP38
 	LDIR
 
-	LD	A,0E6H		;ƒL[ƒf[ƒ^“Ç‚Ýo‚µ
+	LD	A,0E6H		;ã‚­ãƒ¼ãƒEEã‚¿èª­ã¿å‡ºãE
 	CALL	COMOUT
 	CALL	IN49SB
 	CALL	IN49SB
@@ -556,7 +576,22 @@ EADR0:
 
 EADRX:
 	PUSH	AF
-	CALL	EADR
+	PUSH	DE
+	EX	DE,HL
+	ADD	HL,HL
+	LD	C,(IX+DPB_MAXSEC)
+	LD	B,(IX+DPB_MAXCYL)
+	ADD	HL,BC
+	LD	C,(IX+DPB_UNITNO)
+	LD	B,00DH
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
+	INC	C
+	OUT	(C),L
+	INC	C
+	OUT	(C),H
+	INC	C
+	EX	DE,HL
+	POP	DE
 	POP	AF
 	RET
 
@@ -566,7 +601,7 @@ CHKCTC:
 INICTC1:
 	INC	C
 	OUT	(C),D
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 	DEC	E
 	JR	NZ,INICTC1
 	POP	BC
@@ -607,14 +642,14 @@ SETCRT1:
 	OUTI
 	RET
 
-CALC_FATLN:	;FAT12‚ÌƒNƒ‰ƒXƒ^”‚©‚ç•K—v‚ÈFATƒTƒCƒY‚ð‹‚ß‚é(ƒZƒNƒ^ƒTƒCƒY512)
+CALC_FATLN:	;FAT12ã®ã‚¯ãƒ©ã‚¹ã‚¿æ•°ã‹ã‚‰å¿E¦ãªFATã‚µã‚¤ã‚ºã‚’æ±‚ã‚ã‚Eã‚»ã‚¯ã‚¿ã‚µã‚¤ã‚º512)
 	LD	E,L
 	LD	D,H
 	ADD	HL,HL	;*2
 	ADD	HL,DE	;*3
 	SRL	H	;/2
-	RR	L	;1ƒNƒ‰ƒXƒ^•Ó‚è1.5ƒoƒCƒg•K—v
-	LD	DE,511	;Ø‚èã‚°‚é
+	RR	L	;1ã‚¯ãƒ©ã‚¹ã‚¿è¾ºã‚E.5ãƒã‚¤ãƒˆå¿E¦E
+	LD	DE,511	;åˆE‚Šä¸Šã’ã‚E
 	ADD	HL,DE
 	LD	A,H
 	SRL	A
@@ -626,7 +661,7 @@ AUTODV:	DB	"A:",0
 INIMES:	DB	"LSX-Dodgers for X1/turbo version "
 	DB	030H + VER_1, '.'
 	DB	030H + VER_2 ,030H + VER_3
-	DB	'c'
+;	DB	''
 	DB	" Gaku",0DH,0AH
 	DB	0
 
@@ -679,8 +714,9 @@ AT_TRAPE:
 ;	LSX-Dodgers CPU
 ;	X1/turbo/Z
 
-;	ƒmƒ“ƒ^[ƒ{—pƒpƒbƒ`
-;	DMA‚ðŽg‚Á‚Ä“]‘—‚µ‚Ä‚¢‚é•”•ª‚ðCPU‚É·‚µ‘Ö‚¦‚é
+;	ãƒŽãƒ³ã‚¿ãƒ¼ãƒœï¼ˆç„¡å°X1E‰ç”¨ãƒ‘ãƒƒãƒE
+;	DMAã‚’æŒãŸãªãE©Ÿç¨®å‘ã‘ã«
+;	ç”»é¢ã‚¹ã‚¯ãƒ­ãƒ¼ãƒ«ã‚„FDCEEB8877AE‰ãEã‚»ã‚¯ã‚¿ãƒªãƒ¼ãƒEãƒ©ã‚¤ãƒˆã‚’CPUãƒãEãƒªãƒ³ã‚°å‡¦çE¸å·®ã—æ›¿ãˆã‚‹ãƒ«ãƒ¼ãƒãƒ³
 
 AT_SCR1:
 	EXX
@@ -781,7 +817,7 @@ ERRDR:
 
 AT_WTTRK:
 	LD	B,1
-	LD	A,0F4H		;FDC TypeIIIƒRƒ}ƒ“ƒh Write Track
+	LD	A,0F4H		;FDC TypeIIIã‚³ãƒžãƒ³ãƒEWrite Track
 	JP	AT_WTTRK1+AT_R
 
 AT_SCRN:
@@ -790,7 +826,7 @@ AT_SCRN:
 AT_SCRE:
 
 AT_DWT:
-	LD	A,0A0H		;FDC TypeIIƒRƒ}ƒ“ƒh Write Sector
+	LD	A,0A0H		;FDC TypeIIã‚³ãƒžãƒ³ãƒEWrite Sector
 AT_WTTRK1:
 	LD	(FDCSWC),A
 DWTBL:
@@ -806,12 +842,12 @@ DWT0:
 	JP	C,ERRDW+AT_RS
 	DI
 	CALL	SECSET_FDCCMD
-	LD	C,0FBH		;MB8877A ƒf[ƒ^ƒŒƒWƒXƒ^
+	LD	C,0FBH		;MB8877A ãƒEEã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 DWT1:
 	LD	D,(HL)
 DWT2:
 	LD	A,B
-	IN	A,(0F8H)	;MB8877A ƒXƒe[ƒ^ƒX^ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
+	IN	A,(0F8H)	;MB8877A ã‚¹ãƒEEã‚¿ã‚¹Eã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
 	RRCA
 	JR	NC,DWT4
 	RRCA
@@ -841,7 +877,7 @@ AT_WTB:	LD	B,1
 	RET
 
 AT_DRD:
-	LD	A,080H		;FDC TypeIIƒRƒ}ƒ“ƒh Read Sector
+	LD	A,080H		;FDC TypeIIã‚³ãƒžãƒ³ãƒERead Sector
 	LD	(FDCSWC),A
 DRDBL:
 	LD	A,B
@@ -856,10 +892,10 @@ DRD0:
 	JP	C,ERRDR+AT_RS
 	DI
 	CALL	SECSET_FDCCMD
-	LD	C,0FBH		;MB8877A ƒf[ƒ^ƒŒƒWƒXƒ^
+	LD	C,0FBH		;MB8877A ãƒEEã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 DRD1:
 	LD	A,B
-	IN	A,(0F8H)	;MB8877A ƒXƒe[ƒ^ƒX^ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
+	IN	A,(0F8H)	;MB8877A ã‚¹ãƒEEã‚¿ã‚¹Eã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
 	RRCA
 	JR	NC,DRD3
 	RRCA
@@ -897,6 +933,8 @@ INITE:
 
 ;	LSX-Dodgers CCP
 ;	X1/turbo/Z
+
+;	ã‚¦ã‚©ãƒ¼ãƒ ãƒ–ãEãƒˆæ™‚ã®ã‚¹ã‚¿ãƒE‚¯å¾©å…E€å‰²ã‚Šè¾¼ã¿ãƒ™ã‚¯ã‚¿ã®å†è¨­å®šã€CRTCã®åˆæœŸåŒE
 
 WBOOT1:
 	DI
@@ -943,6 +981,9 @@ SETCRT3:
 
 ;	LSX-Dodgers CCP
 
+;	ã‚³ãƒžãƒ³ãƒ‰ãƒ©ã‚¤ãƒ³å…¥åŠ›ï¼EOMMANDEE
+;	å†Eƒ¨ã‚³ãƒžãƒ³ãƒ‰ï¼EIR, COPY, CD, DEL, PATH, REN, REME‰ãŠã‚ˆãE .COM / .BAT å®Ÿè¡Œåˆ¶å¾¡
+
 COMMAND:
 	LD	A,(FCB_BAT)
 	OR	A
@@ -955,12 +996,14 @@ COMMAND:
 	CALL	MSG_A
 	LD	A,80
 	LD	(DE),A
-	CALL	_SYS0A		;(BDOS)•¶Žš—ñ“ü—Í
+	CALL	_SYS0A		;(BDOS)æ–E­—åEå…¥åŠE
 	CALL	LTNL
 COMMAND2:
 	LD	DE,DTA1+2
 	CALL	_COMANL
-	CALL	C,SHOW_ERROR
+COMMAND3:
+	OR	A
+	CALL	NZ,SHOW_ERROR
 	JR	COMMAND
 
 COMANL:
@@ -999,6 +1042,7 @@ COMB2:
 CEX1:
 	LD	A,(DE)
 	CP	020H
+	SBC	A,A
 	RET	C
 	CALL	FILEC
 	PUSH	DE
@@ -1016,13 +1060,15 @@ SDVSW:
 	LD	A,(FDRV)
 	DEC	A
 	LD	E,A
-	LD	C,00EH		;(BDOS)ƒJƒŒƒ“ƒgƒhƒ‰ƒCƒu‚ÌÝ’è
-	JR	SYSTEM0
+	LD	C,00EH		;(BDOS)ã‚«ãƒ¬ãƒ³ãƒˆãƒ‰ãƒ©ã‚¤ãƒ–ãEè¨­å®E
+	CALL	P,SYSTEM
+	SBC	A,A
+	RET
 
 OPEN1:
 	LD	HL,FDRV
 OPEN:
-	LD	C,011H		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌŒŸõ
+	LD	C,011H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®æ¤œç´¢
 OPEN3:
 	PUSH	DE
 	LD	DE,DTA_CCP
@@ -1040,20 +1086,20 @@ DEFCB:				;Z=Ok NZ=Error
 	LD	DE,DTA_CCP
 	CALL	SYSC0F
 
-	LD	DE,DTA_CCP+33	;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	DE,DTA_CCP+33	;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒE
 	LD	B,4
 	CALL	ZERO_MEMORY_DE
 SETDTA100:
 	LD	DE,BUFFER
 SETDTA:
-	JP	_SYS1A		;(BDOS)DTA‚ÌÝ’è
+	JP	_SYS1A		;(BDOS)DTAã®è¨­å®E
 
 SETDTA1:
 	LD	DE,DTA1
 	JR	SETDTA
 
 SYSC0F:
-	LD	C,00FH		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒI[ƒvƒ“
+	LD	C,00FH		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³
 SYSTEM0:
 	CALL	SYSTEM
 	OR	A
@@ -1064,7 +1110,7 @@ C_CD:
 	JR	SYSTEM0
 
 S27BUF:
-	LD	HL,0-BUFFER-00100H	;ƒoƒbƒtƒ@[+ƒXƒ^ƒbƒN—\”õ(0100H)
+	LD	HL,0-BUFFER-00100H	;ãƒãƒƒãƒ•ã‚¡ãƒ¼+ã‚¹ã‚¿ãƒE‚¯äºˆå‚™(0100H)
 S27BUF2:
 	ADD	HL,SP
 	LD	L,0
@@ -1074,7 +1120,7 @@ S27BUF2:
 S27DTA:
 	LD	DE,DTA_CCP
 S27:
-	LD	C,027H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýž‚Ý
+	LD	C,027H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯èª­ã¿è¾¼ã¿
 	JR	SYSTEM0
 
 CEXE4:
@@ -1089,6 +1135,9 @@ CEXE4:
 	INC	HL
 	LD	(HL),A
 CEXE7:
+#IF MAC == 1			;MZ-700/1500
+	CALL	C_QL		;Qãƒ‰ãƒ©ã‚¤ãƒ–ãEQDã‹ã‚‰å®Ÿè¡E
+#ENDIF
 	CALL	OPEN1
 CEXE5:
 	RET	NZ
@@ -1150,7 +1199,7 @@ C_BAT1:
 	CALL	FGETC_BAT
 	LD	HL,DTA1+1
 	JR	NZ,END_BATCH
-	CP	021H		;ƒXƒy[ƒX‚â‰üs‚È‚Ç§Œä•¶Žš‚ð”ò‚Î‚·
+	CP	021H		;ã‚¹ãƒšãEã‚¹ã‚E”¹è¡Œãªã©åˆ¶å¾¡æ–E­—ã‚’é£›ãEãE
 	JR	C,C_BAT1
 	LD	(HL),' '
 	INC	HL
@@ -1173,14 +1222,19 @@ RUN_BATCH:
 	LD	(HL),0
 	JP	COMMAND2
 END_BATCH:
-	XOR	A		;ƒoƒbƒ`ƒtƒ@ƒCƒ‹‚ð•Â‚¶‚é
+	XOR	A		;ãƒãƒƒãƒãƒ•ã‚¡ã‚¤ãƒ«ã‚’é–‰ã˜ã‚‹
 	LD	(FCB_BAT),A
 	JP	CPM_BOOT
 
 FGETC_BAT:
 	LD	DE,FCB_BAT
-FGETC:				;1•¶Žš‚¸‚Â“Ç‚Ýž‚Þ
-	PUSH	HL		;Z:¬Œ÷
+#IF MAC == 1			;MZ-700/1500
+	LD	A,(DE)
+	CP	'Q'-'@'
+	JP	Z,QD_FGETC
+#ENDIF
+FGETC:				;1æ–E­—ãšã¤èª­ã¿è¾¼ã‚€
+	PUSH	HL		;Z:æˆåŠŸ
 	LD	HL,1
 	CALL	S27
 	POP	HL
@@ -1189,26 +1243,27 @@ FGETC:				;1•¶Žš‚¸‚Â“Ç‚Ýž‚Þ
 
 C_DEL:
 	CALL	SETFCB
-	CALL	_SYS08		;(BDOS)ƒGƒR[‚È‚µƒRƒ“ƒ\[ƒ‹“ü—Í
+	CALL	_SYS08		;(BDOS)ã‚¨ã‚³ãƒ¼ãªã—ã‚³ãƒ³ã‚½ãƒ¼ãƒ«å…¥åŠE
 
 	LD	C,013H
-	JR	CDEL1		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìíœ
+	JR	CDEL1		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®å‰Šé™¤
 
 C_REN:
 	CALL	SETFCB
-	LD	A,010H		;ƒfƒBƒŒƒNƒgƒŠ‚à‘ÎÛ‚É‚·‚é
-	LD	(FCB1+13),A	;‘®«
-	LD	C,017H		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì•ÏX
+	LD	A,010H		;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚‚å¯¾è±¡ã«ã™ã‚‹
+	LD	(FCB1+13),A	;å±žæ€§
+	LD	C,017H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åãEå¤‰æ›´
 CDEL1:
 	LD	DE,FCB1
-	CALL	SYSTEM
-	ADD	A,0FFH
-	RET
+	JP	SYSTEM
 
 C_DIR:
 	CALL	FILEC
 	LD	HL,FDRV+1
 	CALL	CWILD1
+#IF MAC == 1			;MZ-700/1500
+	CALL	C_QD		;Qãƒ‰ãƒ©ã‚¤ãƒ–ãEQDã®ä¸€è¦§
+#ENDIF
 	LD	A,0F1H
 	LD	(FDRV+13),A
 	CALL	OPEN1
@@ -1221,17 +1276,17 @@ CDIR1:
 PDSKF:
 	LD	A,(FDRV)
 	LD	E,A
-	LD	C,01BH		;(BDOS)ƒfƒBƒXƒNî•ñ‚ÌŠl“¾
+	LD	C,01BH		;(BDOS)ãƒE‚£ã‚¹ã‚¯æƒE ±ã®ç²å¾E
 	CALL	SYSTEM
-	LD	C,A		;C©1ƒNƒ‰ƒXƒ^•Ó‚è‚Ì˜_—ƒZƒNƒ^”
-	ADD	A,001H
-	RET	C		;A‚ª0FFH‚¾‚Á‚½ê‡
+	LD	C,A		;Câ†Eã‚¯ãƒ©ã‚¹ã‚¿è¾ºã‚ŠãEè«–ç†ã‚»ã‚¯ã‚¿æ•°
+	CP	0FFH
+	RET	Z
 	LD	A,8-2
-PDS1:				;HL=–¢Žg—pƒNƒ‰ƒXƒ^‚Ì‘”
+PDS1:				;HL=æœªä½¿ç”¨ã‚¯ãƒ©ã‚¹ã‚¿ã®ç·æ•°
 	INC	A
 	RR	C
 	JR	NC,PDS1
-PDS2:				;B©˜_—ƒZƒNƒ^‚ÌƒTƒCƒY‚ÌãˆÊ8ƒrƒbƒg
+PDS2:				;Bâ†è«–ç†ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚ºã®ä¸Šä½Eãƒ“ãƒƒãƒE
 	INC	A
 	RR	B
 	JR	NC,PDS2
@@ -1247,11 +1302,11 @@ PDS3:
 PDSKF1:
 	CALL	PRDEC_DEHL
 	LD	DE,FREE
-	CALL	_SYS09		;(BDOS)•¶Žš—ño—Í
+	CALL	_SYS09		;(BDOS)æ–E­—åEå‡ºåŠE
 	CALL	PUTDRV
 	LD	A,05CH		;\
 	CALL	MSG_A
-	LD	HL,(FDRV+14)	;ƒfƒBƒŒƒNƒgƒŠ‚ÌƒNƒ‰ƒXƒ^”Ô†
+	LD	HL,(FDRV+14)	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·
 	XOR	A
 	LD	DE,0-2
 	ADD	HL,DE
@@ -1269,7 +1324,7 @@ P_NAME:
 	BIT	4,A
 	JR	Z,DIR3
 	LD	DE,DIRMES
-	CALL	_SYS09		;(BDOS)•¶Žš—ño—Í
+	CALL	_SYS09		;(BDOS)æ–E­—åEå‡ºåŠE
 	JR	DIR6
 DIR3:
 	LD	DE,(DTA_CCP+1+01EH)
@@ -1287,6 +1342,7 @@ DIR6:
 	CALL	FPRNT
 
 LTNL:
+	XOR	A
 	LD	E,3
 	JP	_PRINT
 
@@ -1311,6 +1367,7 @@ CPATH1:
 	EX	DE,HL
 	LD	BC,PATHX
 	LDIR
+	XOR	A
 	RET
 
 PUTDRV:
@@ -1373,15 +1430,16 @@ DEC5:
 	JR	MSG_AR
 
 FPRNT:
-	LD	B,8	;ƒtƒ@ƒCƒ‹–¼‚ð•\Ž¦
+	LD	B,8	;ãƒ•ã‚¡ã‚¤ãƒ«åã‚’è¡¨ç¤º
+FPRNTX:
 	CALL	P_N1
 	LD	A,(HL)
 	CALL	CAP3
-	RET	C	;Šg’£Žq‚ª–³‚¢
+	RET	C	;æ‹¡å¼µå­ãŒç„¡ãE
 
 	LD	A,'.'
 	CALL	MSG_A
-	LD	B,3	;Šg’£Žq‚ð•\Ž¦
+	LD	B,3	;æ‹¡å¼µå­ã‚’è¡¨ç¤º
 P_N1:
 	LD	A,(HL)
 	CALL	CAP3
@@ -1409,9 +1467,9 @@ SETFCBA:
 	CALL	FILL_MEMORY
 	POP	HL
 	PUSH	DE
-	CALL	_SYS29		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì‰ðÍ
+	CALL	_SYS29		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åãEè§£æžE
 	LD	HL,FCB2
-	CALL	_SYS29		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì‰ðÍ
+	CALL	_SYS29		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åãEè§£æžE
 	POP	HL
 	LD	BC,05000H
 	LD	DE,00081H
@@ -1467,10 +1525,11 @@ COPY1:
 	JR	COPY0
 
 COPY8:
-	CALL	_SYS09		;(BDOS)•¶Žš—ño—Í
+	CALL	_SYS09		;(BDOS)æ–E­—åEå‡ºåŠE
 	CALL	LTNL
 COPY9:
 	CALL	OPEN2
+	LD	A,0		;ZFãŒå¤‰åŒ–ã—ãªãE‚ˆãE«LDã‚’ä½¿ãE
 	JR	COPY1
 
 COPY1A:
@@ -1505,12 +1564,12 @@ PUTNAME:
 	CALL	MSG_A
 PUTN1:
 	LD	DE,FDRV
-	LD	C,016H		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìì¬
+	LD	C,016H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ä½œæE
 	CALL	SYSTEM0
 	JR	NZ,COPYE2
 	LD	H,A		;A=0
 	LD	L,A
-	LD	(FDRV+33),HL	;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FDRV+33),HL	;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒE
 	LD	(FDRV+35),HL
 COPY6:
 	CALL	S27BUF
@@ -1521,20 +1580,20 @@ COPY6:
 	OR	L
 	JR	Z,COPY7
 	LD	DE,FDRV
-	LD	C,026H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN‘‚«ž‚Ý
+	LD	C,026H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯æ›¸ãè¾¼ã¿
 	CALL	SYSTEM0
 	JR	NZ,COPYE
 	DJNZ	COPY6
 COPY7:
-	LD	A,(DTA_CCP+13)	;(FCB)‘®«
+	LD	A,(DTA_CCP+13)	;(FCB)å±žæ€§
 	LD	(FDRV+13),A
-	LD	HL,DTA_CCP+20	;(FCB)ƒ^ƒCƒ€ƒXƒ^ƒ“ƒv
+	LD	HL,DTA_CCP+20	;(FCB)ã‚¿ã‚¤ãƒ ã‚¹ã‚¿ãƒ³ãƒE
 	LD	DE,FDRV+20
 	LD	BC,4
 	LDIR
 
 	LD	DE,FDRV
-	LD	C,010H		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒNƒ[ƒY
+	LD	C,010H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º
 	CALL	SYSTEM0
 	JR	NZ,COPYE
 
@@ -1543,10 +1602,11 @@ COPY7:
 
 COPYE:
 	LD	DE,FDRV
-	LD	C,013H		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìíœ
+	LD	C,013H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®å‰Šé™¤
 	CALL	SYSTEM
 COPYE2:
 	SCF
+	SBC	A,A
 	RET
 
 CWILD:
@@ -1583,12 +1643,19 @@ COMTB:
 ;	LSX-Dodgers IO
 ;	X1/turbo/Z
 
-_SYS04	EQU	_ERROR		;(BDOS)ŠO•”o—Í
-_SYS05	EQU	_ERROR		;(BDOS)ƒvƒŠƒ“ƒ^o—Í
-_SYS1C	EQU	_ERROR		;(BDOS)ƒfƒBƒXƒN‚Ì‘‚«ž‚Ý‹ÖŽ~‰»
-_SYS1E	EQU	_ERROR		;(BDOS)ƒtƒ@ƒCƒ‹‘®«‚ÌÝ’è
-_SYS20	EQU	_ERROR		;(BDOS)—˜—pŽÒ”Ô†‚ÌÝ’è‚Æ“Ç‚Ýo‚µ
-_SYS2E	EQU	_ERROR		;(BDOS)ƒxƒŠƒtƒ@ƒCEƒtƒ‰ƒO‚ÌÝ’è
+;	X1å›ºæœ‰ãEä½Žãƒ¬ãƒ™ãƒ«I/Oãƒ‰ãƒ©ã‚¤ãƒE
+;	å‰²ã‚Šè¾¼ã¿å‡¦çE¼ENTEE
+;	ã‚µãƒ–CPUçµŒç”±ã®ã‚­ãƒ¼å…¥åŠ›ãERTCå–å¾E
+;	CRTC/ãƒE‚­ã‚¹ãƒERAMåˆ¶å¾¡
+;	ã‚¨ã‚¹ã‚±ãƒ¼ãƒ—ã‚·ãƒ¼ã‚±ãƒ³ã‚¹ãƒ»æ¼¢å­—ROMè¡¨ç¤º
+;	DMAã‚¹ã‚¯ãƒ­ãƒ¼ãƒ«è»¢é€E
+
+_SYS04	EQU	_ERROR		;(BDOS)å¤–éƒ¨å‡ºåŠE
+_SYS05	EQU	_ERROR		;(BDOS)ãƒ—ãƒªãƒ³ã‚¿å‡ºåŠE
+_SYS1C	EQU	_ERROR		;(BDOS)ãƒE‚£ã‚¹ã‚¯ã®æ›¸ãè¾¼ã¿ç¦æ­¢åŒE
+_SYS1E	EQU	_ERROR		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«å±žæ€§ã®è¨­å®E
+_SYS20	EQU	_ERROR		;(BDOS)åˆ©ç”¨è€E•ªå·ã®è¨­å®šã¨èª­ã¿å‡ºãE
+_SYS2E	EQU	_ERROR		;(BDOS)ãƒ™ãƒªãƒ•ã‚¡ã‚¤ãƒ»ãƒ•ãƒ©ã‚°ã®è¨­å®E
 
 BIOS:
 	PUSH	HL
@@ -1607,7 +1674,7 @@ BIOS3:
 	OUT	(C),A
 	RET
 BIOS2:
-	LD	(BIOS_SP),SP	;ƒXƒ^ƒbƒN‚ªBIOS-ROM‚Æ”í‚Á‚Ä‚¢‚éê‡
+	LD	(BIOS_SP),SP	;ã‚¹ã‚¿ãƒE‚¯ãŒBIOS-ROMã¨è¢«ã£ã¦ãE‚‹å ´åE
 	LD	SP,EXTSP
 	CALL	BIOS1
 	LD	SP,0
@@ -1697,7 +1764,7 @@ POP_AF_HL_SCF_RET:
 	SCF
 	RET
 
-_SYS01:		;(BDOS)ƒRƒ“ƒ\[ƒ‹“ü—Í
+_SYS01:		;(BDOS)ã‚³ãƒ³ã‚½ãƒ¼ãƒ«å…¥åŠE
 	CALL	_SYS07
 MSG_A:
 	PUSH	AF
@@ -1708,18 +1775,18 @@ MSG_A:
 	POP	AF
 	RET
 
-_SYS02:		;(BDOS)ƒRƒ“ƒ\[ƒ‹o—Í
+_SYS02:		;(BDOS)ã‚³ãƒ³ã‚½ãƒ¼ãƒ«å‡ºåŠE
 	CALL	BREAK
 	JR	PRINTX
 
-_SYS06:		;(BDOS)ƒRƒ“ƒ\[ƒ‹’¼Ú“üo—Í
+_SYS06:		;(BDOS)ã‚³ãƒ³ã‚½ãƒ¼ãƒ«ç›´æŽ¥å…¥å‡ºåŠE
 	LD	A,E
 	INC	A
 	JP	Z,_INKEY
 PRINTX:
 	JP	_PRINT
 
-_SYS08:		;(BDOS)ƒGƒR[‚È‚µƒRƒ“ƒ\[ƒ‹“ü—Í
+_SYS08:		;(BDOS)ã‚¨ã‚³ãƒ¼ãªã—ã‚³ãƒ³ã‚½ãƒ¼ãƒ«å…¥åŠE
 	CALL	_SYS07
 	JR	BREAK1
 BREAK:
@@ -1792,7 +1859,7 @@ FLGETE:
 	POP	BC
 	RET
 
-_SYS0A:		;(BDOS)•¶Žš—ñ“ü—Í
+_SYS0A:		;(BDOS)æ–E­—åEå…¥åŠE
 	PUSH	BC
 	PUSH	HL
 	PUSH	DE
@@ -1832,7 +1899,7 @@ SAX3:
 	AND	A
 	RET
 
-_SYS0B:		;(BDOS)ƒRƒ“ƒ\[ƒ‹ó‘Ô‚Ìƒ`ƒFƒbƒN
+_SYS0B:		;(BDOS)ã‚³ãƒ³ã‚½ãƒ¼ãƒ«çŠ¶æ…‹ãEãƒã‚§ãƒE‚¯
 	CALL	BREAK
 	LD	A,(_KEYD)
 	OR	A
@@ -1848,7 +1915,7 @@ CONSTX:
 	SBC	A,A
 	RET
 
-_SYS2A:		;(BDOS)“ú•t‚ÌŠl“¾
+_SYS2A:		;(BDOS)æ—¥ä»˜ãEç²å¾E
 	PUSH	BC
 	LD	A,0EDH		;Read calendar
 	CALL	COMOUT
@@ -1856,10 +1923,10 @@ _SYS2A:		;(BDOS)“ú•t‚ÌŠl“¾
 	LD	L,A
 	LD	H,0
 ;	LD	DE,1900		;0076CH
-;	CP	90		;90ˆÈã‚Í1900”N‘ã 1990-1999
-;	JR	NC,RDDATE1	;90–¢–ž‚Í2000”N‘ã 2000-2089
+;	CP	90		;90ä»¥ä¸ŠãE1900å¹´ä»£ 1990-1999
+;	JR	NC,RDDATE1	;90æœªæº€ã¯2000å¹´ä»£ 2000-2089
 ;	LD	E,0D0H		;2000 & 0FFH D=007H
-	LD	DE,2000		;‚·‚×‚Ä2000”N‘ã‚Åˆ— 2000-2099
+	LD	DE,2000		;ã™ã¹ã¦2000å¹´ä»£ã§å‡¦çE2000-2099
 RDDATE1:
 	ADD	HL,DE
 	CALL	IN49SB		;MW
@@ -1875,7 +1942,7 @@ RDDATE2:
 	AND	7
 	RET
 
-_SYS2C:		;(BDOS)Žž‚ÌŠl“¾
+_SYS2C:		;(BDOS)æ™‚åˆ»ã®ç²å¾E
 	PUSH	BC
 	LD	A,0EFH		;Read time
 	CALL	COMOUT
@@ -1893,14 +1960,14 @@ _SYS2C:		;(BDOS)Žž‚ÌŠl“¾
 IN49SB_BCD:
 	CALL	IN49SB
 ;------------------------
-;BCD‚Ì10i”‰»
+;BCDã®10é€²æ•°åŒE
 ;in
 ;	A  : BCD
 ;out
-;	A  : 10i”
+;	A  : 10é€²æ•°
 ;------------------------
 	LD	C,A
-	AND	0F0H	;10‚ÌˆÊ
+	AND	0F0H	;10ã®ä½E
 	RRCA
 	LD	B,A
 	RRCA
@@ -1908,7 +1975,7 @@ IN49SB_BCD:
 	ADD	A,B
 	LD	B,A
 	LD	A,C
-	AND	00FH	;1‚ÌˆÊ
+	AND	00FH	;1ã®ä½E
 	ADD	A,B
 	RET
 
@@ -1963,7 +2030,7 @@ ANK:
 	LD	A,B
 	OR	038H
 	LD	B,A
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß	kanji
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤	kanji
 	RES	3,B
 	OUT	(C),E		;Text
 KANJIE:
@@ -2007,7 +2074,9 @@ ESCFLG:	LD	A,000H
 	LD	A,01FH
 	CP	E
 	JR	NC,CTRL
-INSFLG:	LD	BC,INSERT
+	LD	A,(_INSFLG)
+	RLCA
+	CALL	C,INSERT	;æŒ¿å…¥ãƒ¢ãƒ¼ãƒE
 
 	LD	A,(00018H)
 	INC	A
@@ -2113,9 +2182,9 @@ SET_TXADR_HL:
 	RET
 
 CTRL08:
-	LD	A,(INSFLG)
-	CP	0CDH		;CALL ????
-	JR	Z,CTRL02
+	LD	A,(_INSFLG)
+	RLCA
+	JR	C,CTRL02	;æŒ¿å…¥ãƒ¢ãƒ¼ãƒE
 CTRL1D:
 	LD	HL,(_TXADR)
 	LD	A,H
@@ -2183,7 +2252,7 @@ LINECL:
 LINECL1:
 	SET	3,B
 	SET	4,B
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß	kanji
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤	kanji
 	RES	3,B
 	OUT	(C),H		;Text
 	RES	4,B
@@ -2207,9 +2276,10 @@ LOC:
 	RET
 
 CTRL12:
-	LD	HL,INSFLG
-	LD	A,(HL)
-	XOR	0CCH		;CD:CALL ???? 1:LD BC,????
+	LD	HL,_INSFLG
+	RLC	(HL)
+	CCF
+	SBC	A,A
 	LD	(HL),A
 	RET
 
@@ -2229,7 +2299,7 @@ LOC1:
 	LD	B,8
 	LD	E,H
 	LD	D,0
-	LD	HL,(CRTCD)
+	LD	HL,(_WIDTH-1)	;H=(_WIDTH)
 	LD	L,D
 LOC2:
 	ADD	HL,HL
@@ -2275,7 +2345,7 @@ BEEP1:
 OT49SB:
 	PUSH	BC
 	CALL	CANW
-	LD	B,019H			;ƒTƒu CPU(MSM80C49)
+	LD	B,019H			;ã‚µãƒECPU(MSM80C49)
 	OUT	(C),A
 	POP	BC
 	RET
@@ -2287,7 +2357,7 @@ CANR:
 	IN	A,(C)
 	AND	020H
 	JR	NZ,CANR
-	LD	B,019H			;ƒTƒu CPU(MSM80C49)
+	LD	B,019H			;ã‚µãƒECPU(MSM80C49)
 	IN	A,(C)
 	POP	BC
 	RET
@@ -2347,7 +2417,7 @@ C1AX1:
 	LD	A,B
 	OR	038H
 	LD	B,A
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß	kanji
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤	kanji
 	RES	3,B
 	LD	A,020H
 	OUT	(C),A		;Text
@@ -2428,32 +2498,32 @@ SDMA:
 	RET
 
 SCRDMAD:
-	DB	0C3H		;WR6 ƒŠƒZƒbƒg
-	DB	09AH		;WR5 ƒXƒgƒbƒv WAIT READY:HIGH
-	DB	065H		;WR0 ƒuƒƒbƒN’·(LH)
+	DB	0C3H		;WR6 ãƒªã‚»ãƒEƒˆ
+	DB	09AH		;WR5 ã‚¹ãƒˆãƒƒãƒEWAIT READY:HIGH
+	DB	065H		;WR0 ãƒ–ãƒ­ãƒE‚¯é•·(LH)
 	DW	79
-	DB	01CH		;WR1 ƒ|[ƒgAƒCƒ“ƒNƒŠƒƒ“ƒg I/O
-	DB	018H		;WR0 ƒ|[ƒgAƒAƒhƒŒƒX(LH)
+	DB	01CH		;WR1 ãƒãEãƒEã‚¤ãƒ³ã‚¯ãƒªãƒ¡ãƒ³ãƒEI/O
+	DB	018H		;WR0 ãƒãEãƒEã‚¢ãƒ‰ãƒ¬ã‚¹(LH)
 
 UPSUB:
 	LD	A,(_WIDTH)
 	LD	E,A
 	LD	D,0
-	LD	A,0ADH		;WR4 ˜A‘± ƒ|[ƒgBŠJŽnƒAƒhƒŒƒX(LH)
+	LD	A,0ADH		;WR4 é€£ç¶EãƒãEãƒEé–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹(LH)
 	OUT	(C),A
 	OUT	(C),L		;SOURCE
 	OUT	(C),H
 	ADD	HL,DE
-	LD	A,01DH		;WR0 ƒ|[ƒgAŠJŽnƒAƒhƒŒƒX(LH) ƒ|[ƒgA¨ƒ|[ƒgB “]‘—
+	LD	A,01DH		;WR0 ãƒãEãƒEé–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹(LH) ãƒãEãƒEâ†’ãEãƒ¼ãƒE è»¢é€E
 	OUT	(C),A
 	OUT	(C),L		;DEST
 	OUT	(C),H
 GO_DMA:
 	LD	A,0CFH
-	OUT	(C),A		;WR6 ƒ[ƒh
+	OUT	(C),A		;WR6 ãƒ­ãƒ¼ãƒE
 	LD	A,0B3H
-	OUT	(C),A		;WR6 ‹­§RDY
-	OUT	(C),C		;WR6 ƒCƒl[ƒuƒ‹
+	OUT	(C),A		;WR6 å¼·åˆ¶RDY
+	OUT	(C),C		;WR6 ã‚¤ãƒãEãƒ–ãƒ«
 	RET
 
 SCRCL:
@@ -2514,8 +2584,8 @@ POS1:
 GETL:
 	CALL	_POS
 	PUSH	HL
-	LD	A,0CDH		;CALL ????
-	LD	(INSFLG),A
+	LD	A,0FFH		;æŒ¿å…¥ãƒ¢ãƒ¼ãƒE
+	LD	(_INSFLG),A
 GETL1:
 	CALL	_SYS08
 	CP	9
@@ -2528,10 +2598,9 @@ GETL1V:
 	CALL	_PRINT
 
 	LD	A,E
-	CP	00DH
+	SUB	00DH
 	JR	NZ,GETL1
-	LD	A,1		;LD BC,????
-	LD	(INSFLG),A
+	LD	(_INSFLG),A	;A=0  ä¸Šæ›¸ããƒ¢ãƒ¼ãƒE
 	LD	DE,KBUF
 	LD	A,(_WIDTH)
 	LD	B,A
@@ -2593,43 +2662,40 @@ AT_RS	EQU	SCR1-AT_SCR1
 ;	LSX-Dodgers DISK2
 ;	X1/turbo/Z
 
-;	ŠeŽíRAMƒfƒBƒXƒNƒhƒ‰ƒCƒo
+;	åE¨®RAMãƒE‚£ã‚¹ã‚¯ãƒ‰ãƒ©ã‚¤ãƒE
+;	ã‚°ãƒ©ãƒ•ã‚£ãƒE‚¯VRAMEERAMEE
+;	X1turboã®ãƒãƒ³ã‚¯ãƒ¡ãƒ¢ãƒªEEB00HåˆE‚Šæ›¿ãˆï¼E
+;	æ‹¡å¼µãƒ¡ãƒ¢ãƒªEEMME‰ãEèª­ã¿æ›¸ãE
 
 ;	GRAPHIC RAM DISK DRIVER
+;	CF=0 èª­ã¿è¾¼ã¿ CF=1 æ›¸ãè¾¼ã¿
 
 GDRD:
-	CALL	GADR
-GDRD1:
-	INI
-	INC	B
-	INC	C
-	JR	NZ,GDRD1
-	INC	B
-	INC	DE
-	DEC	A
-	JR	NZ,GDRD1
-	RET
-
 GDWT:
-	CALL	GADR
-GDWT1:
-	INC	B
-	OUTI
-	INC	C
-	JR	NZ,GDWT1
-	INC	B
-	INC	DE
-	DEC	A
-	JR	NZ,GDWT1
-	RET
-
-GADR:
-	PUSH	BC
+	LD	A,B
+	PUSH	AF
 	LD	C,0
 	LD	A,E
 	ADD	A,040H
 	LD	B,A
-	POP	AF
+	POP	AF		;Aèª­ã¿è¾¼ã¿ã‚»ã‚¯ã‚¿æ•° CF=0 èª­ã¿è¾¼ã¿ CF=1 æ›¸ãè¾¼ã¿
+GDRW1:
+	JR	C,GDWT1
+	INI
+	AND	A		;CF=0
+GDWT1:
+	INC	B
+	JR	NC,GDRD1
+	OUTI
+	SCF			;CF=1
+GDRD1:
+	INC	C
+	JR	NZ,GDRW1
+	INC	B
+	INC	DE
+	DEC	A
+	JR	NZ,GDRW1
+	XOR	A
 	RET
 
 ;	BANK RAM DISK DRIVER
@@ -2649,12 +2715,12 @@ BRW:
 	JR	C,BRW0
 	LD	SP,EXTSP
 BRW0:
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 PUSH	 BC
 	 PUSH	 DE
-	 LD	 BC,00B00H	 ;ƒoƒ“ƒNƒƒ‚ƒŠ
+	 LD	 BC,00B00H	 ;ãƒãƒ³ã‚¯ãƒ¡ãƒ¢ãƒª
 	 LD	 DE,01010H
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 BRW1:
 	PUSH	BC
 	PUSH	DE
@@ -2663,20 +2729,20 @@ BRW1:
 	ADD	HL,HL
 	LD	A,H
 	ADD	A,(IX+DPB_MAXCYL)
-	AND	00FH	;ƒoƒ“ƒN
+	AND	00FH	;ãƒãƒ³ã‚¯
 	LD	H,L
 	SRL	H	;/2
 	LD	L,0
-	EXX		;— ƒŒƒWƒXƒ^
-BRWPAT:	 JR	 BRW_RD	;Ž©ŒÈ‘‚«Š·‚¦(JR ??:“Ç‚Ýo‚µ/:LD E,??‘‚«ž‚Ý)
-	 LD	E,A	 ;E=ƒoƒ“ƒN
-	 EXX		;•\ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
+BRWPAT:	 JR	 BRW_RD	;è‡ªå·±æ›¸ãæ›ãEJR ??:èª­ã¿å‡ºãE:LD E,??æ›¸ãè¾¼ã¿)
+	 LD	E,A	 ;E=ãƒãƒ³ã‚¯
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	CALL	BTFR
 	EX	DE,HL
 	JR	BRW2
 BRW_RD:
-	 LD	 D,A	 ;D=ƒoƒ“ƒN
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 LD	 D,A	 ;D=ãƒãƒ³ã‚¯
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	EX	DE,HL
 	CALL	BTFR
 BRW2:
@@ -2685,12 +2751,12 @@ BRW2:
 	INC	DE
 	DJNZ	BRW1
 
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 LD	 A,10H
-	 OUT	 (C),A		;ƒƒCƒ“ƒƒ‚ƒŠ‚ÉØ‚è‘Ö‚¦‚é
+	 OUT	 (C),A		;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒªã«åˆE‚Šæ›¿ãˆã‚‹
 	 POP	 DE
 	 POP	 BC
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	XOR	A
 	LD	SP,0
 BANKSP_H	EQU	$-1
@@ -2698,27 +2764,27 @@ BANKSP		EQU	$-2
 	EI
 	RET
 
-;ƒƒCƒ“ƒƒ‚ƒŠ©¨ƒoƒ“ƒNƒƒ‚ƒŠ 512ƒoƒCƒg‚Ì“]‘—‚ðs‚¤
-; DE:“]‘—Œ³ƒAƒhƒŒƒX
-; HL:“]‘—æƒAƒhƒŒƒX
-; — BC:ƒoƒ“ƒNØ‚è‘Ö‚¦ƒ|[ƒg(0B00H)
-; — D:“]‘—Œ³ƒoƒ“ƒN(0-0FH:10H‚ÍƒƒCƒ“ƒƒ‚ƒŠ)
-; — E:“]‘—æƒoƒ“ƒN(0-0FH:10H‚ÍƒƒCƒ“ƒƒ‚ƒŠ)
+;ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒªâ†âEãƒãƒ³ã‚¯ãƒ¡ãƒ¢ãƒª 512ãƒã‚¤ãƒˆãEè»¢é€ã‚’è¡Œã†
+; DE:è»¢é€åEã‚¢ãƒ‰ãƒ¬ã‚¹
+; HL:è»¢é€åEã‚¢ãƒ‰ãƒ¬ã‚¹
+; è£BC:ãƒãƒ³ã‚¯åˆE‚Šæ›¿ãˆãEãƒ¼ãƒE0B00H)
+; è£D:è»¢é€åEãƒãƒ³ã‚¯(0-0FH:10Hã¯ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª)
+; è£E:è»¢é€åEãƒãƒ³ã‚¯(0-0FH:10Hã¯ãƒ¡ã‚¤ãƒ³ãƒ¡ãƒ¢ãƒª)
 
 BTFR:
-	LD	B,0	;256‰ñƒ‹[ƒv(256*2)
+	LD	B,0	;256å›žãƒ«ãƒ¼ãƒE256*2)
 BTFR1:
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 OUT	 (C),D	 ;BANK(MAIN)
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	LD	A,(DE)
 	LD	C,A
 	INC	DE
 	LD	A,(DE)
 	INC	DE
-	EXX		;— ƒŒƒWƒXƒ^
+	EXX		;è£ãƒ¬ã‚¸ã‚¹ã‚¿
 	 OUT	 (C),E	 ;MAIN(BANK)
-	 EXX		;•\ƒŒƒWƒXƒ^
+	 EXX		;è¡¨ãƒ¬ã‚¸ã‚¹ã‚¿
 	LD	(HL),C
 	INC	HL
 	LD	(HL),A
@@ -2774,7 +2840,7 @@ EADR:
 	ADD	HL,BC
 	LD	C,(IX+DPB_UNITNO)
 	LD	B,00DH
-	DB	0EDH,071H	;OUT (C),0	Z80–¢’è‹`–½—ß
+	DB	0EDH,071H	;OUT (C),0	Z80æœªå®šç¾©å‘½ä»¤
 	INC	C
 	OUT	(C),L
 	INC	C
@@ -2790,6 +2856,8 @@ EADR:
 
 ;	LSX-Dodgers OS
 
+;	BDOSEˆã‚·ã‚¹ãƒEƒ ã‚³ãƒ¼ãƒ« 00Hã€ECH ãŠã‚ˆã³ MSX-DOS2äº’æ›ãƒ•ã‚¡ãƒ³ã‚¯ã‚·ãƒ§ãƒ³E‰ãEãƒE‚£ã‚¹ãƒ‘ãƒƒãƒãƒ£ã¨åŸºæœ¬ãƒ•ã‚¡ã‚¤ãƒ«æ“ä½E
+
 BDOS0:
 	PUSH	HL
 	LD	A,C
@@ -2803,17 +2871,17 @@ DOS1:
 DOS1_SWC	EQU	$-2
 	EX	(SP),HL
 	LD	A,C
-;Šm”F—p
+;ç¢ºèªç”¨
 ;	LD	(0050H),A
 	RET
 _DOS2:
-	CP	05AH		;(BDOS)ƒJƒŒƒ“ƒgƒfƒBƒŒƒNƒgƒŠ‚Ì•ÏX(_CHDIR)
+	CP	05AH		;(BDOS)ã‚«ãƒ¬ãƒ³ãƒˆãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã®å¤‰æ›´(_CHDIR)
 	JP	Z,_SYS5A
-	CP	05CH		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì‰ðÍ(_PFILE)
+	CP	05CH		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åãEè§£æžE_PFILE)
 	JP	Z,_SYS5C
-	CP	05FH		;(BDOS)ƒfƒBƒXƒNƒoƒbƒtƒ@‚Ìƒtƒ‰ƒbƒVƒ…(_FLUSH)
+	CP	05FH		;(BDOS)ãƒE‚£ã‚¹ã‚¯ãƒãƒƒãƒ•ã‚¡ã®ãƒ•ãƒ©ãƒE‚·ãƒ¥(_FLUSH)
 	JP	Z,_SYS5F
-	CP	06FH		;(BDOS)MSX-DOS ‚Ìƒo[ƒWƒ‡ƒ“”Ô†‚ÌŠl“¾(_DOSVER)
+	CP	06FH		;(BDOS)MSX-DOS ã®ãƒãEã‚¸ãƒ§ãƒ³ç•ªå·ã®ç²å¾E_DOSVER)
 	JR	NZ,_ERROR
 	LD	BC,VER_6F
 	LD	DE,VER
@@ -2823,7 +2891,7 @@ _ERROR:
 	XOR	A
 	RET
 
-_SYS09:		;•¶Žš—ño—Í
+_SYS09:		;æ–E­—åEå‡ºåŠE
 	PUSH	DE
 _SX09:
 	LD	A,(DE)
@@ -2842,12 +2910,12 @@ MSX:
 	JR	NZ,MSX1
 	RET
 
-_SYS0C:		;(BDOS)ƒo[ƒWƒ‡ƒ“”Ô†‚ÌŠl“¾
+_SYS0C:		;(BDOS)ãƒãEã‚¸ãƒ§ãƒ³ç•ªå·ã®ç²å¾E
 	LD	HL,00022H
 	LD	A,L
 	RET
 
-_SYS0D:		;(BDOS)ƒfƒBƒXƒNƒŠƒZƒbƒg
+_SYS0D:		;(BDOS)ãƒE‚£ã‚¹ã‚¯ãƒªã‚»ãƒEƒˆ
 	CALL	_FFLUSH
 	PUSH	HL
 	LD	HL,00080H
@@ -2855,24 +2923,34 @@ _SYS0D:		;(BDOS)ƒfƒBƒXƒNƒŠƒZƒbƒg
 	POP	HL
 	PUSH	DE
 	LD	E,0
-	DB	03EH	;ŽŸ‚Ì PUSH DE ‚ðƒXƒLƒbƒv
+	DB	03EH	;æ¬¡ã® PUSH DE ã‚’ã‚¹ã‚­ãƒEE
 
-_SYS0E:		;(BDOS)ƒJƒŒƒ“ƒgƒhƒ‰ƒCƒu‚ÌÝ’è
+_SYS0E:		;(BDOS)ã‚«ãƒ¬ãƒ³ãƒˆãƒ‰ãƒ©ã‚¤ãƒ–ãEè¨­å®E
 	PUSH	DE
+#IF MAC == 1			;MZ-700/1500
+	LD	A,(M7_FLG)
+	RRCA			;bit0: QDã‚µãƒãEãƒˆãEç¢ºèªE
+	JR	NC,SX0E_NO_QD
+	LD	A,'Q'-'A'
+	CP	E
+	JR	Z,SX0E_DRIVE_Q
+SX0E_NO_QD:
+#ENDIF
 	LD	A,E
 	PUSH	IX
 	CALL	_GETDPB
 	POP	IX
 	JR	C,SX0E2
+SX0E_DRIVE_Q:
 	LD	A,E
 	LD	(_DVSW),A
 SX0E2:
 	POP	DE
 	RET
 
-_SYS0F:		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒI[ƒvƒ“
+_SYS0F:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³
 	CALL	SETDRV
-	LD	A,(IY+28)	;(FCB)ƒI[ƒvƒ“ƒ‚[ƒh
+	LD	A,(IY+28)	;(FCB)ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒE
 	ADD	A,002H		;Write
 	JR	Z,FEND0F
 	CALL	CHKWILDX
@@ -2882,15 +2960,15 @@ _S16XX:
 	JR	C,FEND0F
 				;Directory location
 	LD	A,(_FILEN)
-	LD	(IY+25),A	;(FCB)ƒfƒBƒŒƒNƒgƒŠƒƒP[ƒVƒ‡ƒ“
+	LD	(IY+25),A	;(FCB)ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªãƒ­ã‚±ãƒ¼ã‚·ãƒ§ãƒ³
 ;				_DIRF
 	LD	A,(_DIRF)
-	LD	(IY+29),A	;(FCB)ƒfƒBƒŒƒNƒgƒŠƒ‚[ƒh
+	LD	(IY+29),A	;(FCB)ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªãƒ¢ãƒ¼ãƒE
 ;				_FBPS
-	LD	(IY+30),E	;(FCB)ƒfƒBƒŒƒNƒgƒŠƒ|ƒWƒVƒ‡ƒ“
+	LD	(IY+30),E	;(FCB)ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªãƒã‚¸ã‚·ãƒ§ãƒ³
 	LD	(IY+31),D
 ;				Open(Read)
-	LD	(IY+28),0FFH	;(FCB)ƒI[ƒvƒ“ƒ‚[ƒh
+	LD	(IY+28),0FFH	;(FCB)ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒE
 ;				FILENAME
 	PUSH	IY
 	POP	DE
@@ -2899,13 +2977,13 @@ _S16XX:
 	LDIR
 ;				Attribute
 	LD	A,(HL)
-	LD	(IY+13),A	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
+	LD	(IY+13),A	;(FCB)å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒE
 	LD	DE,11		;Reserved
 	ADD	HL,DE
-					;(FCB)ƒtƒ@ƒCƒ‹‚ðÅŒã‚É•ÏX‚µ‚½Žž
-	LD	DE,SDDATA		;(FCB)ƒtƒ@ƒCƒ‹‚ðÅŒã‚É•ÏX‚µ‚½“ú•t
-	LD	B,SDDATAE-SDDATA	;(FCB)ƒtƒ@ƒCƒ‹‚Ìæ“ªƒNƒ‰ƒXƒ^
-S16LOOP:				;(FCB)ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+					;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æœ€å¾Œã«å¤‰æ›´ã—ãŸæ™‚åˆ»
+	LD	DE,SDDATA		;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æœ€å¾Œã«å¤‰æ›´ã—ãŸæ—¥ä»E
+	LD	B,SDDATAE-SDDATA	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®å…ˆé ­ã‚¯ãƒ©ã‚¹ã‚¿
+S16LOOP:				;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½E
 	LD	A,(DE)
 	INC	DE
 	LD	(S16PAT),A
@@ -2916,37 +2994,37 @@ S16PAT	EQU	$-1
 	DJNZ	S16LOOP
 
 	XOR	A
-	LD	(IY+12),A	;(FCB)ƒJƒŒƒ“ƒgƒuƒƒbƒN
+	LD	(IY+12),A	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ–ãƒ­ãƒE‚¯
 	LD	(OFCB_SWC),IY
 FEND0F:
 	JR	FEND10
 
-_SYS10:		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒNƒ[ƒY
+_SYS10:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º
 	CALL	SETDRV
-	LD	A,(IY+28)	;(FCB)ƒI[ƒvƒ“ƒ‚[ƒh
+	LD	A,(IY+28)	;(FCB)ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒE
 	SUB	0FEH
 	SCF
 	CCF
 	JR	NZ,FEND10
 _S10A:				;Write
-	LD	(IY+14),A	;(FCB)ƒŒƒR[ƒhƒTƒCƒY/ƒAƒNƒZƒX‚·‚éƒfƒBƒŒƒNƒgƒŠ‚ÌƒNƒ‰ƒXƒ^”Ô†+1
+	LD	(IY+14),A	;(FCB)ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚µã‚¤ã‚º/ã‚¢ã‚¯ã‚»ã‚¹ã™ã‚‹ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·+1
 	LD	(IY+15),A
 
-	INC	(IY+28)		;(FCB)ƒI[ƒvƒ“ƒ‚[ƒh 0FEH->0FFH
+	INC	(IY+28)		;(FCB)ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒE0FEH->0FFH
 	CALL	SETTMS
 
-	LD	A,(IY+29)	;(FCB)ƒfƒBƒŒƒNƒgƒŠƒ‚[ƒh
+	LD	A,(IY+29)	;(FCB)ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªãƒ¢ãƒ¼ãƒE
 	LD	(_DIRF),A
 	AND	07FH
 	LD	(_SECPS),A
-	LD	E,(IY+30)	;(FCB)ƒfƒBƒŒƒNƒgƒŠƒ|ƒWƒVƒ‡ƒ“
+	LD	E,(IY+30)	;(FCB)ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªãƒã‚¸ã‚·ãƒ§ãƒ³
 	LD	D,(IY+31)
 	CALL	READ_DIR
 	JR	C,FEND10
 
-SDECM1:	LD	A,(SDECPAT)	;1ƒZƒNƒ^•Ó‚è‚ÌƒfƒBƒŒƒNƒgƒŠƒGƒ“ƒgƒŠ”
+SDECM1:	LD	A,(SDECPAT)	;1ã‚»ã‚¯ã‚¿è¾ºã‚ŠãEãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚¨ãƒ³ãƒˆãƒªæ•°
  	DEC	A		;1024=01FH / 512=00FH / 256=7
-	AND	(IY+25)		;(FCB)ƒfƒBƒŒƒNƒgƒŠƒƒP[ƒVƒ‡ƒ“
+	AND	(IY+25)		;(FCB)ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªãƒ­ã‚±ãƒ¼ã‚·ãƒ§ãƒ³
 	LD	L,A
 	LD	H,0
 	ADD	HL,HL		;*2
@@ -2961,23 +3039,25 @@ SDECM1:	LD	A,(SDECPAT)	;1ƒZƒNƒ^•Ó‚è‚ÌƒfƒBƒŒƒNƒgƒŠƒGƒ“ƒgƒŠ”
 FEND10:
 	JR	FEND
 
-_SYS11:		;(BDOS)Å‰‚Ìƒtƒ@ƒCƒ‹‚ÌŒŸõ
+_SYS11:		;(BDOS)æœ€åˆãEãƒ•ã‚¡ã‚¤ãƒ«ã®æ¤œç´¢
 	CALL	SETDRV
 	CALL	SOPEN
 _S12X1:
 	JR	C,FEND
 	CALL	SOPENE2
-	LD	DE,(_DTA)
+
+	LD	DE,SFILE
 	LD	A,(_DRV)
 	INC	A
-	LD	(DE),A
-	PUSH	DE
+	LD	(DE),A		;ãƒ‰ãƒ©ã‚¤ãƒ–ç•ªå·
 	INC	DE
-	LD	BC,32
+	LD	BC,32		;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚¨ãƒ³ãƒˆãƒª
 	LDIR
-	LD	L,(IY+14)	;(FCB)ƒŒƒR[ƒhƒTƒCƒY/ƒAƒNƒZƒX‚·‚éƒfƒBƒŒƒNƒgƒŠ‚ÌƒNƒ‰ƒXƒ^”Ô†+1
+
+	LD	L,(IY+14)	;(FCB)ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚µã‚¤ã‚º/ã‚¢ã‚¯ã‚»ã‚¹ã™ã‚‹ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·+1
 	LD	H,(IY+15)
-	LD	(SCDIR),HL
+
+	LD	(SFILE+14),HL	;ã‚¢ã‚¯ã‚»ã‚¹ã™ã‚‹ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·
 	LD	HL,(_FBPS)
 	LD	(SFBPS),HL
 	LD	HL,(_FILEN)
@@ -2989,10 +3069,9 @@ _S12X1:
 	LD	H,A
 _S12DIR:
 	LD	(SFNDF),HL	;Directory position and Flags
-	POP	HL
-	LD	DE,SFILE
+	LD	HL,SFILE	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªæ¤œç´¢ã‚­ãƒ£ãƒE‚·ãƒ¥
+	LD	DE,(_DTA)
 	LD	C,33
-_S11B:
 	LDIR
 FEND:
 	SBC	A,A		;CF=0 A=0 : CF=1 A=0FFH
@@ -3003,7 +3082,7 @@ FENDE:
 	POP	HL
 	RET
 
-_SYS12:		;(BDOS)ŽŸ‚Ìƒtƒ@ƒCƒ‹‚ÌŒŸõ
+_SYS12:		;(BDOS)æ¬¡ã®ãƒ•ã‚¡ã‚¤ãƒ«ã®æ¤œç´¢
 	PUSH	HL
 	PUSH	DE
 	PUSH	BC
@@ -3036,7 +3115,7 @@ S16K1:
 	LD	A,(HL)
 	CALL	IS_SAME_DRV_A_DE
 	JR	NZ,S16K3
-				;‚±‚±‚ÍCF‚ª•K‚¸0
+				;ã“ã“ã¯CFãŒå¿Eš0
 	SBC	HL,DE		;CP HL,DE
 	SCF
 	RET	NZ
@@ -3046,13 +3125,13 @@ S16K2:
 S16K3:
 	PUSH	IY
 	POP	DE
-_SYS13:		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìíœ
+_SYS13:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®å‰Šé™¤
 	CALL	SETDRV
 	CALL	KILL
 FEND13:
 	JR	FEND
 
-_SYS14:		;(BDOS)ƒV[ƒPƒ“ƒVƒƒƒ‹‚È“Ç‚Ýo‚µ
+_SYS14:		;(BDOS)ã‚·ãƒ¼ã‚±ãƒ³ã‚·ãƒ£ãƒ«ãªèª­ã¿å‡ºãE
 	CALL	SETDRV
 	CALL	INIT_SEQ
 SREAD:
@@ -3069,7 +3148,7 @@ FENDX:
 	RRA
 	JR	FENDE
 
-_SYS15:		;(BDOS)ƒV[ƒPƒ“ƒVƒƒƒ‹‚È‘‚«ž‚Ý
+_SYS15:		;(BDOS)ã‚·ãƒ¼ã‚±ãƒ³ã‚·ãƒ£ãƒ«ãªæ›¸ãè¾¼ã¿
 	CALL	SETDRV
 	CALL	INIT_SEQ
 SWRITE:
@@ -3078,17 +3157,17 @@ SWRITE:
 	ADD	A,0FFH
 	JR	FENDX
 
-_SYS17:		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì•ÏX
+_SYS17:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åãEå¤‰æ›´
 	CALL	SETDRV
 	CALL	NAME
 	JR	FEND13
 
-_SYS16:		;(BDOS)ƒtƒ@ƒCƒ‹‚Ìì¬
+_SYS16:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ä½œæE
 	CALL	SETDRV
 
 	CALL	CHKWILDX
 	JR	C,FEND13
-	LD	A,(IY+1)	;(FCB)Žåƒtƒ@ƒCƒ‹–¼
+	LD	A,(IY+1)	;(FCB)ä¸»ãƒ•ã‚¡ã‚¤ãƒ«åE
 	CP	5
 	JR	Z,_S16X2
 	CP	021H
@@ -3114,33 +3193,33 @@ _S16X1:
 	CALL	NC,SDIRENT
 	JP	_S16XX
 
-_SYS21:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€‚È“Ç‚Ýo‚µ
+_SYS21:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãªèª­ã¿å‡ºãE
 	CALL	SETDRV
 	CALL	INIT_RND
 	JR	SREAD
 
-_SYS22:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€‚È‘‚«ž‚Ý
-_SYS28:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€‚È‘‚«ž‚ÝE‚»‚Ì2
+_SYS22:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãªæ›¸ãè¾¼ã¿
+_SYS28:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãªæ›¸ãè¾¼ã¿ãƒ»ããE2
 	CALL	SETDRV
 	CALL	INIT_RND
 	JR	SWRITE
 
-_SYS18:		;(BDOS)ƒƒOƒCƒ“ƒxƒNƒgƒ‹‚ÌŠl“¾
+_SYS18:		;(BDOS)ãƒ­ã‚°ã‚¤ãƒ³ãƒ™ã‚¯ãƒˆãƒ«ã®ç²å¾E
 	LD	HL,000FFH
 	XOR	A
 	RET
 
-_SYS19:		;(BDOS)ƒJƒŒƒ“ƒgƒhƒ‰ƒCƒu”Ô†‚ÌŠl“¾
+_SYS19:		;(BDOS)ã‚«ãƒ¬ãƒ³ãƒˆãƒ‰ãƒ©ã‚¤ãƒ–ç•ªå·ã®ç²å¾E
 	LD	A,(_DVSW)	;from LDOS
 	AND	A
 	RET
 
-_SYS1A:		;(BDOS)DTA‚ÌÝ’è
+_SYS1A:		;(BDOS)DTAã®è¨­å®E
 	LD	(_DTA),DE
 	XOR	A
 	RET
 
-_SYS1B:		;(BDOS)ƒfƒBƒXƒNî•ñ‚ÌŠl“¾
+_SYS1B:		;(BDOS)ãƒE‚£ã‚¹ã‚¯æƒE ±ã®ç²å¾E
 	LD	A,E
 	CALL	GETDRV
 	CALL	_GETDPB
@@ -3149,8 +3228,8 @@ _SYS1B:		;(BDOS)ƒfƒBƒXƒNî•ñ‚ÌŠl“¾
 	CALL	NC,DSKF
 
 	LD	DE,(MAXCLP)	;DPB_MAXCL-1
-	DEC	DE		;DE©ƒNƒ‰ƒXƒ^‚Ì‘”
-	LD	IY,(_FATBF)	;IY©ƒƒ‚ƒŠã‚ÌFAT‚Ìæ“ªƒAƒhƒŒƒX
+	DEC	DE		;DEâ†ã‚¯ãƒ©ã‚¹ã‚¿ã®ç·æ•°
+	LD	IY,(_FATBF)	;IYâ†ãƒ¡ãƒ¢ãƒªä¸ŠãEFATã®å…ˆé ­ã‚¢ãƒ‰ãƒ¬ã‚¹
 	SBC	A,A
 	RET	C
 	LD	C,A		;C=0
@@ -3160,28 +3239,28 @@ _SYS1B:		;(BDOS)ƒfƒBƒXƒNî•ñ‚ÌŠl“¾
 	LD	A,(IX+DPB_SECPCL)
 	RET
 
-_SYS1D:		;(BDOS)‘‚«ž‚Ý‚ª‹ÖŽ~‚³‚ê‚Ä‚¢‚éƒfƒBƒXƒN‚Ì’²¸
+_SYS1D:		;(BDOS)æ›¸ãè¾¼ã¿ãŒç¦æ­¢ã•ã‚Œã¦ãE‚‹ãƒE‚£ã‚¹ã‚¯ã®èª¿æŸ»
 	XOR	A
 	LD	H,A
 	LD	L,A
 	RET
 
-_SYS1F:		;(BDOS)ƒfƒBƒXƒN‘•’u‚Ìƒpƒ‰ƒ[ƒ^‚Ì“Ç‚Ýo‚µ
+_SYS1F:		;(BDOS)ãƒE‚£ã‚¹ã‚¯è£E½®ã®ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿ã®èª­ã¿å‡ºãE
 	LD	HL,_DEVICE
 	LD	A,E
 	JP	_GETDPB
 
-_SYS23:		;(BDOS)ƒtƒ@ƒCƒ‹ƒTƒCƒY‚ÌŠl“¾
+_SYS23:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã‚µã‚¤ã‚ºã®ç²å¾E
 	PUSH	HL
-	LD	C,00FH		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒI[ƒvƒ“
+	LD	C,00FH		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³
 	CALL	BDOS0
 	JR	C,_S23X1
 
 	PUSH	DE		;EX DE,IY
 	EX	(SP),IY		;
 ;	POP	DE		;
-;	PUSH	DE		;DE‚ð”j‰ó‚µ‚È‚¢‚æ‚¤‚É’ˆÓvv
-	LD	A,(IY+16)	;(FCB)ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+;	PUSH	DE		;DEã‚’ç ´å£Šã—ãªãE‚ˆãE«æ³¨æ„vv
+	LD	A,(IY+16)	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½E
 	LD	L,(IY+17)	;
 	LD	H,(IY+18)	;
 	PUSH	BC		;
@@ -3200,18 +3279,18 @@ _S23X1:
 	POP	HL
 	RET
 
-_SYS24:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒhƒtƒB[ƒ‹ƒh‚ÌÝ’è
+_SYS24:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ãƒ•ã‚£ãƒ¼ãƒ«ãƒ‰ãEè¨­å®E
 	PUSH	HL
 	PUSH	DE		;EX DE,IY
 	EX	(SP),IY		;
 ;	POP	DE		;
-;	PUSH	DE		;DE‚ð”j‰ó‚µ‚È‚¢‚æ‚¤‚É’ˆÓvv
+;	PUSH	DE		;DEã‚’ç ´å£Šã—ãªãE‚ˆãE«æ³¨æ„vv
 	CALL	GETSEQ
 	JR	_S24X1		;^^^^^^^^^^^^^^^^^^^^^^^^
 
-_SYS5C:		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì‰ðÍ(_PFILE)
+_SYS5C:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åãEè§£æžE_PFILE)
 	DEC	HL
-_SYS29:		;(BDOS)ƒtƒ@ƒCƒ‹–¼‚Ì‰ðÍ(_PPATH)
+_SYS29:		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«åãEè§£æžE_PPATH)
 	PUSH	BC
 	PUSH	HL
 	CALL	FILE
@@ -3232,17 +3311,18 @@ S29X1:
 	POP	BC
 	RET
 
-_SYS30:		;(BDOS)˜_—ƒZƒNƒ^‚ð—p‚¢‚½‘‚«ž‚Ý
-	PUSH	BC
-	LD	BC,DWT24B
+_SYS30:		;(BDOS)è«–ç†ã‚»ã‚¯ã‚¿ã‚’ç”¨ãEŸæ›¸ãè¾¼ã¿
+	DB	03EH    ;LD A,??
+	SCF
 	JR	S2FX
-_SYS2F:
-	PUSH	BC
-	LD	BC,DRD24B
+_SYS2F:		;(BDOS)è«–ç†ã‚»ã‚¯ã‚¿ã‚’ç”¨ãEŸèª­ã¿å‡ºãE
+	DB	03EH    ;LD A,??
+	AND	A
 S2FX:
-	LD	(S2F_SWC),BC
+	LD	(P_S2F),A	;CF=0(AND A)ã§READ CF=1(SCF)ã§WRITE
 	CALL	_FFLUSH
 
+	PUSH	BC
 	PUSH	DE
 	PUSH	HL
 	LD	A,L		;Drive
@@ -3252,8 +3332,8 @@ S2FX:
 	LD	HL,(_DTA)
 
 	LD	C,0
-	CALL	DRD24B
-S2F_SWC	EQU	$-2
+P_S2F:	AND	A		;è‡ªå·±æ›¸ãæ›ãE(AND A/SCF)
+	CALL	DRW24B		;CF=0ã§READ CF=1ã§WRITE
 POP_HL_DE_BC_SBCAA_RET:
 	POP	HL
 	POP	DE
@@ -3261,36 +3341,38 @@ POP_HL_DE_BC_SBCAA_RET:
 	SBC	A,A
 	RET
 
-_SYS5A:		;(BDOS)ƒJƒŒƒ“ƒgƒfƒBƒŒƒNƒgƒŠ‚Ì•ÏX
+_SYS5A:		;(BDOS)ã‚«ãƒ¬ãƒ³ãƒˆãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã®å¤‰æ›´
 	PUSH	BC
 	PUSH	DE
 	PUSH	HL
 	CALL	FILEC
 	LD	HL,POP_HL_DE_BC_SBCAA_RET
 	PUSH	HL
-	LD	A,(FDRV+13)	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg))
-	AND	010H		;ƒfƒBƒŒƒNƒgƒŠ
+	INC	A		;FILEC: A=0FFH if the directory could not be opened
 	SCF
 	RET	Z
 	LD	DE,FDRV
-	LD	HL,(STABLE+2*027H)	;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýž‚Ý
+	LD	HL,(STABLE+2*027H)	;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯èª­ã¿è¾¼ã¿
 JPHL:
 	JP	(HL)
 
 SHOW_ERROR:			;(9)
 	LD	DE,COMERM
-	CALL	_SYS09		;(BDOS)•¶Žš—ño—Í
+	CALL	_SYS09		;(BDOS)æ–E­—åEå‡ºåŠE
 	JP	CPM_BOOT
 
 ;LDFILE2.ASM
 
 ;	LSX-Dodgers FILE2
 
+;	ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯èª­ã¿æ›¸ãï¼ESYS26 / _SYS27E‰ã¨CP/Mäº’æ›èª­ã¿æ›¸ãã‹ã‚‰ãEå¤‰æ›
+;	é€£ç¶šã‚»ã‚¯ã‚¿ã®ã¾ã¨ã‚èª­ã¿æ›¸ãï¼ERW_FLUSHE‰ã«ã‚ˆã‚‹é«˜é€ŸåŒ–å‡¦çE
+
 				;Write random block
-_SYS26:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN‘‚«ž‚Ý
+_SYS26:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯æ›¸ãè¾¼ã¿
 	XOR	A
 	LD	(DRDN1),A	;NOP
-	LD	(RBSIZE),HL	;HL©‘‚«ž‚ÞƒŒƒR[ƒh”
+	LD	(RBSIZE),HL	;HLâ†æ›¸ãè¾¼ã‚€ãƒ¬ã‚³ãƒ¼ãƒ‰æ•°
 	LD	(LEFTX),HL
 	CALL	SETDRV
 
@@ -3315,7 +3397,7 @@ S26X1:
 	JP	C,RBWERR
 
 	CALL	RBX2
-	JR	Z,RBWB		;NZ=ƒZƒNƒ^ˆÈ‰º‚Ì’[”‚ª‚ ‚é
+	JR	Z,RBWB		;NZ=ã‚»ã‚¯ã‚¿ä»¥ä¸‹ãEç«¯æ•°ãŒã‚ã‚E
 	CALL	RBXA
 	JR	C,RBWERR
 	EX	DE,HL
@@ -3323,7 +3405,7 @@ S26X1:
 	LDIR
 	LD	(DTAX),HL
 
-	CALL	WTDB		;ƒoƒbƒtƒ@ƒf[ƒ^‚ÍXV‚³‚ê‚½
+	CALL	WTDB		;ãƒãƒƒãƒ•ã‚¡ãƒEEã‚¿ã¯æ›´æ–°ã•ã‚ŒãE
 
 	LD	HL,(LEFTX)
 	POP	DE
@@ -3355,14 +3437,14 @@ RBWC:
 	JR	C,RBWERR
 	LD	DE,(_DTBUF)
 	LDIR
-	CALL	WTDB		;ƒoƒbƒtƒ@ƒf[ƒ^‚ÍXV‚³‚ê‚½
+	CALL	WTDB		;ãƒãƒƒãƒ•ã‚¡ãƒEEã‚¿ã¯æ›´æ–°ã•ã‚ŒãE
 RBWEND:
 	CALL	RBXEND
 
 	CALL	RBX1
-	JR	NC,RBW1		;ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚Ì•û‚ª‘å‚«‚¢ê‡‚ÍƒTƒCƒY‚ð‡‚í‚¹‚é
+	JR	NC,RBW1		;ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ãEæ–¹ãŒå¤§ãã„å ´åˆãEã‚µã‚¤ã‚ºã‚’åˆã‚ã›ã‚E
 	CALL	GET_RR_BCDE	;BCDE=Random record
-	LD	(IY+16),E	;ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+	LD	(IY+16),E	;ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½E
 	LD	(IY+17),D	;
 	LD	(IY+18),C	;
 	LD	(IY+19),B	;
@@ -3380,7 +3462,7 @@ DWTF0:
 RBWERR:
 	PUSH	IY
 	POP	DE
-	LD	C,010H		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒNƒ[ƒY
+	LD	C,010H		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º
 	CALL	BDOS0
 RBRERR1:
 	LD	A,001H
@@ -3416,12 +3498,12 @@ RBRFL2:
 	RET
 
 				;Read random block
-_SYS27:		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýž‚Ý
+_SYS27:		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯èª­ã¿è¾¼ã¿
 	LD	(LEFTX),HL
 	CALL	SETDRV
 
-	BIT	4,(IY+13)	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
-	JP	NZ,RBRDIR	;ƒfƒBƒŒƒNƒgƒŠ
+	BIT	4,(IY+13)	;(FCB)å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒE
+	JP	NZ,RBRDIR	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒª
 	CALL	RBX0
 	JP	C,RBRERR
 	CALL	RBX1
@@ -3445,7 +3527,7 @@ RBR1:
 	OR	L
 	JR	Z,RBREND0
 
-	LD	(RBSIZE),HL	;HL©“Ç‚Ýž‚ÞƒŒƒR[ƒh”
+	LD	(RBSIZE),HL	;HLâ†èª­ã¿è¾¼ã‚€ãƒ¬ã‚³ãƒ¼ãƒ‰æ•°
 	LD	(LEFTX),HL
 
 	CALL	RBX2
@@ -3500,7 +3582,7 @@ RBRA_SWC	EQU	$-1
 	RET
 
 RBRDIR:
-	LD	L,(IY+26)	;(FCB)ƒtƒ@ƒCƒ‹‚Ìæ“ªƒNƒ‰ƒXƒ^
+	LD	L,(IY+26)	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®å…ˆé ­ã‚¯ãƒ©ã‚¹ã‚¿
 	LD	H,(IY+27)
 	CALL	CHDIR
 	XOR	A
@@ -3514,14 +3596,14 @@ RBX0:
 	LD	HL,(_DTA)
 	LD	(DTAX),HL
 	LD	HL,(LEFTX)
-	LD	A,(IY+28)	;(FCB)ƒI[ƒvƒ“ƒ‚[ƒh
+	LD	A,(IY+28)	;(FCB)ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒE
 	SUB	0FDH
 	RET
 
-RBX1:				;ƒtƒ@ƒCƒ‹ƒTƒCƒY‚Æƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð”ä‚×‚é
+RBX1:				;ãƒ•ã‚¡ã‚¤ãƒ«ã‚µã‚¤ã‚ºã¨ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’æ¯”ã¹ã‚E
 	PUSH	HL		;Record byte
 				;AHL=File size
-	LD	L,(IY+16)	;ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+	LD	L,(IY+16)	;ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½E
 	LD	H,(IY+17)	;
 	LD	A,(IY+18)	;
 
@@ -3531,7 +3613,7 @@ RBX1:				;ƒtƒ@ƒCƒ‹ƒTƒCƒY‚Æƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð”ä‚×‚é
 	SBC	HL,DE
 	SBC	A,C
 	LD	C,A
-	LD	A,(IY+19)	;ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY
+	LD	A,(IY+19)	;ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º
 	SBC	A,B
 	POP	DE
 	RET
@@ -3546,10 +3628,10 @@ RBX1R:				;(8)
 	RET
 
 RBX2:				;Cluster settings
-	LD	H,(IY+34)	;(+33)(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	H,(IY+34)	;(+33)(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒE
 	LD	C,(IY+35)
 	LD	B,0
-	BIT	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	BIT	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒE
 	JR	NZ,RBX3
 	LD	B,(IY+36)
 RBX3:
@@ -3571,20 +3653,20 @@ RBXA:
 	RET	C
 	LD	(_CLPS),DE
 
-	LD	C,(IY+33)	;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
-	LD	HL,0400H	;Ž©ŒÈ‘‚«Š·‚¦ 1024=0400H / 512=0200H ‚±‚±‚É1ƒZƒNƒ^‚ÌƒTƒCƒY‚ªŠi”[‚³‚ê‚é
+	LD	C,(IY+33)	;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒE
+	LD	HL,0400H	;è‡ªå·±æ›¸ãæ›ãE1024=0400H / 512=0200H ã“ã“ã«1ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚ºãŒæ ¼ç´ã•ã‚Œã‚‹
 SECSZ	EQU	$-2
 SECSZ_H	EQU	$-1
 	LD	A,H
 	DEC	A		;1024=3 / 512=1
-	AND	(IY+34)		;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
-	LD	B,A		;BC‚É1ƒZƒNƒ^ˆÈ‰º‚Ì’[”‚ª“ü‚é
-	SBC	HL,BC		;Žc‚è‚ðŒvŽZ
+	AND	(IY+34)		;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒE
+	LD	B,A		;BCã«1ã‚»ã‚¯ã‚¿ä»¥ä¸‹ãEç«¯æ•°ãŒåEã‚E
+	SBC	HL,BC		;æ®‹ã‚Šã‚’è¨ˆç®E
 
 	LD	DE,(LEFTX)
 	SBC	HL,DE		;CP HL,DE
 	ADD	HL,DE		;
-	JR	C,RBXA1		;DE‚ÆHL‚ð”äŠr‚µ‚Ä‘å‚«‚¢•û‚ðHL‚É
+	JR	C,RBXA1		;DEã¨HLã‚’æ¯”è¼E—ã¦å¤§ãã„æ–¹ã‚’HLã«
 	EX	DE,HL
 RBXA1:
 	PUSH	HL
@@ -3615,22 +3697,22 @@ RBXC:
 	LD	A,(SECSZ_H)	;1024=4 / 512=2 / 256=1
 	DEC	A
 	AND	B
-	LD	B,A		;1ƒZƒNƒ^ˆÈ‰º‚Ì’[”‚ª‚È‚¢ê‡‚ÍZ
+	LD	B,A		;1ã‚»ã‚¯ã‚¿ä»¥ä¸‹ãEç«¯æ•°ãŒãªãE ´åˆãEZ
 	OR	C
 	RET
 
-;	ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒNƒAƒNƒZƒX‚Ì˜A‘±‚µ‚½ƒZƒNƒ^‚ð‚Ü‚Æ‚ß‚é
+;	ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯ã‚¢ã‚¯ã‚»ã‚¹ã®é€£ç¶šã—ãŸã‚»ã‚¯ã‚¿ã‚’ã¾ã¨ã‚ã‚‹
 
 DWTC:
-	PUSH	HL
-	LD	HL,DWT24B
+	DB	03EH    ;LD A,??
+	SCF
 	JR	DWTC1
 DRDC:
-	PUSH	HL
-	LD	HL,DRD24B
+	DB	03EH    ;LD A,??
+	AND	A
 DWTC1:
-	LD	(DRWF_MODE),HL
-	POP	HL
+	LD	(P_DRWF),A
+	CALL	FLUSH_AND_DISABLE_DBF
 	LD	A,(DRWF_B)
 	OR	A
 	JR	NZ,DRDC1
@@ -3663,7 +3745,7 @@ DRDC1:
 	INC	(HL)
 	POP	HL
 INC_HL_DRWC:
-	LD	A,(SECSZ_H)		;1ƒZƒNƒ^‚ÌƒTƒCƒY‚ÌãˆÊ1ƒoƒCƒg
+	LD	A,(SECSZ_H)		;1ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚ºã®ä¸Šä½Eãƒã‚¤ãƒE
 	ADD	A,H
 	LD	H,A
 	RET
@@ -3674,7 +3756,7 @@ DRDC3:
 	POP	HL
 	JR	SAVE_DRWC
 
-;	ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒNƒAƒNƒZƒX‚Ì˜A‘±‚µ‚½ƒZƒNƒ^‚ð‚Ü‚Æ‚ß‚½‚à‚Ì‚ðƒtƒ‰ƒbƒVƒ…‚·‚é
+;	ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯ã‚¢ã‚¯ã‚»ã‚¹ã®é€£ç¶šã—ãŸã‚»ã‚¯ã‚¿ã‚’ã¾ã¨ã‚ãŸã‚‚ãEã‚’ãƒ•ãƒ©ãƒE‚·ãƒ¥ã™ã‚‹
 DRW_FLUSH:
 	PUSH	BC
 	PUSH	DE
@@ -3691,8 +3773,8 @@ DRWF_D	EQU	$-1
 DRWF_HL	EQU	$-2
 	XOR	A
 	LD	(DRWF_B),A
-	CALL	DRD24B
-DRWF_MODE	EQU	$-2
+P_DRWF:	AND	A		;è‡ªå·±æ›¸ãæ›ãE(AND A/SCF)
+	CALL	DRW24B		;CF=0ã§READ CF=1ã§WRITE
 DRDF1:
 	POP	DE
 	POP	BC
@@ -3700,11 +3782,11 @@ DRDF1:
 
 RB_WRITE:
 	PUSH	BC
-	LD	C,026H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN‘‚«ž‚Ý
+	LD	C,026H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯æ›¸ãè¾¼ã¿
 	JR	RBRW
 RB_READ:
 	PUSH	BC
-	LD	C,027H		;(BDOS)ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýž‚Ý
+	LD	C,027H		;(BDOS)ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒE‚¯èª­ã¿è¾¼ã¿
 RBRW:
 	RRA		;AHL = AHL*128
 	LD	A,H	;AHL = AHL0/2
@@ -3719,7 +3801,7 @@ RBRW:
 SETSEQ_SWC_RND:
 	CALL	SETSEQ1		;CALL SETSEQ1 or LD BC,SETSEQ1
 	POP	BC
-	SET	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	SET	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒE
 	PUSH	IY
 	POP	DE
 	PUSH	DE
@@ -3727,7 +3809,7 @@ SETSEQ_SWC_RND:
 	POP	IY
 	CALL	SETSEQ		;SETSEQ or POPRR
 SETSEQ_SWC_SEQ_RR	EQU $-2
-	RES	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	RES	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒE
 
 	POP	BC
 	RET
@@ -3738,8 +3820,8 @@ INIT_SEQ:
 	LD	HL,SETSEQ
 	CALL	PUSHRR
 GETSEQ:
-	LD	L,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
-	LD	H,(IY+12)	;(FCB)ƒJƒŒƒ“ƒgƒuƒƒbƒN
+	LD	L,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒE
+	LD	H,(IY+12)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ–ãƒ­ãƒE‚¯
 	XOR	A
 
 	SLA	L	;L=L*2
@@ -3752,10 +3834,15 @@ GETSEQ:
 
 ;	LSX-Dodgers DIO
 
+;	ãƒE‚£ã‚¹ã‚¯I/Oãƒãƒƒãƒ•ã‚¡ç®¡çE
+;	FAT12/FAT16ã®ã‚¯ãƒ©ã‚¹ã‚¿ãƒã‚§ãƒ¼ãƒ³æ“ä½œï¼ENCL / SNCLEE
+;	BPBã‹ã‚‰DPBã¸ã®å¤‰æ›EEPB2DPBEE
+;	2D/2HDãƒ¡ãƒE‚£ã‚¢è‡ªå‹•åˆ¤åˆ¥
+
 DRDX:
 	CALL	DRDY
 	RET	Z
-	CALL	DRDX1		;ƒf[ƒ^ƒoƒbƒtƒ@‚Ìî•ñ‚ð•Û‘¶
+	CALL	DRDX1		;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã®æƒE ±ã‚’ä¿å­E
 	RET	C
 	PUSH	HL
 	PUSH	BC
@@ -3763,39 +3850,39 @@ DRDX:
 	LD	HL,(_DTBUF)
 	LD	A,(_DBS24)
 	LD	C,A
-	CALL	DRD24
-	CALL	C,DRDNE
+	CALL	DRW24		;CF=0ã§READ
+	CALL	C,SETDBDRV
 POP_DE_BC_HL_RET:
 	POP	DE
 	POP	BC
 	POP	HL
 	RET
 
-;	CDE:ƒZƒNƒ^”Ô†
+;	CDE:ã‚»ã‚¯ã‚¿ç•ªå·
 DRDN:
 	XOR	A
-DRDN1:	NOP			;Ž©ŒÈ‘‚«Š·‚¦ NOP / SCF
+DRDN1:	NOP			;è‡ªå·±æ›¸ãæ›ãENOP / SCF
 	JR	NC,DRDX
 DRDNX:
 	CALL	DRDY
 	RET	Z
 DRDX1:
 	CALL	DWTX
-				;ƒf[ƒ^ƒoƒbƒtƒ@‚Ì“Ç‚Ýž‚ñ‚¾ƒhƒ‰ƒCƒuEƒZƒNƒ^î•ñ‚ð•Û‘¶
+				;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã®èª­ã¿è¾¼ã‚“ã ãƒ‰ãƒ©ã‚¤ãƒ–ãEã‚»ã‚¯ã‚¿æƒE ±ã‚’ä¿å­E
 	LD	(_DBSEC),DE
 	LD	A,C
 	LD	(_DBS24),A
 
 	LD	A,(_DRV)
-	LD	(_DBDRV),A
 	CALL	_CHGDRV
+	LD	(_DBDRV),A	;A=(_DSK)
 	RET	NC
-DRDNE:
-	SBC	A,A		;CF=1‚È‚ç‚ÎA=0FFH
+SETDBDRV:
+	SBC	A,A		;CF=1ãªã‚‰ãEA=0FFH
 	LD	(_DBDRV),A
 	RET
 
-;	CDE:ƒZƒNƒ^”Ô†
+;	CDE:ã‚»ã‚¯ã‚¿ç•ªå·
 DRDY:
 	LD	A,(_DBS24)
 	CP	C
@@ -3808,28 +3895,46 @@ DRDY:
 	JR	NZ,POP_HL_RET
 
 	LD	HL,(_DBSEC)
-	SBC	HL,DE		;ã‚ÅXOR‚ðŽg‚Á‚Ä‚¢‚é‚Ì‚ÅCF=0‚Ì‚Í‚¸
+	SBC	HL,DE		;ä¸Šã§XORã‚’ä½¿ã£ã¦ãE‚‹ã®ã§CF=0ã®ã¯ãE
 POP_HL_RET:
 	POP	HL
 	RET
 
-DWTX:
-	LD	A,(_WTDBF)
-	OR	A
-	RET	Z
-	XOR	A
-	LD	(_WTDBF),A
-
+FLUSH_AND_DISABLE_DBF:		;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ç„¡åŠ¹åŒE
+	OR	0FFH		;CF=0ã«ã™ã‚‹ã®ã‚‚åEã­ã¦ãE‚‹
+	LD	(SFILE),A	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªæ¤œç´¢ã‚­ãƒ£ãƒE‚·ãƒ¥ã‚’ç„¡åŠ¹åŒE
+	LD	A,(_DBDRV)
+	INC	A
+	RET	Z		;(_DBDRV)ãŒã™ã§ã«0FFHãªã‚‰ãEç„¡åŠ¹åŒ–æ¸ˆã¿
+	OR	0FFH
+	LD	(_DBDRV),A	;å…ˆã«ç„¡åŠ¹åŒE
+	JR	DWTX1		;ZF=0
+DWTX:				;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã®æ›¸ãåEãE
+	LD	A,(_DBDRV)
+	CP	0FFH		;_DBDRVãEFFHã®å ´åˆãEç„¡åŠ¹
+DWTX1:
 	PUSH	HL
+	LD	HL,_WTDBF;
+	LD	A,(HL)		;A=(_WTDBF)
+	LD	(HL),0
+	JR	Z,POP_HL_RET	;CF=0ã‚‚å¿E¦E
+	OR	A		;_WTDBFãEã‹èª¿ã¹ã‚E
+	JR	Z,POP_HL_RET
+
+;	LD	HL,_DBDRV	;æ­£ã—ãå‹•ä½œã—ã¦ãE‚‹ã‹ãƒ†ã‚¹ãƒˆæ¤œè¨¼ã™ã‚‹ã¨ãã«ä½¿ãE
+;	LD	A,(_DSK)
+;	CP	(HL)
+;	JR	Z,TEST_DBDRV_OK
+;	HALT
+;TEST_DBDRV_OK
+
 	PUSH	BC
 	PUSH	DE
-	LD	A,(_DBDRV)
-	CALL	_CHGDRV
 	LD	C,0
 _DBS24	EQU	$-1
 	LD	DE,(_DBSEC)
 	LD	HL,(_DTBUF)
-	CALL	NC,DWT24
+	CALL	DWT24
 POP_DE_BC_HL_RET2:
 	JR	POP_DE_BC_HL_RET
 
@@ -3852,26 +3957,19 @@ RDFATX:
 	LD	(_FATDRV),A
 	CALL	_RDFAT
 RDFATE2:
-	JR	NC,POP_IX_DE_BC_HL_RET
-	SBC	A,A		;A=0xFF
-	LD	(_FATDRV),A
+	CALL	C,DISABLE_FATBUF
 POP_IX_DE_BC_HL_RET:
 	POP	IX
 	JR	POP_DE_BC_HL_RET2
 
-WTFATX:
-	LD	A,(_WTFATF)
-	OR	A
+WTFATX:				;FATãƒãƒƒãƒ•ã‚¡ã®æ›¸ãåEãE
+	LD	A,(_WTFATF)	;0ãEFFHãŒåEã£ã¦ãE‚‹
+	OR	A		;AãEã‹èª¿ã¹ã‚‹ï¼‹CFã‚’ã‚¯ãƒªã‚¢ã™ã‚‹
 	RET	Z
 	XOR	A
 	LD	(_WTFATF),A
 
 	PUSH	HL
-	LD	A,(_FATDRV)
-	LD	HL,_DBDRV
-	XOR	(HL)
-	CALL	Z,DWTX
-	JR	C,POP_HL_RET
 	PUSH	BC
 	PUSH	DE
 	PUSH	IX
@@ -3902,20 +4000,21 @@ NCL1X:
 	LD	(NCLPAT_FATIX),A	;_FATIX
 	LD	HL,(_FATDRV)	;L=_FATDRV H=_FATIX
 	CP	H
-	LD	A,(_DRV)	;LD‚Å‚Íƒtƒ‰ƒO‚Í•Ï‰»‚µ‚È‚¢
+	LD	A,(_DRV)	;LDã§ã¯ãƒ•ãƒ©ã‚°ã¯å¤‰åŒ–ã—ãªãE
 	LD	(NCLPAT_FATDRV),A	;_FATDRV
-	JR	NZ,NCL2		;FATIX‚ªˆá‚¤
+	JR	NZ,NCL2		;FATIXãŒé•ãE
 	CP	L
-	JR	NZ,NCL2		;ƒhƒ‰ƒCƒu‚ªˆá‚¤
+	JR	NZ,NCL2		;ãƒ‰ãƒ©ã‚¤ãƒ–ãŒé•ã†
+NCL2_E:
 	POP	HL
 	RET
 NCL2:
+	CALL	WTFATX
+	JR	C,NCL2_E
 	PUSH	BC
 	PUSH	DE
 	PUSH	IX
-	CALL	WTFATX
-	JR	C,POP_IX_DE_BC_HL_RET
-	LD	BC,0		;Ž©ŒÈ‘‚«Š·‚¦ C=_FATDRV B=_FATIX
+	LD	BC,0		;è‡ªå·±æ›¸ãæ›ãEC=_FATDRV B=_FATIX
 NCLPAT_FATIX	EQU	$-1
 NCLPAT_FATDRV	EQU	$-2
 	LD	(_FATDRV),BC
@@ -3935,7 +4034,7 @@ NCL3:
 	RRCA
 	JR	NC,NCL3X1
 	LD	A,(SECSZ_H)
-	CP	4		;1ƒZƒNƒ^1024ƒoƒCƒg‚Ìê‡‚ÍŠï”ƒCƒ“ƒfƒbƒNƒX‚ÌÛ‚Éæ“ª‚ð512ƒoƒCƒg‚¸‚ç‚·
+	CP	4		;1ã‚»ã‚¯ã‚¿1024ãƒã‚¤ãƒˆãEå ´åˆãEå¥E•°ã‚¤ãƒ³ãƒEƒƒã‚¯ã‚¹ã®éš›ã«å…ˆé ­ã‚E12ãƒã‚¤ãƒˆãšã‚‰ã™
 	JR	NZ,NCL3X1
 	LD	BC,512
 	ADD	HL,BC
@@ -3953,67 +4052,63 @@ GNCL:
 	PUSH	BC
 	PUSH	HL
 	CALL	NCL3
-	JR	C,GNC1
 	LD	E,(HL)
 	INC	HL
 	LD	A,(HL)
+	JR	C,GNCL_ODD
+; å¶æ•°ã‚¯ãƒ©ã‚¹ã‚¿: D ã®ä¸‹ä½Ebitã®ã¿æ®‹ã™ ãã—ã¦CF=0ã«ãªã‚E
 	AND	00FH
+	JR	GNCL_JOIN
+GNCL_ODD:
+; å¥E•°ã‚¯ãƒ©ã‚¹ã‚¿: (DE) ã‚’å³ã¸4ãƒ“ãƒƒãƒˆã‚·ãƒ•ãƒˆ -> D=ä¸Šä½Ebit, E=ä¸‹ä½Ebit
+	LD	B,4
+GNCL_ODD_LP:
+	SRL	A
+	RR	E
+	DJNZ	GNCL_ODD_LP
+	AND	A		; CF=0 æ­£å¸¸çµ‚äºE
+GNCL_JOIN:
 	LD	D,A
 	POP	HL
 	POP	BC
-	RET
-GNC1:
-	LD	A,(HL)
-	INC	HL
-	LD	D,(HL)
-	LD	B,4
-GNC1L:
-	SRL	D	;DA=DA/2
-	RRA		;
-	DJNZ	GNC1L
-
-	LD	E,A
-	POP	HL
-	POP	BC
-	AND	A
 	RET
 
 SNCL:
 	CALL	NCL1
 	RET	C
 ;				SET NEXT CLUSTER
+	PUSH	DE
 	PUSH	HL
 	PUSH	BC
-	PUSH	DE
 	PUSH	HL
 	CALL	NCL3
 	POP	DE
 ;CF=ODD
 	LD	A,(HL)
 	LD	(HL),E
-	JR	C,SNC1
+	JR	C,SNCL_ODD
 ;EVEN
 ;M[0] = E
 ;M[1] = (M[1] & 0xF0) | (D & 0x0F)
 	INC	HL
 	RRD		;M={A[3:0],E[3:0]}
 	LD	A,D
-	JR	SNC11
-SNC1:
+	JR	SNCL_JOIN
+SNCL_ODD:
 ;ODD
 ;HL[0] = (HL[0]&0x0F) | (E<<4)
 ;HL[1] = DE>>4
 	RLD		;M={D[3:0],E[7:4]}
 	INC	HL
 	LD	(HL),D	;M={D[3:0],E[7:4]}
-SNC11:
+SNCL_JOIN:
 	RLD		;M={M[7:4],D[3:0]}
-	OR	A
-	POP	DE
 	POP	BC
 	POP	HL
+POP_DE_FAT_CHANGED:
+	POP	DE
 FAT_CHANGED:
-	LD	A,0FFH
+	OR	0FFH	;A=0FFH CF=0
 	LD	(_WTFATF),A
 	RET
 
@@ -4050,33 +4145,31 @@ SNCL16:
 	LD	(HL),E
 	INC	HL
 	LD	(HL),D
-	LD	L,E
-	LD	H,D
-	POP	DE
-	JR	FAT_CHANGED
+	EX	DE,HL
+	JR	POP_DE_FAT_CHANGED
 
 ;------------------------
-;ŽŸ‚ÌƒZƒNƒ^‚ð’T‚·Û‚É_SECPS‚Ì’l‚ðƒ`ƒFƒbƒN
+;æ¬¡ã®ã‚»ã‚¯ã‚¿ã‚’æŽ¢ã™éš›ã«_SECPSã®å€¤ã‚’ãƒã‚§ãƒE‚¯
 ;in
-;	DE : ƒZƒNƒ^”Ô†
+;	DE : ã‚»ã‚¯ã‚¿ç•ªå·
 ;out
-;	DE : ŽŸ‚ÌƒZƒNƒ^”Ô†
+;	DE : æ¬¡ã®ã‚»ã‚¯ã‚¿ç•ªå·
 ;note
 ;
 ;------------------------
 NEXTX:
-	LD	A,0	;Ž©ŒÈ‘‚«Š·‚¦
+	LD	A,0	;è‡ªå·±æ›¸ãæ›ãE
 _SECPS	EQU	$-1
 	INC	A
-	AND	0	;Ž©ŒÈ‘‚«Š·‚¦@1ƒNƒ‰ƒXƒ^‚Ì˜_—ƒZƒNƒ^”-1
+	AND	0	;è‡ªå·±æ›¸ãæ›ãˆã€€1ã‚¯ãƒ©ã‚¹ã‚¿ã®è«–ç†ã‚»ã‚¯ã‚¿æ•°-1
 _NCPAT	EQU	$-1
 	LD	(_SECPS),A
 	RET
 
 GNCLX:
 	CALL	NEXTX
-	RET	NZ	;1ƒNƒ‰ƒXƒ^‚ÌƒZƒNƒ^–¢–ž‚Ìê‡‚Í–ß‚é
-	JP	_GNCL	;ŽŸ‚ÌƒNƒ‰ƒXƒ^‚ð’T‚·
+	RET	NZ	;1ã‚¯ãƒ©ã‚¹ã‚¿ã®ã‚»ã‚¯ã‚¿æœªæº€ã®å ´åˆãEæˆ»ã‚E
+	JP	_GNCL	;æ¬¡ã®ã‚¯ãƒ©ã‚¹ã‚¿ã‚’æŽ¢ãE
 
 RDFAT:
 	LD	A,080H
@@ -4091,17 +4184,19 @@ RDFAT1:
 	LD	HL,CHECK
 	AND	(HL)
 	LD	(HL),A
-	LD	DE,0		;BPB
 	LD	HL,(_FATBF)
-	LD	C,0
-	CALL	DRD24
+	XOR	A
+	LD	E,A		;BPB 0
+	LD	D,A
+	LD	C,A		;C=0
+	CALL	DRW24		;CF=0ã§READ
 	JR	NC,GETBPB
 	LD	HL,CHECK
 	RLC	(HL)
 	CCF
 	RET	C
 	RR	(IX+DPB_FDMODE)
-	CCF			;ƒtƒƒbƒs[ƒfƒBƒXƒN‚ÌFDƒ‚[ƒh(2D/2HD)‚ðØ‚è‘Ö‚¦‚é
+	CCF			;ãƒ•ãƒ­ãƒEƒ”ãƒ¼ãƒE‚£ã‚¹ã‚¯ã®FDãƒ¢ãƒ¼ãƒE2D/2HD)ã‚’åEã‚Šæ›¿ãˆã‚‹
 	RL	(IX+DPB_FDMODE)
 	LD	A,(_DRIVE)
 	AND	3
@@ -4152,7 +4247,7 @@ RDFAT0X:
 	BIT	3,A
 	JR	Z,RDFAT0X1
 	BIT	5,A
-	RET	NZ		;BPB‚ðŽæ“¾‚µ‚Ä‚¢‚éê‡‚ÍFATID‚ðƒ`ƒFƒbƒN‚µ‚È‚¢
+	RET	NZ		;BPBã‚’å–å¾—ã—ã¦ãE‚‹å ´åˆãEFATIDã‚’ãƒã‚§ãƒE‚¯ã—ãªãE
 RDFAT0X1:
 	SCF
 	RET
@@ -4165,7 +4260,7 @@ POP_HL_SCF_RET:
 BPB2DPB:
 	CALL	BPB2DPB1
 	RET	NC
-	LD	DE,64		;BPB‚ÆIPL‚ª‹¤‘¶‚Å‚«‚È‚¢ê‡‚ðl—¶‚µ‚ÄBPB‚ðŒã‚ë‚É‚¸‚ç‚µ‚½êŠ‚àƒ`ƒFƒbƒN‚·‚é
+	LD	DE,64		;BPBã¨IPLãŒåEå­˜ã§ããªãE ´åˆã‚’è€EEã—ã¦BPBã‚’å¾Œã‚ã«ãšã‚‰ã—ãŸå ´æ‰€ã‚‚ãƒã‚§ãƒE‚¯ã™ã‚‹
 	ADD	IY,DE
 BPB2DPB1:
 	LD	A,(IY+11)	;BPB_BytsPerSec
@@ -4230,13 +4325,13 @@ BPBDE1:
 
 	LD	A,(IX+DPB_DEVICE)
 	AND	00FH
-	CP	7		;ƒtƒƒbƒs[
+	CP	7		;ãƒ•ãƒ­ãƒEƒ”ãƒ¼
 	JR	NZ,NOT_FD
 	PUSH	HL
 	LD	C,(IY+24)	;BPB_SecPerTr
 	LD	(IX+DPB_MAXSEC),C
 	XOR	A
-	SLA	C		;—¼–Ê‚È‚Ì‚ÅƒZƒNƒ^”‚ð‚Q”{
+	SLA	C		;ä¸¡é¢ãªã®ã§ã‚»ã‚¯ã‚¿æ•°ã‚’ï¼’å€E
 	LD	B,16
 DIVSEC:				;MAXCYL = BPB_TotSec16 / (BPB_SecPerTr * 2)
 	ADD	HL,HL
@@ -4248,23 +4343,23 @@ DIVSEC:				;MAXCYL = BPB_TotSec16 / (BPB_SecPerTr * 2)
 DIVSEC1:
  	DJNZ	DIVSEC
 	LD	(IX+DPB_MAXCYL),L
-	POP	HL	;‚±‚±‚Ü‚Åƒtƒƒbƒs[ê—p
+	POP	HL	;ã“ã“ã¾ã§ãƒ•ãƒ­ãƒEƒ”ãƒ¼å°‚ç”¨
 NOT_FD:
 	LD	A,H
 	OR	L
-	LD	A,0		;LD‚Åƒtƒ‰ƒO‚Í•Ï‰»‚µ‚È‚¢BBPB_TotSec16‚ð AHL ‚Åˆµ‚¤ˆ×AA‚É0‚ð“ü‚ê‚é
-	JR	NZ,BPB16BIT	;BPB_TotSec16‚ªu0v‚Ìê‡‚ÍBPB_TotSec32‚ÅŒvŽZ
+	LD	A,0		;LDã§ãƒ•ãƒ©ã‚°ã¯å¤‰åŒ–ã—ãªãE€EPB_TotSec16ã‚EAHL ã§æ‰±ãE‚ºã€Aã«0ã‚’åEã‚Œã‚‹
+	JR	NZ,BPB16BIT	;BPB_TotSec16ãŒã€Eã€ãEå ´åˆãEBPB_TotSec32ã§è¨ˆç®E
 	CPL			;A=0FFH
-	ADD	A,(IY+35)	;”O‚Ì‚½‚ß‚É‘ƒZƒNƒ^”‚ª24ƒrƒbƒg‚ð’´‚¦‚éê‡‚ÍƒGƒ‰[‚ð•Ô‚·
+	ADD	A,(IY+35)	;å¿µã®ãŸã‚ã«ç·ã‚»ã‚¯ã‚¿æ•°ãE4ãƒ“ãƒƒãƒˆã‚’è¶Eˆã‚‹å ´åˆãEã‚¨ãƒ©ãƒ¼ã‚’è¿”ã™
 	RET	C
-	LD	L,(IY+32)	;BPB_TotSec32 ‚Í AHL ‚Ì24ƒrƒbƒg‚Åˆµ‚¤
-	LD	H,(IY+33)	;1ƒNƒ‰ƒXƒ^‚Ì˜_—ƒZƒNƒ^”(DPB_SECPCL)‚ªÅ‘å128‚È‚Ì‚ÅA
-	LD	A,(IY+34)	;FAT12,FAT16‚Å‚Í‘ƒZƒNƒ^”‚ª24ƒrƒbƒg‚ð’´‚¦‚é‚±‚Æ‚Í–³‚¢
+	LD	L,(IY+32)	;BPB_TotSec32 ã¯ AHL ã®24ãƒ“ãƒƒãƒˆã§æ‰±ãE
+	LD	H,(IY+33)	;1ã‚¯ãƒ©ã‚¹ã‚¿ã®è«–ç†ã‚»ã‚¯ã‚¿æ•°(DPB_SECPCL)ãŒæœ€å¤§128ãªã®ã§ã€E
+	LD	A,(IY+34)	;FAT12,FAT16ã§ã¯ç·ã‚»ã‚¯ã‚¿æ•°ãE4ãƒ“ãƒƒãƒˆã‚’è¶Eˆã‚‹ã“ã¨ã¯ç„¡ãE
 BPB16BIT:
 	SBC	HL,DE		;DE=DPB_MAXDIR
 	SBC	A,0
 	LD	B,(IY+13)	;BPB_SecPerClus
-BPBTC1:				;‘ƒNƒ‰ƒXƒ^”(AHL) = ‘ƒZƒNƒ^”(AHL) / ƒZƒNƒ^ƒTƒCƒY(B)
+BPBTC1:				;ç·ã‚¯ãƒ©ã‚¹ã‚¿æ•°(AHL) = ç·ã‚»ã‚¯ã‚¿æ•°(AHL) / ã‚»ã‚¯ã‚¿ã‚µã‚¤ã‚º(B)
 	RR	B		;->CY
 	JR	C,BPBTC2
 	SRL	A
@@ -4273,7 +4368,7 @@ BPBTC1:				;‘ƒNƒ‰ƒXƒ^”(AHL) = ‘ƒZƒNƒ^”(AHL) / ƒZƒNƒ^ƒTƒCƒY(B)
 	JR	BPBTC1
 BPBTC2:
 	ADD	A,0FFH
-	RET	C		;”O‚Ì‚½‚ß(ƒNƒ‰ƒXƒ^”‚ª16ƒrƒbƒg‚ð’´‚¦‚éê‡)
+	RET	C		;å¿µã®ãŸã‚(ã‚¯ãƒ©ã‚¹ã‚¿æ•°ãE6ãƒ“ãƒƒãƒˆã‚’è¶Eˆã‚‹å ´åE
 	INC	HL
 	INC	HL
 	LD	(IX+DPB_MAXCL),L
@@ -4288,74 +4383,78 @@ BPBTC2:
 	LD	L,A
 	JR	NC,BPBFAT1
 	OR	080H
-BPBFAT1:			;‚±‚±‚Å‚ÍCF=0
+BPBFAT1:			;ã“ã“ã§ã¯CF=0
 	LD	(IX+DPB_BPS),A
 CHECK_MAXSECSZ:
 	LD	A,(_MAX_SEC_SZ_H)
 	CP	L
-	RET	Z		;1ƒZƒNƒ^1024ƒoƒCƒg
-	DEC	L		;ˆÈ‰º‚ÌƒZƒNƒ^ƒTƒCƒY‚É‡’v‚µ‚È‚¢ê‡‚ÍCF=1‚ÅƒGƒ‰[‚É‚·‚é
-	RET	Z		;1ƒZƒNƒ^256ƒoƒCƒg
+	RET	Z		;1ã‚»ã‚¯ã‚¿1024ãƒã‚¤ãƒE
+	DEC	L		;ä»¥ä¸‹ãEã‚»ã‚¯ã‚¿ã‚µã‚¤ã‚ºã«åˆèEã—ãªãE ´åˆãECF=1ã§ã‚¨ãƒ©ãƒ¼ã«ã™ã‚‹
+	RET	Z		;1ã‚»ã‚¯ã‚¿256ãƒã‚¤ãƒE
 	DEC	L
-	RET	Z		;1ƒZƒNƒ^512ƒoƒCƒg
+	RET	Z		;1ã‚»ã‚¯ã‚¿512ãƒã‚¤ãƒE
 	SCF
 	RET
 
 RDFATS:
 	CALL	FATSETUP
 	RET	C
-	CALL	DRD24B
+	CALL	DRW24B		;CF=0ã§READ
 	LD	HL,(_FATBF)
 	LD	A,(HL)
-	RET
-
-DRD24:
-	LD	B,1
-DRD24B:
-	PUSH	IX
-	LD	IX,(_DPB)
-	CALL	FDRD		;Ž©ŒÈ‘‚«Š·‚¦iƒfƒBƒXƒN“Ç‚Ýž‚Ýj
-DRDPAT	EQU	$-2
-	POP	IX
 	RET
 
 DWT24:
 	LD	B,1
 DWT24B:
-	PUSH	IX
-	LD	IX,(_DPB)
-	CALL	FDWT		;Ž©ŒÈ‘‚«Š·‚¦iƒfƒBƒXƒN‘‚«ž‚Ýj
-DWTPAT	EQU	$-2
-	POP	IX
+	SCF
+	CALL	DRW24B
 	RET	NC
 	JP	_DISKE
 
+DRW24:
+	LD	B,1
+DRW24B:				;CF=0ã§READ CF=1ã§WRITE
+	PUSH	IX
+	LD	IX,(_DPB)
+	JR	C,DWT24X	;CF=1ã§WRITE
+	CALL	FDRD		;è‡ªå·±æ›¸ãæ›ãˆï¼ˆãƒ‡ã‚£ã‚¹ã‚¯èª­ã¿è¾¼ã¿EE
+DRDPAT	EQU	$-2
+POP_IX_RET:
+	POP	IX
+	RET
+
+DWT24X:
+	CALL	FDWT		;è‡ªå·±æ›¸ãæ›ãˆï¼ˆãƒ‡ã‚£ã‚¹ã‚¯æ›¸ãè¾¼ã¿EE
+DWTPAT	EQU	$-2
+	JR	POP_IX_RET
+
 ;------------------------
-;FAT‚ÌƒZƒbƒgƒAƒbƒv
+;FATã®ã‚»ãƒEƒˆã‚¢ãƒEE
 ;out
-;	B  : FATƒZƒNƒ^”
-;	DE : FATæ“ªƒZƒNƒ^”Ô†
-;	HL : FATƒoƒbƒtƒ@ƒ|ƒCƒ“ƒ^
-;	CF : 1=ƒhƒ‰ƒCƒuØ‚è‘Ö‚¦ƒGƒ‰[
+;	B  : FATã‚»ã‚¯ã‚¿æ•°
+;	DE : FATå…ˆé ­ã‚»ã‚¯ã‚¿ç•ªå·
+;	HL : FATãƒãƒƒãƒ•ã‚¡ãƒã‚¤ãƒ³ã‚¿
+;	CF : 1=ãƒ‰ãƒ©ã‚¤ãƒ–åEã‚Šæ›¿ãˆã‚¨ãƒ©ãƒ¼
 ;note
-;	FATƒTƒCƒY‚ªFATƒoƒbƒtƒ@‚ð’´‚¦‚éê‡‚Í
-;	‘ÎÛƒNƒ‰ƒXƒ^—Ìˆæ==(_FATIX)‚É‚æ‚Á‚Ä
-;	FAT12:‘ÎÛƒNƒ‰ƒXƒ^1024–ˆ‚É1.5KB‚ðØ‚è‘Ö‚¦‚é
-;	FAT16:‘ÎÛƒNƒ‰ƒXƒ^512–ˆ‚É1KB‚ðØ‚è‘Ö‚¦‚é
+;	FATã‚µã‚¤ã‚ºãŒFATãƒãƒƒãƒ•ã‚¡ã‚’è¶Eˆã‚‹å ´åˆãE
+;	å¯¾è±¡ã‚¯ãƒ©ã‚¹ã‚¿é ˜åŸŸ==(_FATIX)ã«ã‚ˆã£ã¦
+;	FAT12:å¯¾è±¡ã‚¯ãƒ©ã‚¹ã‚¿1024æ¯Žã«1.5KBã‚’åEã‚Šæ›¿ãˆã‚‹
+;	FAT16:å¯¾è±¡ã‚¯ãƒ©ã‚¹ã‚¿512æ¯Žã«1KBã‚’åEã‚Šæ›¿ãˆã‚‹
 ;------------------------
 FATSETUP:
 	LD	A,(_FATDRV)
-	CALL	CHGDRVR		;ƒhƒ‰ƒCƒuØ‚è‘Ö‚¦
+	CALL	CHGDRVR		;ãƒ‰ãƒ©ã‚¤ãƒ–åEã‚Šæ›¿ãE
 	RET	C
 FATS2:
 	LD	A,(IX+DPB_BPS)	;512=2 1024=4
 	RRCA
-	CALL	FATSETUP12	;Ž©ŒÈ‘‚«Š·‚¦
+	CALL	FATSETUP12	;è‡ªå·±æ›¸ãæ›ãE
 FATSX	EQU	$-2
 	LD	HL,0
 	LD	C,D
 	LD	D,H
-	LD	A,(_FATIX)	;”ÍˆÍFAT12:0-3/FAT16:0-127(0-07FH):65535*2/1024
+	LD	A,(_FATIX)	;ç¯E›²FAT12:0-3/FAT16:0-127(0-07FH):65535*2/1024
 	LD	B,A
 	INC	B
 	LD	A,(IX+DPB_FATLN)
@@ -4365,13 +4464,13 @@ FAT_SKP:
 	ADD	HL,DE
 	SUB	E
 	JR	NC,FAT_SKP
-	BIT	0,(IX+DPB_FATLN+1)	;FATƒTƒCƒY‚ª0100H(256)‚Ìê‡
+	BIT	0,(IX+DPB_FATLN+1)	;FATã‚µã‚¤ã‚ºãE100H(256)ã®å ´åE
 	RET	Z
 FAT1:
 	EX	DE,HL
-	OR	A		;0‚Ìê‡‚Í0100H‚Æ‚µ‚Äˆµ‚¤
+	OR	A		;0ã®å ´åˆãE0100Hã¨ã—ã¦æ‰±ãE
 	JR	Z,FAT3
-	CP	C		;C=FATƒoƒbƒtƒ@‚É“Ç‚Ýž‚ß‚éƒZƒNƒ^”
+	CP	C		;C=FATãƒãƒƒãƒ•ã‚¡ã«èª­ã¿è¾¼ã‚ã‚‹ã‚»ã‚¯ã‚¿æ•°
 	JR	C,FAT2
 FAT3:
 	LD	A,C
@@ -4386,11 +4485,11 @@ FAT2:
 	LD	C,A
 	RET
 ;
-;	FATƒoƒbƒtƒ@‚É“Ç‚Ýž‚ß‚éÅ‘å‚ÌƒZƒNƒ^”‚Æ_FATIX‚Åi‚ß‚éƒZƒNƒ^”
+;	FATãƒãƒƒãƒ•ã‚¡ã«èª­ã¿è¾¼ã‚ã‚‹æœ€å¤§ã®ã‚»ã‚¯ã‚¿æ•°ã¨_FATIXã§é€²ã‚ã‚‹ã‚»ã‚¯ã‚¿æ•°
 ;	FATSETUP* (FAT12/FAT16)
 ;out
-;	D : FATƒoƒbƒtƒ@‚É“Ç‚Ýž‚ß‚éÅ‘å‚ÌƒZƒNƒ^”
-;	E : _FATIX‚Åi‚ß‚éƒZƒNƒ^”
+;	D : FATãƒãƒƒãƒ•ã‚¡ã«èª­ã¿è¾¼ã‚ã‚‹æœ€å¤§ã®ã‚»ã‚¯ã‚¿æ•°
+;	E : _FATIXã§é€²ã‚ã‚‹ã‚»ã‚¯ã‚¿æ•°
 FATSETUP12:
 	LD	DE,0606H	;256
 	RET	C
@@ -4409,17 +4508,14 @@ FATSETUP16:
 	LD	DE,0101H	;1024
 	RET
 
-CHGDRV:
+CHGDRV:				;ãƒ‰ãƒ©ã‚¤ãƒ–å¤‰æ›´
 	PUSH	HL
+	PUSH	IX
 	LD	HL,_DSK
 	CP	(HL)
-	JR	Z,CHGDRVE
-CHGDRV1:
-	PUSH	IX
-	CALL	CHGDRV0
+	CALL	NZ,CHGDRV0
 	LD	A,(_DSK)
 	POP	IX
-CHGDRVE:
 	POP	HL
 	RET
 
@@ -4427,8 +4523,13 @@ CHGDRV0:
 	LD	L,A
 	CALL	_GETDPB
 	RET	C
-	LD	(_DPB),IX
 	LD	A,L
+	PUSH	AF
+	LD	HL,_DBDRV
+	CP	(HL)
+	CALL	NZ,FLUSH_AND_DISABLE_DBF	;ãƒ‰ãƒ©ã‚¤ãƒ–ã‹å¤‰ã‚ã‚‹æ™‚ã¯ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã‚’æ›¸ãåEã—ã¦ç„¡åŠ¹ã«ã™ã‚‹
+	LD	(_DPB),IX
+	POP	AF
 	LD	(_DSK),A
 CHGDRV2:
 	PUSH	BC
@@ -4446,7 +4547,7 @@ CHGDRV2:
 
 	POP	HL		;L=06:DPB_FATID H=07:DPB_SECPCL
 	LD	A,H
-	LD	(SPCPAT),A	;1ƒNƒ‰ƒXƒ^‚Ì˜_—ƒZƒNƒ^”
+	LD	(SPCPAT),A	;1ã‚¯ãƒ©ã‚¹ã‚¿ã®è«–ç†ã‚»ã‚¯ã‚¿æ•°
 	DEC	A
 	LD	(_NCPAT),A
 
@@ -4466,16 +4567,16 @@ CHGDRV2:
 	POP	HL		;L=0E:DPB_FATPS H=0F:DPB_BPS
 	LD	A,H		;DPB_BPS
 	AND	7
-	LD	(SECSZ_H),A	;1ƒZƒNƒ^‚ÌƒTƒCƒY‚ÌãˆÊ1ƒoƒCƒg 0x400 - 0x200 - 0x100
-				;1ƒZƒNƒ^512 2D/2DD/2HC/2HQ(2HD1.44MB)/EMM/BRAM/EMEM“™
-				;1ƒZƒNƒ^1024 2HD/2HDE98“™
-				;1ƒZƒNƒ^256 GRAM/RAMF/CMOS“™
+	LD	(SECSZ_H),A	;1ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚ºã®ä¸Šä½Eãƒã‚¤ãƒE0x400 - 0x200 - 0x100
+				;1ã‚»ã‚¯ã‚¿512 2D/2DD/2HC/2HQ(2HD1.44MB)/EMM/BRAM/EMEMç­E
+				;1ã‚»ã‚¯ã‚¿1024 2HD/2HDE98ç­E
+				;1ã‚»ã‚¯ã‚¿256 GRAM/RAMF/CMOSç­E
 				;1024	512	256
 				;4	2	1
 	ADD	A,A		;8	4	2
 	ADD	A,A		;010H	8	4
 	ADD	A,A		;020H	010H	8
-	LD	(SDECPAT),A	;1ƒZƒNƒ^•Ó‚è‚ÌƒfƒBƒŒƒNƒgƒŠƒGƒ“ƒgƒŠ”
+	LD	(SDECPAT),A	;1ã‚»ã‚¯ã‚¿è¾ºã‚ŠãEãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚¨ãƒ³ãƒˆãƒªæ•°
 
 	LD	H,0
 	LD	(_FATPS),HL
@@ -4490,7 +4591,7 @@ CHGDRV2:
 	POP	HL		;14:DPB_ADDCL
 	LD	(CLSPAT),HL
 
-	LD	SP,0		;Œ³‚ÌSP‚ð•œŒ³
+	LD	SP,0		;å…EESPã‚’å¾©å…E
 SPPAT2	EQU	$-2
 	EI
 	LD	HL,(_DIRPS)
@@ -4499,7 +4600,7 @@ SPPAT2	EQU	$-2
 	LD	(MD_PAT),HL
 
 	LD	HL,(MAXCLP)
-	LD	DE,0-4086	;ƒNƒ‰ƒXƒ^”‚ª4086–¢–ž:FAT12 4086ˆÈã:FAT16
+	LD	DE,0-4086	;ã‚¯ãƒ©ã‚¹ã‚¿æ•°ãE086æœªæº€:FAT12 4086ä»¥ä¸EFAT16
 	ADD	HL,DE
 	JR	C,SETFAT16
 	LD	HL,GNCL		;FAT12
@@ -4541,12 +4642,12 @@ GETDPB:
 	RRCA
 	RRCA
 	RRCA
-	DB	0DDH		;Z80–¢’è‹`–½—ß
+	DB	0DDH		;Z80æœªå®šç¾©å‘½ä»¤
 	LD	L,A		;LD	IXL,A
-	DB	0DDH		;Z80–¢’è‹`–½—ß
+	DB	0DDH		;Z80æœªå®šç¾©å‘½ä»¤
 	LD	H,_DEVICE/256	;LD	IXH,_DEVICE/256
 	LD	A,(IX+DPB_FATLN)
-	AND	A		;CF=0‚Ìˆ×
+	AND	A		;CF=0ã®ç‚º
 	BIT	5,(IX+DPB_BPS)
 	RET	NZ		;FAT16
 	BIT	5,(IX+DPB_DEVICE)
@@ -4554,23 +4655,31 @@ GETDPB:
 	CP	001H		;A=0 THEN CF=1
 	RET
 
-_SYS5F:
-	XOR	A
 FFLUSH:
 	PUSH	AF
-	CALL	WTFATX
-	XOR	A
-	LD	(_FATIX),A
-	CPL			;0FFH
-	LD	(_FATDRV),A
-	DB	03EH		;ŽŸ‚ÌPUSH AF‚ðƒXƒLƒbƒv
-FFLUSHBUF:
-	PUSH	AF
-	CALL	DWTX
-	LD	A,0FFH
-	LD	(SFILE),A
-	LD	(_DBDRV),A
+	CALL	FLUSH_AND_DISABLE_DBF
+	CALL	NC,WTFATX
 	POP	AF
+	RET
+
+_SYS5F:				;ãƒE‚£ã‚¹ã‚¯ãƒãƒƒãƒ•ã‚¡ã®ãƒ•ãƒ©ãƒE‚·ãƒ¥(_FLUSH)
+	LD	A,0C9H		;RET
+	LD	(_DISKE),A	;ãƒE‚£ã‚¹ã‚¯ã‚¨ãƒ©ãƒ¼ãƒˆãƒ©ãƒEE
+	CALL	FLUSH_AND_DISABLE_DBF
+	CALL	NC,WTFATX
+							;ã“ã“ã‹ã‚‰
+	LD	A,D		;DãEFFHãªã‚‰ZF=1
+	INC	A
+	CALL	Z,DISABLE_FATBUF
+	LD	A,0C3H		;JP
+	LD	(_DISKE),A	;ãƒE‚£ã‚¹ã‚¯ã‚¨ãƒ©ãƒ¼ãƒˆãƒ©ãƒEE
+							;ã“ã“ã¾ã§CFã¯å¤‰åŒ–ã—ãªãE
+	SBC	A,A
+	RET
+
+DISABLE_FATBUF:
+	LD	A,0FFH			;CFã¯å¤‰åŒ–ã•ã›ãªãE
+	LD	(_FATDRV),A
 	RET
 
 ZERO_MEMORY_DE:
@@ -4585,6 +4694,12 @@ FILL_MEMORY_DE:
 
 ;	LSX-Dodgers DISK
 ;	X1/turbo/Z
+
+;	SHARP X1 / turbo / Zå‘ã‘ãƒ•ãƒ­ãƒEƒ”ãƒ¼ãƒE‚£ã‚¹ã‚¯ãƒ‰ãƒ©ã‚¤ãƒE
+;	MB8877A FDCEEF8H-0FFCHE‰åˆ¶å¾¡ã¨DMAEEMADE‰ã«ã‚ˆã‚‹ã‚»ã‚¯ã‚¿èª­ã¿æ›¸ãE
+;	è«–ç†ã‚»ã‚¯ã‚¿â†’ã‚·ãƒªãƒ³ãƒ€ãƒ»ã‚µã‚¤ãƒ‰ãEã‚»ã‚¯ã‚¿å¤‰æ›ã¨DPBEç¾åœ¨ã‚·ãƒªãƒ³ãƒ€ç®¡çE
+;	ãƒªãƒ¼ãƒ‰ï¼ãƒ©ã‚¤ãƒˆï¼ãƒˆãƒ©ãƒE‚¯ãƒ©ã‚¤ãƒˆï¼ETTRKE‰ã¨ãƒªãƒˆãƒ©ã‚¤ãƒ»RNFå‡¦çE
+;	FDCSWCãƒ»DMASWCã®è‡ªå·±æ›¸ãæ›ãˆã¨2D/2DD/2HDãƒ¢ãƒ¼ãƒ‰åEã‚Šæ›¿ãE
 
 SEEK:
 	LD	B,16
@@ -4601,7 +4716,7 @@ DIV1:
 DIV2:
 	DJNZ	DIV1
 
-	INC	A	;Å¬‚ÌƒZƒNƒ^‚Í‚PŒÅ’è
+	INC	A	;æœ€å°ãEã‚»ã‚¯ã‚¿ã¯E‘å›ºå®E
 	LD	D,L	;TRACK
 	LD	E,A	;SECTOR
 	SRL	D	;CYLINDER
@@ -4612,8 +4727,8 @@ DIV2:
 	LD	A,(_DRIVE)
 	AND	3
 	OR	C
-	LD	(_DRIVE),A	;ƒTƒCƒh‘I‘ð‚Æƒhƒ‰ƒCƒu‚ð•Û‘¶
-	LD	BC,00FFCH	;ƒ‚[ƒ^[§ŒäAƒTƒCƒh‘I‘ðA ƒhƒ‰ƒCƒu‘I‘ð
+	LD	(_DRIVE),A	;ã‚µã‚¤ãƒ‰é¸æŠžã¨ãƒ‰ãƒ©ã‚¤ãƒ–ã‚’ä¿å­E
+	LD	BC,00FFCH	;ãƒ¢ãƒ¼ã‚¿ãƒ¼åˆ¶å¾¡ã€ã‚µã‚¤ãƒ‰é¸æŠžã€Eãƒ‰ãƒ©ã‚¤ãƒ–é¸æŠE
 	OR	080H		;Motor on
 	OUT	(C),A
 
@@ -4623,10 +4738,10 @@ DIV2:
 	CALL	DRIVE
 	CP	0FFH		;A=0FFH Unknown CYLINDER
 	CALL	Z,FDCRES	;Restore
-	LD	C,0F9H		;MB8877A ƒgƒ‰ƒbƒNƒŒƒWƒXƒ^
+	LD	C,0F9H		;MB8877A ãƒˆãƒ©ãƒE‚¯ãƒ¬ã‚¸ã‚¹ã‚¿
 	OUT	(C),A		;Currrent CYLINDER
 	SUB	D
-	RET	Z		;No seek ƒV[ƒN‚Ì•K—v‚È‚µ
+	RET	Z		;No seek ã‚·ãƒ¼ã‚¯ã®å¿E¦ãªãE
 
 	LD	A,(_ISEEK)
 	LD	C,A
@@ -4641,12 +4756,12 @@ DIV2:
 	BIT	0,(IX+DPB_FDMODE)
 	JR	Z,SETM2		;2HD
 	LD	A,B		;2DD
-	IN	A,(0FEH)	;1.6M(2HD) ƒ^ƒCƒvŽw’è (turbo/Z/CZ-8BF1‚Ì‚Ý)
+	IN	A,(0FEH)	;1.6M(2HD) ã‚¿ã‚¤ãƒ—æŒ‡å®E(turbo/Z/CZ-8BF1ã®ã¿)
 SETM2:
-	LD	C,0FBH		;MB8877A ƒf[ƒ^ƒŒƒWƒXƒ^
+	LD	C,0FBH		;MB8877A ãƒEEã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 	OUT	(C),D
 	LD	(HL),D
-	LD	C,018H		;FDC TypeIƒRƒ}ƒ“ƒh Seek
+	LD	C,018H		;FDC TypeIã‚³ãƒžãƒ³ãƒESeek
 FDCCMD2:
 	LD	A,(_SEEKSP)
 	OR	C
@@ -4670,18 +4785,18 @@ SST1:
 	INC	A		;A=1
 	CALL	READY
 SETMODE:
-	LD	C,(IX+DPB_FDMODE)	;ƒtƒƒbƒs[ƒfƒBƒXƒN‚Ìƒ‚[ƒh
+	LD	C,(IX+DPB_FDMODE)	;ãƒ•ãƒ­ãƒEƒ”ãƒ¼ãƒE‚£ã‚¹ã‚¯ã®ãƒ¢ãƒ¼ãƒE
 	IN	A,(C)
 
 	LD	A,B
-	IN	A,(0FDH)	;MFM •ûŽ®Žw’è
+	IN	A,(0FDH)	;MFM æ–¹å¼æŒ‡å®E
 
 	CALL	DELAY0		;Head select time
 	LD	A,081H		;NOT READY,BUSY
 READY:
 	PUSH	HL
 	LD	H,A
-	LD	C,0F8H		;MB8877A ƒXƒe[ƒ^ƒX^ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
+	LD	C,0F8H		;MB8877A ã‚¹ãƒEEã‚¿ã‚¹Eã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
 	LD	L,C
 READY2:
 	IN	A,(C)
@@ -4701,13 +4816,13 @@ READYE:
 
 FDCRES:
 	LD	(HL),0
-	LD	C,8		;FDC TypeIƒRƒ}ƒ“ƒh Restore
+	LD	C,8		;FDC TypeIã‚³ãƒžãƒ³ãƒERestore
 	JR	FDCCMD2
 
 FDMOFF:
 	PUSH	AF
 	PUSH	BC		;Motor off
-	LD	BC,00FFCH	;ƒ‚[ƒ^[§ŒäAƒTƒCƒh‘I‘ðA ƒhƒ‰ƒCƒu‘I‘ð
+	LD	BC,00FFCH	;ãƒ¢ãƒ¼ã‚¿ãƒ¼åˆ¶å¾¡ã€ã‚µã‚¤ãƒ‰é¸æŠžã€Eãƒ‰ãƒ©ã‚¤ãƒ–é¸æŠE
 	LD	A,(_DRIVE)
 	OUT	(C),A
 	POP	BC
@@ -4717,10 +4832,10 @@ FDMOFF:
 SECSET_FDCCMD:
 	LD	A,(FDCSWC)
 SECSET:
-	LD	BC,00FFAH	;MB8877A ƒZƒŒƒNƒ^ƒŒƒWƒXƒ^
+	LD	BC,00FFAH	;MB8877A ã‚»ãƒ¬ã‚¯ã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿
 	OUT	(C),E
 COMSET:
-	LD	C,0F8H		;MB8877A ƒXƒe[ƒ^ƒX^ƒRƒ}ƒ“ƒhƒŒƒWƒXƒ^
+	LD	C,0F8H		;MB8877A ã‚¹ãƒEEã‚¿ã‚¹Eã‚³ãƒžãƒ³ãƒ‰ãƒ¬ã‚¸ã‚¹ã‚¿
 	OUT	(C),A
 DELAY0:
 	LD	A,26
@@ -4729,14 +4844,14 @@ DELAY:
 	JR	NZ,DELAY
 	RET
 
-DRIVE:					;ƒhƒ‰ƒCƒu‚ÌƒVƒŠƒ“ƒ_‚ð“¾‚é
+DRIVE:					;ãƒ‰ãƒ©ã‚¤ãƒ–ãEã‚·ãƒªãƒ³ãƒ€ã‚’å¾—ã‚‹
 	LD	L,(IX+DPB_UNITNO)
 	LD	H,_CYL0/256
 	SET	7,L
 	LD	A,(HL)
 	RET
 
-RNF:					;ƒhƒ‰ƒCƒu‚ÌƒVƒŠƒ“ƒ_‚ðƒŠƒZƒbƒg
+RNF:					;ãƒ‰ãƒ©ã‚¤ãƒ–ãEã‚·ãƒªãƒ³ãƒ€ã‚’ãƒªã‚»ãƒEƒˆ
 	CALL	DRIVE
 	LD	(HL),0FFH
 	RET
@@ -4749,10 +4864,10 @@ RETRY:	DB	2
 
 WTTRK:
 	LD	B,1
-	LD	A,0F4H		;FDC TypeIIIƒRƒ}ƒ“ƒh Write Track
+	LD	A,0F4H		;FDC TypeIIIã‚³ãƒžãƒ³ãƒEWrite Track
 	JR	WTTRK1
 FDWT:
-	LD	A,0A0H		;FDC TypeIIƒRƒ}ƒ“ƒh Write Sector
+	LD	A,0A0H		;FDC TypeIIã‚³ãƒžãƒ³ãƒEWrite Sector
 WTTRK1:
 	LD	(FDCSWC),A
 	LD	A,DMA_WRITE-DMAD
@@ -4765,7 +4880,7 @@ FDCNT	EQU	$-1
 	RET
 
 FDRD:
-	LD	A,080H		;FDC TypeIIƒRƒ}ƒ“ƒh Read Sector
+	LD	A,080H		;FDC TypeIIã‚³ãƒžãƒ³ãƒERead Sector
 	LD	(FDCSWC),A
 	LD	A,DMA_READ-DMAD
 
@@ -4784,11 +4899,11 @@ DISK2:
 	JR	C,ERRF
 	DI
 
-	LD	A,DMA_READ-DMAD	;Ž©ŒÈ‘‚«Š·‚¦
+	LD	A,DMA_READ-DMAD	;è‡ªå·±æ›¸ãæ›ãE
 DMASWC	EQU	$-1
 	LD	HL,DMAD
 	CALL	SETDMA
-	OUT	(C),C		;OUT 01F87H,087H WR6 ƒCƒl[ƒuƒ‹
+	OUT	(C),C		;OUT 01F87H,087H WR6 ã‚¤ãƒãEãƒ–ãƒ«
 	PUSH	BC
 	CALL	SECSET_FDCCMD
 	LD	HL,(DMAHL)
@@ -4800,8 +4915,8 @@ DMASWC	EQU	$-1
 	IN	A,(C)
 
 	POP	BC
-	OUT	(C),D		;“Ç‚Ýo‚µƒ}ƒXƒNÝ’è
-	OUT	(C),E		;ƒoƒCƒgƒJƒEƒ“ƒ^(LH)
+	OUT	(C),D		;èª­ã¿å‡ºã—ãEã‚¹ã‚¯è¨­å®E
+	OUT	(C),E		;ãƒã‚¤ãƒˆã‚«ã‚¦ãƒ³ã‚¿(LH)
 	IN	E,(C)
 	IN	D,(C)
 	ADD	HL,DE
@@ -4833,22 +4948,22 @@ ERR:
 	RET
 
 DMAD:			;X1turbo DISK DMA
-	DB	0C3H	;WR6 ƒŠƒZƒbƒg
-	DB	07DH	;WR0 ƒ|[ƒgA¨ƒ|[ƒgB “]‘—	i“Ç‚Ýž‚Ýj
-	DW	00FFBH	;ƒ|[ƒgAŠJŽnƒAƒhƒŒƒX (FDC MB8877A ƒf[ƒ^ƒŒƒWƒXƒ^)
-	DW	0FFFFH	;ƒuƒƒbƒN’·(“]‘—ƒTƒCƒY-1)
-	DB	02CH	;WR1 ƒ|[ƒgAƒAƒhƒŒƒXŒÅ’è I/O
-	DB	010H	;WR2 ƒ|[ƒgBƒCƒ“ƒNƒŠƒƒ“ƒg
+	DB	0C3H	;WR6 ãƒªã‚»ãƒEƒˆ
+	DB	07DH	;WR0 ãƒãEãƒEâ†’ãEãƒ¼ãƒE è»¢é€EEˆèª­ã¿è¾¼ã¿EE
+	DW	00FFBH	;ãƒãEãƒEé–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹ (FDC MB8877A ãƒEEã‚¿ãƒ¬ã‚¸ã‚¹ã‚¿)
+	DW	0FFFFH	;ãƒ–ãƒ­ãƒE‚¯é•·(è»¢é€ã‚µã‚¤ã‚º-1)
+	DB	02CH	;WR1 ãƒãEãƒEã‚¢ãƒ‰ãƒ¬ã‚¹å›ºå®EI/O
+	DB	010H	;WR2 ãƒãEãƒEã‚¤ãƒ³ã‚¯ãƒªãƒ¡ãƒ³ãƒE
 	DB	080H	;WR3
 	DB	092H	;WR5 WAIT RDY:LOW
-	DB	08DH	;WR4 ƒoƒCƒg ƒ|[ƒgBŠJŽnƒAƒhƒŒƒX(LH)
-DMAHL:	DW	0	;ƒ|[ƒgBŠJŽnƒAƒhƒŒƒX
-	DB	0CFH	;WR6 ƒ[ƒh
+	DB	08DH	;WR4 ãƒã‚¤ãƒEãƒãEãƒEé–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹(LH)
+DMAHL:	DW	0	;ãƒãEãƒEé–‹å§‹ã‚¢ãƒ‰ãƒ¬ã‚¹
+	DB	0CFH	;WR6 ãƒ­ãƒ¼ãƒE
 DMA_READ:
-	DB	001H	;WR0 ƒ|[ƒgB©ƒ|[ƒgB “]‘—	i‘‚«ž‚Ý‚ÌÛ‚É“]‘—•ûŒü‚ð‹t‚É‚·‚éj
-	DB	0CFH	;WR6 ƒ[ƒh
+	DB	001H	;WR0 ãƒãEãƒEâ†ãEãƒ¼ãƒE è»¢é€EEˆæ›¸ãè¾¼ã¿ã®éš›ã«è»¢é€æ–¹å‘ã‚’é€E«ã™ã‚‹EE
+	DB	0CFH	;WR6 ãƒ­ãƒ¼ãƒE
 DMA_WRITE:
-	DB	087H	;WR6 ƒCƒl[ƒuƒ‹
+	DB	087H	;WR6 ã‚¤ãƒãEãƒ–ãƒ«
 DMAE:
 
 AT_R	EQU	WTTRK-AT_DWT
@@ -4857,6 +4972,10 @@ AT_TABLE:
 ;LDCCPWK.ASM
 
 ;	LSX-Dodgers CCP WORK
+
+;	CCPãƒ¯ãƒ¼ã‚¯
+;	PATHãŠã‚ˆã³ãƒãƒƒãƒãƒ•ã‚¡ã‚¤ãƒ«ç”¨FCB
+;	CCPç”¨ã®æ–E­—åE
 
 PATHX	EQU	64
 PATHD:	DS	PATHX
@@ -4874,37 +4993,41 @@ FREE:	DB	" free $"
 ;LDWORK.ASM
 
 ;	LSX-Dodgers WORK0
-;
-;	CP/MŒÝŠ·BIOS
-;	BOOT:ƒAƒhƒŒƒX‰ºˆÊ1ƒoƒCƒg‚ª0‚É‚È‚é‚æ‚¤‚É
+
+;	CP/Mäº’æ›BIOS
+;	ã‚·ã‚¹ãƒEƒ ãƒ¯ãƒ¼ã‚¯
+;	å‰²ã‚Šè¾¼ã¿ãƒ™ã‚¯ã‚¿
+;	LSX-Dodgersç‹¬è‡ªBIOSã‚¨ãƒ³ãƒˆãƒª
+
+;	BOOT:ã‚¢ãƒ‰ãƒ¬ã‚¹ä¸‹ä½Eãƒã‚¤ãƒˆãŒ0ã«ãªã‚‹ã‚ˆãE«
 ;	ALIGN	256
-FREESIZE	EQU	WORKAD-AT_WORK
+CHECK_FREESIZE	EQU	WORKAD-AT_WORK
 AT_WORK:
-	DS	FREESIZE
+	DS	CHECK_FREESIZE
 
 CPM_BOOT:
 	JP	0
-_SYS00:		;(BDOS)ƒvƒƒOƒ‰ƒ€I—¹
+_SYS00:		;(BDOS)ãƒ—ãƒ­ã‚°ãƒ©ãƒ çµ‚äºE
 CPM_WBOOT:
 	JP	WBOOT1
 CPM_CONST:
 	JP	CONSTX
-_SYS07:		;(BDOS)ƒRƒ“ƒ\[ƒ‹’¼Ú“ü—Í
+_SYS07:		;(BDOS)ã‚³ãƒ³ã‚½ãƒ¼ãƒ«ç›´æŽ¥å…¥åŠE
 CPM_CONIN:
 	JP	FLGET
 CPM_CONOUT:
 	JP	CONOUT1
 
-DECBF:				;10i”•\Ž¦Žž‚Ìƒoƒbƒtƒ@(5ƒoƒCƒg)
+DECBF:				;10é€²æ•°è¡¨ç¤ºæ™‚ãEãƒãƒƒãƒ•ã‚¡(5ãƒã‚¤ãƒE
 	DS	5
-RR_BUF_HL	EQU	DECBF	;CP/MŒÝŠ·ƒtƒ@ƒCƒ‹ƒAƒNƒZƒX‚ÌÛ‚Ìƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ÌˆêŽž“I‚È•ÛŠÇêŠ
-RR_BUF_A	EQU	DECBF+2	;Œv3ƒoƒCƒg
+RR_BUF_HL	EQU	DECBF	;CP/Mäº’æ›ãƒ•ã‚¡ã‚¤ãƒ«ã‚¢ã‚¯ã‚»ã‚¹ã®éš›ãEãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ãEä¸€æ™‚çš„ãªä¿ç®¡å ´æ‰€
+RR_BUF_A	EQU	DECBF+2	;è¨Eãƒã‚¤ãƒE
 
 FDRV:
 	DB	0
 FNAME:
 	DS	36
-SFILE:
+SFILE:				;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªæ¤œç´¢ã‚­ãƒ£ãƒE‚·ãƒ¥
 	DS	33		;DRV FILENAME
 _DISKE:
 	JP	SHOW_ERROR
@@ -4912,18 +5035,18 @@ _DISKE:
 LEFTX:	DW	0
 DTAX:	DW	0
 
-;	PSG‚Ìƒr[ƒv‰¹‚Ìƒf[ƒ^(X1)
+;	PSGã®ãƒ“ãEãƒ—éŸ³ã®ãƒEEã‚¿(X1)
 BEEPD:
 	DB	0,08EH,1,0,00BH,0,00CH,010H
 	DB	007H,03EH,008H,010H,00DH,0,0FFH
 ;
-RTC_YY	EQU	BEEPD+1	;RTC‚Ìƒoƒbƒtƒ@”N(88)
-RTC_MW	EQU	BEEPD+2	;RTC‚Ìƒoƒbƒtƒ@ŒŽ(88)
-RTC_DD	EQU	BEEPD+3	;RTC‚Ìƒoƒbƒtƒ@“ú(88)
-RTC_TT	EQU	BEEPD+4	;RTC‚Ìƒoƒbƒtƒ@Žž(88)
-RTC_MM	EQU	BEEPD+5	;RTC‚Ìƒoƒbƒtƒ@•ª(88)
-RTC_SS	EQU	BEEPD+6	;RTC‚Ìƒoƒbƒtƒ@•b(88)
-ROM_SLT	EQU	BEEPD+1	;ROM‚ÌƒXƒƒbƒg(MSX)
+RTC_YY	EQU	BEEPD+1	;RTCã®ãƒãƒƒãƒ•ã‚¡å¹´(88)
+RTC_MW	EQU	BEEPD+2	;RTCã®ãƒãƒƒãƒ•ã‚¡æœE88)
+RTC_DD	EQU	BEEPD+3	;RTCã®ãƒãƒƒãƒ•ã‚¡æ—¥(88)
+RTC_TT	EQU	BEEPD+4	;RTCã®ãƒãƒƒãƒ•ã‚¡æ™E88)
+RTC_MM	EQU	BEEPD+5	;RTCã®ãƒãƒƒãƒ•ã‚¡åˆE88)
+RTC_SS	EQU	BEEPD+6	;RTCã®ãƒãƒƒãƒ•ã‚¡ç§E88)
+ROM_SLT	EQU	BEEPD+1	;ROMã®ã‚¹ãƒ­ãƒEƒˆ(MSX)
 ZERO	EQU	BEEPD
 
 CHECK:
@@ -4934,8 +5057,8 @@ OK:
 	DS	5
 COMERM:
 	DB	"Error!$"
-;	ƒVƒXƒeƒ€ƒ[ƒNƒGƒŠƒA
-;	_CYL0:ƒAƒhƒŒƒX‰ºˆÊ1ƒoƒCƒg‚ª080H‚É‚È‚é‚æ‚¤‚É
+;	ã‚·ã‚¹ãƒEƒ ãƒ¯ãƒ¼ã‚¯ã‚¨ãƒªã‚¢
+;	_CYL0:ã‚¢ãƒ‰ãƒ¬ã‚¹ä¸‹ä½Eãƒã‚¤ãƒˆãŒ080Hã«ãªã‚‹ã‚ˆãE«
 _CYL0:
 	DB	0FFH	;Cylinder
 _CYL1:
@@ -4950,7 +5073,8 @@ _SEEKSP:
 	DB	0	;Seek speed
 _ISEEK:
 	DB	50	;
-	DS	1
+_INSFLG:
+	DB	0	;Insert mode
 _DRV:
 	DB	0
 _DSK:
@@ -4964,19 +5088,19 @@ _TXADR:
 _KEYPS:
 	DW	0
 _KEYD:
-	DB	000H	;ƒL[ƒf[ƒ^
+	DB	000H	;ã‚­ãƒ¼ãƒEEã‚¿
 _KEYST:
-	DB	0FFH	;ƒL[ƒXƒe[ƒ^ƒX(SHIFT,CTRL‚Ìó‘Ô)
+	DB	0FFH	;ã‚­ãƒ¼ã‚¹ãƒEEã‚¿ã‚¹(SHIFT,CTRLã®çŠ¶æ…E
 _KEYSP_L:
-	DB	KEYSP_L	;ƒI[ƒgƒŠƒs[ƒg‚Ì‘¬“x
+	DB	KEYSP_L	;ã‚ªãƒ¼ãƒˆãƒªãƒ”ãEãƒˆãEé€Ÿåº¦
 _KEYSP_H:
-	DB	KEYSP_H	;ƒI[ƒgƒŠƒs[ƒg‚Ì‘¬“x
+	DB	KEYSP_H	;ã‚ªãƒ¼ãƒˆãƒªãƒ”ãEãƒˆãEé€Ÿåº¦
 _COLORF:
-	DB	COLORF	;F
+	DB	COLORF	;è‰²
 _LINE:
 	DB	LINE
 
-			;ŽŸ‚Ìƒtƒ@ƒCƒ‹‚ÌŒŸõ(C=12)‚ÅŽg—p‚·‚éFCB
+			;æ¬¡ã®ãƒ•ã‚¡ã‚¤ãƒ«ã®æ¤œç´¢(C=12)ã§ä½¿ç”¨ã™ã‚‹FCB
 _FCB:
 	DW	0	;SEARCH FILES
 _FBPS:
@@ -4988,40 +5112,41 @@ _FBCNT:
 _FILEN:
 	DB	0	;    //
 _DIRF:
-	DB	0	;bit7:ƒfƒBƒŒƒNƒgƒŠ bit0-6:ƒZƒNƒ^ƒCƒ“ƒfƒbƒNƒX
+	DB	0	;bit7:ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒª bit0-6:ã‚»ã‚¯ã‚¿ã‚¤ãƒ³ãƒEƒƒã‚¯ã‚¹
 	DS	1
 _WTFATF:
-	DB	0	;FATƒoƒbƒtƒ@‚ÌXVƒtƒ‰ƒO
+	DB	0	;FATãƒãƒƒãƒ•ã‚¡ã®æ›´æ–°ãƒ•ãƒ©ã‚°
 	DS	1
 _WTDBF:
-	DB	0	;ƒf[ƒ^ƒoƒbƒtƒ@‚ÌXVƒtƒ‰ƒO
+	DB	0	;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã®æ›´æ–°ãƒ•ãƒ©ã‚°
 _DBDRV:
-	DB	0FFH	;ƒf[ƒ^ƒoƒbƒtƒ@‚É‚ ‚éƒf[ƒ^‚ð“Ç‚Ýž‚ñ‚¾ƒhƒ‰ƒCƒu
+	DB	0FFH	;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã«ã‚ã‚‹ãƒEEã‚¿ã‚’èª­ã¿è¾¼ã‚“ã ãƒ‰ãƒ©ã‚¤ãƒE
 _DBSEC:
-	DW	0	;ƒf[ƒ^ƒoƒbƒtƒ@‚É‚ ‚éƒf[ƒ^‚ð“Ç‚Ýž‚ñ‚¾ƒZƒNƒ^”Ô†
+	DW	0	;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã«ã‚ã‚‹ãƒEEã‚¿ã‚’èª­ã¿è¾¼ã‚“ã ã‚»ã‚¯ã‚¿ç•ªå·
 _DPB:
 	DW	0
 _FATDRV:
-	DB	0FFH	;FATƒoƒbƒtƒ@‚É“Ç‚Ýž‚ñ‚Å‚¢‚éƒhƒ‰ƒCƒu
+	DB	0FFH	;FATãƒãƒƒãƒ•ã‚¡ã«èª­ã¿è¾¼ã‚“ã§ãE‚‹ãƒ‰ãƒ©ã‚¤ãƒE
 _FATIX:
-	DB	0	;FATƒoƒbƒtƒ@‚É“Ç‚Ýž‚ñ‚Å‚¢‚éƒCƒ“ƒfƒbƒNƒX
+	DB	0	;FATãƒãƒƒãƒ•ã‚¡ã«èª­ã¿è¾¼ã‚“ã§ãE‚‹ã‚¤ãƒ³ãƒEƒƒã‚¯ã‚¹
 _FAKEFREE:
-	DW	0	;‹U‚ÌŽc—ÊiFATƒTƒCƒY‚ª‘å‚«‚­‚È‚é‚Æd‚­‚È‚é‚Ì‚Å‚»‚Ì‘Îôj
+	DW	0	;å½ã®æ®‹é‡EEATã‚µã‚¤ã‚ºãŒå¤§ãããªã‚‹ã¨é‡ããªã‚‹ãEã§ããEå¯¾ç­–ï¼E
 
 	DS	2
-;	‰æ–ÊŽü‚è‚Ìƒf[ƒ^
+;	ç”»é¢å‘¨ã‚ŠãEãƒEEã‚¿
 CRTCD:
 	DB	06FH
 _WIDTH:
 	DB	WIDTH
-TVRAMTOP:
 	DB	059H,038H
+TVRAMTOP:
 	DB	01FH,002H
 _LINE2:
 	DB	019H
 WKE4:
 	DB	01CH
 WKE6:
+MZ_CURSOR:
 	DB	000H
 WK40:
 	DB	007H
@@ -5030,19 +5155,20 @@ _PAGE_MINUS:
 _WIDTH_MINUS:
 	DW	0-WIDTH
 WK30:
-	DB	00CH
-WK31:
+M7_FLG:				;bit0: QD Support
+	DB	00CH		;bit1: PCG Support
 WK1FD0:
+WK31:
 	DB	020H
 
-;	Š„‚èž‚ÝƒxƒNƒ^(X1)
+;	å‰²ã‚Šè¾¼ã¿ãƒ™ã‚¯ã‚¿(X1)
 CTC0:	DW	INTCTCE
 CTC1:	DW	INTCTCE
 CTC2:	DW	INTCTCE
 CTC3:	DW	INTCTCE
 INTVEC:	DW	INT
 
-;	LSX-Dodgers “ÆŽ©BIOS
+;	LSX-Dodgers ç‹¬è‡ªBIOS
 
 _INKEY:	JP	INKEY
 _PRINT:	JP	PRINT
@@ -5078,10 +5204,10 @@ _WE:
 
 ;LDCALL.ASM
 
-;	LSX-Dodgers ƒVƒXƒeƒ€ƒR[ƒ‹(BDOS)
+;	LSX-Dodgers ã‚·ã‚¹ãƒEƒ ã‚³ãƒ¼ãƒ«(BDOS)
 ;
 ;	LSX-Dodgers SYSTEM CALL
-;	STABLE:ƒAƒhƒŒƒX‰ºˆÊ1ƒoƒCƒg‚ª0‚É‚È‚é‚æ‚¤‚É
+;	STABLE:ã‚¢ãƒ‰ãƒ¬ã‚¹ä¸‹ä½Eãƒã‚¤ãƒˆãŒ0ã«ãªã‚‹ã‚ˆãE«
 
 STABLE:
 ;0
@@ -5110,16 +5236,16 @@ STABLE:
 _MAX_SEC_SZ_H:
 	DB	MAX_SEC_SZ_H
 
-;	FATƒoƒbƒtƒ@‚ÌƒAƒhƒŒƒX
+;	FATãƒãƒƒãƒ•ã‚¡ã®ã‚¢ãƒ‰ãƒ¬ã‚¹
 _FATBF:
 	DW	FATBF
 
-;	ƒf[ƒ^ƒoƒbƒtƒ@‚ÌƒAƒhƒŒƒX
+;	ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã®ã‚¢ãƒ‰ãƒ¬ã‚¹
 _DTBUF:
 	DW	DTBUF
 
-;	ƒRƒ“ƒgƒ[ƒ‹ƒR[ƒhƒe[ƒuƒ‹
-;	CTRLTB:ƒAƒhƒŒƒX‰ºˆÊ1ƒoƒCƒg‚ª080H‚É‚È‚é‚æ‚¤‚É
+;	ã‚³ãƒ³ãƒˆãƒ­ãƒ¼ãƒ«ã‚³ãƒ¼ãƒ‰ãƒ†ãƒ¼ãƒ–ãƒ«
+;	CTRLTB:ã‚¢ãƒ‰ãƒ¬ã‚¹ä¸‹ä½Eãƒã‚¤ãƒˆãŒ080Hã«ãªã‚‹ã‚ˆãE«
 
 CTRLTB:
 	DW	CTRL00,CTRL00,CTRL02,CTRL03	;  A,B,C
@@ -5129,38 +5255,38 @@ CTRLTB:
 	DW	CTRL00,CTRL00,CTRL12,CTRL00	;P,Q,R,S
 	DW	CTRL00,CTRL00,CTRL00,CTRL00	;T,U,V,W
 	DW	CTRL00,CTRL00,CTRL0C,CTRL1B	;X,Y,Z,ESC
-	DW	CTRL1C,CTRL1D,CTRL1E,CTRL1F	;¨,©,ª,«
+	DW	CTRL1C,CTRL1D,CTRL1E,CTRL1F	;â†Eâ†Eâ†Eâ†E
 
-;	2D/2DD‚ÅBPB‚ª‚È‚¢ê‡‚ÌƒfƒtƒHƒ‹ƒg’l(2D/360KB/9ƒZƒNƒ^1024ƒoƒCƒg)
+;	2D/2DDã§BPBãŒãªãE ´åˆãEãƒEƒ•ã‚©ãƒ«ãƒˆå€¤(2D/360KB/9ã‚»ã‚¯ã‚¿1024ãƒã‚¤ãƒE
 M2D:	DW	2
 	DB	0FDH,2
 	DW	356
 	DB	0FFH,7,40,9,1,082H
 	DW	5,0A7H,8
 
-;	2HD‚ÅBPB‚ª‚È‚¢ê‡‚ÌƒfƒtƒHƒ‹ƒg’l(2HD/1.23MB/8ƒZƒNƒ^1024ƒoƒCƒg)
+;	2HDã§BPBãŒãªãE ´åˆãEãƒEƒ•ã‚©ãƒ«ãƒˆå€¤(2HD/1.23MB/8ã‚»ã‚¯ã‚¿1024ãƒã‚¤ãƒE
 M2HD:	DW	2
 	DB	0FEH,1
 	DW	1223
 	DB	0FEH,6,77,8,1,084H
 	DW	5,0A7H,9
 
-;	ƒfƒBƒŒƒNƒgƒŠƒGƒ“ƒgƒŠ‚ÆFCB‚Ì•ÏŠ·ƒe[ƒuƒ‹(“ú•t+Žž+ƒTƒCƒY)
-SDDATA:	DB	22,23		;(FCB)ƒtƒ@ƒCƒ‹‚ðÅŒã‚É•ÏX‚µ‚½Žž
-	DB	20,21		;(FCB)ƒtƒ@ƒCƒ‹‚ðÅŒã‚É•ÏX‚µ‚½“ú•t
-	DB	26,27		;(FCB)ƒtƒ@ƒCƒ‹‚Ìæ“ªƒNƒ‰ƒXƒ^
-	DB	16,17,18,19	;(FCB)ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+;	ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚¨ãƒ³ãƒˆãƒªã¨FCBã®å¤‰æ›ãƒEEãƒ–ãƒ«(æ—¥ä»Eæ™‚åˆ»+ã‚µã‚¤ã‚º)
+SDDATA:	DB	22,23		;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æœ€å¾Œã«å¤‰æ›´ã—ãŸæ™‚åˆ»
+	DB	20,21		;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æœ€å¾Œã«å¤‰æ›´ã—ãŸæ—¥ä»E
+	DB	26,27		;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®å…ˆé ­ã‚¯ãƒ©ã‚¹ã‚¿
+	DB	16,17,18,19	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½E
 SDDATAE:
 
 	DS	2
 
-;	ƒoƒbƒ`ƒtƒ@ƒCƒ‹‚ÌFCB
+;	ãƒãƒƒãƒãƒ•ã‚¡ã‚¤ãƒ«ã®FCB
 _FCB_BAT:
 	DW	FCB_BAT
 _PATH:
 	DW	PATHD
 
-SCDIR:	DS	2		;+14 +15
+	DS	2
 SFBPS:	DS	2		;FBPS
 SFNDF:	DS	2		;FILEN DIRF
 
@@ -5174,8 +5300,10 @@ _PE:
 
 ;	LSX-Dodgers FILE
 
-;	y’ˆÓzƒoƒCƒiƒŠƒTƒCƒY‚ð‰ºˆÊ1ƒoƒCƒg‚ð0’š“x‚É’²®‚·‚é•K—v‚ ‚è(X1/88)
-CHECK_FILE_SIZE	EQU	(FILEC-FILE_E) & 0FFH
+;	ãƒ‘ã‚¹è§£æžï¼EILEE‰ã€ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªæ¤œç´¢EEOPEN / NOPENE‰ãªã©ã®ãƒ•ã‚¡ã‚¤ãƒ«ã‚·ã‚¹ãƒEƒ ä¸‹ä½ãƒ«ãƒ¼ãƒãƒ³
+;	ã€æ³¨æ„ã€‘ãƒã‚¤ãƒŠãƒªã‚µã‚¤ã‚ºã‚’ä¸‹ä½Eãƒã‚¤ãƒˆã‚’0ä¸åº¦ã«èª¿æ•´ã™ã‚‹å¿E¦ã‚ã‚EX1/88/MZ)
+
+CHECK_FILE_SIZE	EQU	FILE_E-FILEC
 FILEC:
 	CALL	FILE
 FILEC2:
@@ -5185,6 +5313,8 @@ FILEC2:
 	JR	SETDIR1
 
 FILE:
+	LD	A,010H		;default attribute: directory (blank name = root)
+	LD	(FDRV+13),A
 	XOR	A
 	LD	(FDRV),A
 	LD	H,A
@@ -5208,7 +5338,7 @@ DEVI1:
 	LD	A,(DE)
 	SUB	05CH		;\
 	JR	NZ,NOROOT
-	LD	L,A		;A=0‚ÅH=0‚Ì‚Í‚¸‚È‚Ì‚ÅHL=0
+	LD	L,A		;A=0ã§H=0ã®ã¯ãšãªã®ã§HL=0
 	LD	(FDRV+26),HL
 	INC	L
 	LD	(FDRV+14),HL
@@ -5226,15 +5356,16 @@ SETDIR1:
 	LD	(FDRV+13),A
 	PUSH	DE
 	LD	DE,FDRV
-	LD	C,00FH		;(BDOS)ƒtƒ@ƒCƒ‹‚ÌƒI[ƒvƒ“
+	LD	C,00FH		;(BDOS)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³
 	CALL	BDOS0
 	POP	DE
 	OR	A
 	RET	NZ
 
 	LD	A,(FDRV+13)
-	AND	010H		;ƒfƒBƒŒƒNƒgƒŠ
-	RET	Z
+	AND	010H		;directory?
+	CPL			;CPLã§ã¯Zãƒ•ãƒ©ã‚°ã¯å¤‰åŒ–ã—ãªãE
+	RET	Z		;AãEFFã®å ´åEãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã§ã¯ãªãE ´åEã«RETã™ã‚‹
 
 	CALL	FILEI
 	LD	HL,(FDRV+26)
@@ -5284,18 +5415,18 @@ FILE12:
 	DJNZ	FILE4L
 	RET
 
-FILE9:				;–¼‘O‚Ì*ˆ—A–¼‘O‚ÌŽc‚è‚ð?‚Å–„‚ß‚é
+FILE9:				;åå‰ã®*å‡¦çE€åå‰ãEæ®‹ã‚Šã‚Eã§åŸ‹ã‚ã‚E
 	CALL	FILE10
 	JR	FILE3
 
 FILE10:
 	LD	A,'?'
 	JR	FILL_MEMORY
-FILEI:				;–¼‘O{Šg’£Žq‚ðƒXƒy[ƒX‚Å‰Šú‰»
+FILEI:				;åå‰E‹æ‹¡å¼µå­ã‚’ã‚¹ãƒšãEã‚¹ã§åˆæœŸåŒE
 	LD	A,020H
-	LD	BC,11*256	;C=0‚É‚µ‚Ä‚¨‚­
+	LD	BC,11*256	;C=0ã«ã—ã¦ãŠã
 	LD	HL,FNAME
-FILL_MEMORY:			;HL‚©‚çBƒoƒCƒgA‚Å–„‚ß‚é
+FILL_MEMORY:			;HLã‹ã‚‰Bãƒã‚¤ãƒEã§åŸ‹ã‚ã‚E
 	LD	(HL),A
 	INC	HL
 	DJNZ	FILL_MEMORY
@@ -5311,7 +5442,7 @@ CCHK2:
 	INC	C
 	DEC	C
 	RET	NZ
-CCHK3:				;ZF=1 ‚ÅŽg‚¦‚È‚¢•¶Žš
+CCHK3:				;ZF=1 ã§ä½¿ãˆãªãE–‡å­E
 	CP	'+'
 	RET	Z
 	CP	','
@@ -5333,7 +5464,7 @@ CCHK3:				;ZF=1 ‚ÅŽg‚¦‚È‚¢•¶Žš
 
 SS1:
 	INC	DE
-SPCUT:				;ƒXƒy[ƒX‚ðƒJƒbƒg
+SPCUT:				;ã‚¹ãƒšãEã‚¹ã‚’ã‚«ãƒEƒˆ
 	LD	A,(DE)
 	CP	020H
 	JR	Z,SS1
@@ -5368,8 +5499,8 @@ GETDRV:
 	RET
 
 IS_SAME_DRV_A_DE:
-;	A ‚Æ (DE) ‚ª“¯‚¶ƒhƒ‰ƒCƒu‚©’²‚×‚é
-;	ZF=1‚È‚ç‚Î“¯‚¶ƒhƒ‰ƒCƒu
+;	A ã¨ (DE) ãŒåŒã˜ãƒ‰ãƒ©ã‚¤ãƒ–ã‹èª¿ã¹ã‚E
+;	ZF=1ãªã‚‰ãEåŒã˜ãƒ‰ãƒ©ã‚¤ãƒE
 	CALL	GETDRV1
 	PUSH	BC
 	LD	C,A
@@ -5387,7 +5518,7 @@ GETDRV1:
 
 SOPENX:
 	LD	DE,SFILE
-	LD	A,(IY+0)		;(FCB)ƒhƒ‰ƒCƒu”Ô†
+	LD	A,(IY+0)		;(FCB)ãƒ‰ãƒ©ã‚¤ãƒ–ç•ªå·
 	CALL	IS_SAME_DRV_A_DE
 	JR	NZ,SOPEN
 	INC	DE
@@ -5397,17 +5528,16 @@ SOPENX:
 	CALL	CPFILE
 	JR	NZ,SOPEN
 
-	LD	HL,(SCDIR)
-	LD	(IY+14),L	;(FCB)ƒAƒNƒZƒX‚·‚éƒfƒBƒŒƒNƒgƒŠ‚ÌƒNƒ‰ƒXƒ^”Ô†+1
-	LD	(IY+15),H
-
+	LD	HL,(SFILE+14)
+	LD	E,(IY+14)	;(FCB)ã‚¢ã‚¯ã‚»ã‚¹ã™ã‚‹ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·+1
+	LD	D,(IY+15)
+	SBC	HL,DE		;CPFILEã§CFãEã®ã¯ãE
+	JR	NZ,SOPEN
+				;ãƒ‰ãƒ©ã‚¤ãƒ–ã€ãƒ•ã‚¡ã‚¤ãƒ«åã€ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªç•ªå·ãŒåŒã˜å ´åˆãE
 	LD	HL,(SFNDF)	;Direcroty location and Flags
 	LD	(_FILEN),HL
-
 	LD	DE,(SFBPS)
-	LD	HL,SFILE
-	LD	(HL),0FFH
-	INC	HL
+	LD	HL,SFILE+1	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªæ¤œç´¢ã‚­ãƒ£ãƒE‚·ãƒ¥
 	RET
 SOPEN:
 	LD	HL,FILESE
@@ -5419,24 +5549,23 @@ SOPENC:
 
 	XOR	A
 	LD	(_FILEN),A
-	CALL	LDDIRX1		;A=0‚ÅŒÄ‚Ño‚·
+	CALL	LDDIRX1		;A=0ã§å‘¼ã³å‡ºãE
 	JR	Z,SDIRX1
 
 	CALL	READ_DIR	;Sub Directory
-	JR	C,SDIRX0
+	JR	C,RDDERR	;Read error: error, no fallback to root
 	LD	HL,(_DTBUF)
 	LD	A,(HL)
 	CP	'.'
 	JR	Z,SOPEN1
-SDIRX0:
-	XOR	A
-	LD	(_DIRF),A
-	LD	(IY+14),1	;(FCB)ƒŒƒR[ƒhƒTƒCƒY
-	LD	(IY+15),A
+	JR	RDDERR	;Not a directory: error, no fallback to root
+
+DS	2		;keep size/addresses up to CAP4 (X1/88)
+
 SDIRX1:
 	LD	DE,(_DIRPS)	;Root Directory
 SOPEN1:
-	LD	C,32		;Ž©ŒÈ‘‚«Š·‚¦ 1ƒZƒNƒ^•Ó‚è‚ÌƒfƒBƒŒƒNƒgƒŠƒGƒ“ƒgƒŠ”  1024=32 / 512=16 / 256=8
+	LD	C,32		;è‡ªå·±æ›¸ãæ›ãE1ã‚»ã‚¯ã‚¿è¾ºã‚ŠãEãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚¨ãƒ³ãƒˆãƒªæ•°  1024=32 / 512=16 / 256=8
 SDECPAT	EQU	$-1
 SOPEN1X:
 	CALL	READ_DIR	;FILE SEARCH
@@ -5450,14 +5579,14 @@ OPENPAT	EQU	$-2
 	JR	C,SOPENE
 	JR	Z,SCF_FF_RET
 SOPEN3:
-	LD	A,(_DIRF)	;ƒfƒBƒŒƒNƒgƒŠ‚©”»•Ê
+	LD	A,(_DIRF)	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‹åˆ¤åˆ¥
 	OR	A
 	JR	NZ,SOPEN5
-	INC	DE		;ƒ‹[ƒgƒfƒBƒŒƒNƒgƒŠ
+	INC	DE		;ãƒ«ãƒ¼ãƒˆãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒª
 	PUSH	HL
 	LD	HL,12		;(self-modifying code)MAXDIR
 MD_PAT	EQU	$-2
-	SBC	HL,DE		;CF=0 ‚È‚Ì‚Å SUB HL,DE
+	SBC	HL,DE		;CF=0 ãªã®ã§ SUB HL,DE
 	POP	HL
 	JR	NZ,SOPEN1
 	JR	SOPEN6
@@ -5515,17 +5644,17 @@ SOPENE:
 	RET
 
 COPEN:
-	LD	(IY+13),020H	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
+	LD	(IY+13),020H	;(FCB)å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒE
 
 	LD	HL,NEXTSE
 	CALL	SOPENC
 	RET	NC
 	RET	Z
-	LD	A,(_DIRF)	;ƒfƒBƒŒƒNƒgƒŠ‚©”»•Ê
+	LD	A,(_DIRF)	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‹åˆ¤åˆ¥
 	OR	A
 	SCF
-	RET	Z		;ƒ‹[ƒgƒfƒBƒŒƒNƒgƒŠ
-	LD	B,C		;–ž”t‚ÌƒfƒBƒŒƒNƒgƒŠ‚ð’Tõ‚µI‚¦‚½’¼Œã‚È‚Ì‚Å C ‚Í•K‚¸ 0
+	RET	Z		;ãƒ«ãƒ¼ãƒˆãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒª
+	LD	B,C		;æº€æ¯ã®ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚’æŽ¢ç´¢ã—çµ‚ãˆãŸç›´å¾Œãªã®ã§ C ã¯å¿Eš 0
 	INC	C		;C=1 (BC=1)
 	CALL	WRDF
 	RET	C
@@ -5533,23 +5662,23 @@ COPEN:
 	PUSH	DE
 	CALL	DCPAT
 	CALL	DRDNX
-	LD	HL,(_DTBUF)	;ƒfƒBƒŒƒNƒgƒŠƒGƒ“ƒgƒŠ‚ð0ƒNƒŠƒA
-	LD	BC,(SECSZ)	;1ƒZƒNƒ^‚ÌƒTƒCƒY
+	LD	HL,(_DTBUF)	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‚¨ãƒ³ãƒˆãƒªã‚Eã‚¯ãƒªã‚¢
+	LD	BC,(SECSZ)	;1ã‚»ã‚¯ã‚¿ã®ã‚µã‚¤ã‚º
 	XOR	A
 COPENCL:
 	LD	(HL),A
-	CPI			;HL=HL+1 BC=BC-1 BC‚ª0‚Ìê‡‚ÉP/V=0
+	CPI			;HL=HL+1 BC=BC-1 BCãEã®å ´åˆã«P/V=0
 	JP	PE,COPENCL
 
-	LD	A,(SPCPAT)	;1ƒNƒ‰ƒXƒ^‚Ì˜_—ƒZƒNƒ^”
+	LD	A,(SPCPAT)	;1ã‚¯ãƒ©ã‚¹ã‚¿ã®è«–ç†ã‚»ã‚¯ã‚¿æ•°
 	DEC	A
 	JR	Z,COPENE
-	LD	A,1		;1ƒZƒNƒ^•Ó‚è‚ÌƒZƒNƒ^”‚ª2ˆÈã‚Ìê‡
+	LD	A,1		;1ã‚»ã‚¯ã‚¿è¾ºã‚ŠãEã‚»ã‚¯ã‚¿æ•°ãEä»¥ä¸ŠãEå ´åE
 	LD	(_SECPS),A
 	POP	DE		;DE=(_CLPS)
 	PUSH	DE
 COPEN1:
-	PUSH	DE		;ƒf[ƒ^ƒoƒbƒtƒ@‚É“ü‚ç‚È‚¢ƒZƒNƒ^‚àƒ[ƒƒNƒŠƒA
+	PUSH	DE		;ãƒEEã‚¿ãƒãƒƒãƒ•ã‚¡ã«å…¥ã‚‰ãªãE‚»ã‚¯ã‚¿ã‚‚ã‚¼ãƒ­ã‚¯ãƒªã‚¢
 	PUSH	BC
 	LD	HL,(_DTBUF)
 	CALL	CLUSTX
@@ -5673,7 +5802,7 @@ CPSTR3:
 	RET
 
 CPFILE2:
-	LD	A,(IY+13)	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
+	LD	A,(IY+13)	;(FCB)å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒE
 	OR	0E1H
 	CPL
 	AND	(HL)
@@ -5682,9 +5811,9 @@ CPFILE2:
 DCPAT:
 	LD	C,0
 	LD	HL,(_DTBUF)
-	LD	A,(_DIRF)	;ƒfƒBƒŒƒNƒgƒŠ‚©”»•Ê
+	LD	A,(_DIRF)	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‹åˆ¤åˆ¥
 	OR	A
-	RET	Z		;ƒ‹[ƒgƒfƒBƒŒƒNƒgƒŠ‚Ìê‡‚ÍCƒŒƒWƒXƒ^‚ð0‚É‚µ‚Ä‚¨‚­(CDE‚ªƒZƒNƒ^”Ô†)
+	RET	Z		;ãƒ«ãƒ¼ãƒˆãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã®å ´åˆãECãƒ¬ã‚¸ã‚¹ã‚¿ã‚Eã«ã—ã¦ãŠã(CDEãŒã‚»ã‚¯ã‚¿ç•ªå·)
 	LD	A,(SPCPAT)
 	LD	C,A
 	LD	A,(_SECPS)
@@ -5693,12 +5822,12 @@ DCPAT:
 	XOR	A
 DC1:
 	OR	080H
-	LD	(_DIRF),A	;bit0-6:ƒZƒNƒ^ƒCƒ“ƒfƒbƒNƒX
+	LD	(_DIRF),A	;bit0-6:ã‚»ã‚¯ã‚¿ã‚¤ãƒ³ãƒEƒƒã‚¯ã‚¹
 CLUSTX:
 	PUSH	HL
 	EX	DE,HL
 	XOR	A
-	LD	C,1		;Ž©ŒÈ‘‚«Š·‚¦i1ƒNƒ‰ƒXƒ^‚Ì˜_—ƒZƒNƒ^”j
+	LD	C,1		;è‡ªå·±æ›¸ãæ›ãˆï¼Eã‚¯ãƒ©ã‚¹ã‚¿ã®è«–ç†ã‚»ã‚¯ã‚¿æ•°EE
 SPCPAT	EQU	$-1
 L_CLDBL:
 	RR	C		;->CF
@@ -5714,7 +5843,7 @@ E_CLDBL:
 	LD	DE,8	;+8 (2D)  !ADDCL (self-modifying code)
 CLSPAT	EQU	$-2
 	XOR	A
-	ADD	HL,DE	;ƒf[ƒ^Ši”[—Ìˆæ‚Ìæ“ª˜_—ƒZƒNƒ^”Ô†
+	ADD	HL,DE	;ãƒEEã‚¿æ ¼ç´é ˜åŸŸã®å…ˆé ­è«–ç†ã‚»ã‚¯ã‚¿ç•ªå·
 	ADC	A,C
 	LD	C,A
 	EX	DE,HL
@@ -5734,7 +5863,7 @@ CLPAT2	EQU	$-1
 CAP4:
 	LD	A,0E5H
 	RET
-					;for X1/88 ƒ[ƒNƒGƒŠƒA
+					;for X1/88 ãƒ¯ãƒ¼ã‚¯ã‚¨ãƒªã‚¢
 	DW	_DISKE+1		;DISKVE($F323)
 	DW	_BREAK+1		;BREAKV($F325)
 
@@ -5766,7 +5895,7 @@ LDDIR:
 	LD	E,(IX+DPB_SDIR)
 	LD	D,(IX+DPB_SDIR+1)
 	INC	DE
-	LD	(IY+14),E	;(FCB)ƒAƒNƒZƒX‚·‚éƒfƒBƒŒƒNƒgƒŠ‚ÌƒNƒ‰ƒXƒ^”Ô†+1
+	LD	(IY+14),E	;(FCB)ã‚¢ã‚¯ã‚»ã‚¹ã™ã‚‹ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·+1
 	LD	(IY+15),D
 	DEC	DE
 	XOR	A
@@ -5776,11 +5905,11 @@ CHDIR2:
 	RET
 
 LDDIRX:
-	LD	A,(_DIRF)	;(FCB)ƒAƒNƒZƒX‚·‚éƒfƒBƒŒƒNƒgƒŠ‚ÌƒZƒNƒ^ƒCƒ“ƒfƒbƒNƒX
+	LD	A,(_DIRF)	;(FCB)ã‚¢ã‚¯ã‚»ã‚¹ã™ã‚‹ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚»ã‚¯ã‚¿ã‚¤ãƒ³ãƒEƒƒã‚¯ã‚¹
 	AND	07FH
 LDDIRX1:
 	LD	(_SECPS),A
-	LD	E,(IY+14)	;(FCB)ƒAƒNƒZƒX‚·‚éƒfƒBƒŒƒNƒgƒŠ‚ÌƒNƒ‰ƒXƒ^”Ô†+1
+	LD	E,(IY+14)	;(FCB)ã‚¢ã‚¯ã‚»ã‚¹ã™ã‚‹ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã®ã‚¯ãƒ©ã‚¹ã‚¿ç•ªå·+1
 	LD	D,(IY+15)
 	DEC	DE
 	CALL	ENDCL
@@ -5788,7 +5917,7 @@ LDDIRX1:
 LDDIRS:
 	LD	A,D
 	OR	E
-	LD	(_DIRF),A	;ƒfƒBƒŒƒNƒgƒŠ‚©”»•Ê
+	LD	(_DIRF),A	;ãƒE‚£ãƒ¬ã‚¯ãƒˆãƒªã‹åˆ¤åˆ¥
 	RET
 
 KILL:
@@ -5862,7 +5991,7 @@ NAME:
 	RET	C
 
 	PUSH	IY
-	LD	IY,0		;Ž©ŒÈ‘‚«Š·‚¦
+	LD	IY,0		;è‡ªå·±æ›¸ãæ›ãE
 NAMEP	EQU	$-2
 	CALL	SOPENX
 	EX	(SP),IY
@@ -5895,7 +6024,7 @@ SNAME3:
 	INC	HL
 	CALL	FKAN
 	DJNZ	SNAME1
-WTDB:				;ƒoƒbƒtƒ@ƒf[ƒ^‚ªXV‚³‚ê‚½
+WTDB:				;ãƒãƒƒãƒ•ã‚¡ãƒEEã‚¿ãŒæ›´æ–°ã•ã‚ŒãE
 	LD	A,0FFH
 	LD	(SFILE),A
 	LD	(_WTDBF),A
@@ -5906,7 +6035,7 @@ FKANC:
 	BIT	0,C
 	CALL	Z,CAP2
 	JR	FKANX
-FKAN:			;Š¿Žšƒ`ƒFƒbƒN
+FKAN:			;æ¼¢å­—ãƒã‚§ãƒE‚¯
 	INC	DE
 FKANX:
 	BIT	0,C
@@ -5947,7 +6076,7 @@ SDIRENT:		;IY=FCB HL=DIR
 	EX	DE,HL
 	CALL	SETNAME
 ;				Attribute
-	LD	A,(IY+13)	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
+	LD	A,(IY+13)	;(FCB)å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒE
 	LD	(DE),A
 	INC	DE
 ;				Reserved
@@ -5957,10 +6086,10 @@ SDE1:
 	LD	(DE),A
 	INC	DE
 	DJNZ	SDE1
-					;(FCB)XVŽž
-	LD	HL,SDDATA		;(FCB)XV”NŒŽ“ú
-	LD	B,SDDATAE-SDDATA	;(FCB)ƒtƒ@ƒCƒ‹‚Ìæ“ªƒNƒ‰ƒXƒ^
-SDLOOP:					;(FCB)ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+					;(FCB)æ›´æ–°æ™‚åˆ»
+	LD	HL,SDDATA		;(FCB)æ›´æ–°å¹´æœˆæ—¥
+	LD	B,SDDATAE-SDDATA	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®å…ˆé ­ã‚¯ãƒ©ã‚¹ã‚¿
+SDLOOP:					;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½E
 	LD	A,(HL)
 	INC	HL
 	LD	(SDPAT),A
@@ -5976,19 +6105,19 @@ SDPAT	EQU	$-1
 	RET
 
 WOPEN:
-	LD	A,(IY+13)	;(FCB)‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
+	LD	A,(IY+13)	;(FCB)å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒE
 	AND	01FH
 	SCF
 	RET	NZ
-	LD	(IY+28),0FEH	;(FCB)ƒI[ƒvƒ“ƒ‚[ƒh
+	LD	(IY+28),0FEH	;(FCB)ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒE
 TOPEN2:
 	XOR	A
 TOPEN:				;Initializes the time stamp
-	LD	(IY+23),0FFH	;(FCB)XVŽž
+	LD	(IY+23),0FFH	;(FCB)æ›´æ–°æ™‚åˆ»
 	RET
 
 WRDFX:
-	LD	A,(SPCPAT)	;1ƒNƒ‰ƒXƒ^‚Ì˜_—ƒZƒNƒ^
+	LD	A,(SPCPAT)	;1ã‚¯ãƒ©ã‚¹ã‚¿ã®è«–ç†ã‚»ã‚¯ã‚¿
 L_WRFX:
 	RRA			;->CF
 	JR	C,E_WRFX
@@ -6002,7 +6131,7 @@ E_WRFX:
 	LD	A,037H		;SCF
 	LD	(DRDN1),A
 
-WRDF:				;BCƒNƒ‰ƒXƒ^•ªFAT‚ðŠm•Û‚·‚é
+WRDF:				;BCã‚¯ãƒ©ã‚¹ã‚¿åˆEATã‚’ç¢ºä¿ã™ã‚E
 	LD	DE,2
 	XOR	A
 	LD	(_SECPS),A
@@ -6011,18 +6140,18 @@ WRDF1:
 	PUSH	DE
 	CALL	_GNCL
 	JR	C,WRDF3
-	LD	A,D		;‹ó‚¢‚Ä‚¢‚é‚©ƒ`ƒFƒbƒN
+	LD	A,D		;ç©ºãE¦ãE‚‹ã‹ãƒã‚§ãƒE‚¯
 	OR	E
 	JR	NZ,WRDF4
-	POP	HL		;HL=‹ó‚¢‚Ä‚¢‚éƒNƒ‰ƒXƒ^
+	POP	HL		;HL=ç©ºãE¦ãE‚‹ã‚¯ãƒ©ã‚¹ã‚¿
 	PUSH	HL
-	LD	DE,(_CLPS)	;DE=Œ³‚Ì(_CLPS)
+	LD	DE,(_CLPS)	;DE=å…EE(_CLPS)
 	LD	(_CLPS),HL
-	LD	A,D		;Œ³‚Ì(_CLPS)‚ª 0 ‚©?
+	LD	A,D		;å…EE(_CLPS)ãE0 ãE
 	OR	E
 	JR	NZ,WRDF2
-	LD	(IY+26),L	;(FCB)ƒtƒ@ƒCƒ‹‚Ìæ“ªƒNƒ‰ƒXƒ^
-	LD	(IY+27),H	;Œ³‚ª‹ó‚Ìê‡‚ÍFCB‚ÉƒNƒ‰ƒXƒ^‚ðƒZƒbƒg‚·‚é
+	LD	(IY+26),L	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®å…ˆé ­ã‚¯ãƒ©ã‚¹ã‚¿
+	LD	(IY+27),H	;å…EŒç©ºã®å ´åˆãEFCBã«ã‚¯ãƒ©ã‚¹ã‚¿ã‚’ã‚»ãƒEƒˆã™ã‚‹
 	JR	WRDF3
 WRDF2:
 	CALL	_SNCL
@@ -6033,12 +6162,12 @@ WRDF3:
 	DEC	BC
 	LD	A,B
 	OR	C
-	JR	NZ,WRDF5	;‚±‚±‚Åƒ‹[ƒvƒJƒEƒ“ƒ^ƒ`ƒFƒbƒN
+	JR	NZ,WRDF5	;ã“ã“ã§ãƒ«ãƒ¼ãƒ—ã‚«ã‚¦ãƒ³ã‚¿ãƒã‚§ãƒE‚¯
 	LD	DE,(_CLPS)
-	LD	HL,0FFFFH	;FATƒGƒ“ƒgƒŠI—¹(EOCƒ}[ƒN)
+	LD	HL,0FFFFH	;FATã‚¨ãƒ³ãƒˆãƒªçµ‚äºEEOCãƒžãEã‚¯)
 	JP	_SNCL
 
-WRDF4:				;DEƒNƒ‰ƒXƒ^‚ª‹ó‚¶‚á‚È‚¢‚Ì‚ÅŽŸ‚ÉˆÚ“®‚·‚é
+WRDF4:				;DEã‚¯ãƒ©ã‚¹ã‚¿ãŒç©ºã˜ã‚ƒãªãEEã§æ¬¡ã«ç§»å‹•ã™ã‚E
 	POP	DE
 	POP	BC
 WRDF5:
@@ -6058,7 +6187,7 @@ L_RWX:
 	RR	H	;
 	JR	L_RWX
 E_RWX:
-	LD	E,(IY+26)	;(FCB)ƒtƒ@ƒCƒ‹‚Ìæ“ªƒNƒ‰ƒXƒ^
+	LD	E,(IY+26)	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã®å…ˆé ­ã‚¯ãƒ©ã‚¹ã‚¿
 	LD	D,(IY+27)
 	XOR	A
 	LD	(_SECPS),A
@@ -6117,12 +6246,12 @@ POPSCF:
 	RET
 
 SETTMS:
-	LD	A,(IY+23)	;(FCB)ƒtƒ@ƒCƒ‹‚ðÅŒã‚É•ÏX‚µ‚½Žž
+	LD	A,(IY+23)	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æœ€å¾Œã«å¤‰æ›´ã—ãŸæ™‚åˆ»
 	INC	A
-	RET	NZ		;ƒtƒ@ƒCƒ‹‚ªXV‚³‚ê‚Ä‚¢‚È‚¢
-SETTMSX:			;FCB‚É“ú•tŽž‚ðƒZƒbƒg‚·‚é
-	CALL	_SYS2C		;(BDOS)Žž‚ÌŠl“¾
-				;H©Žž  L©•ª  D©•b
+	RET	NZ		;ãƒ•ã‚¡ã‚¤ãƒ«ãŒæ›´æ–°ã•ã‚Œã¦ãEªãE
+SETTMSX:			;FCBã«æ—¥ä»˜æ™‚åˆ»ã‚’ã‚»ãƒEƒˆã™ã‚‹
+	CALL	_SYS2C		;(BDOS)æ™‚åˆ»ã®ç²å¾E
+				;Hâ†æ™‚  Lâ†åE  Dâ†ç§E
 	SLA	L		;   *2
 	SLA	L		;   *4
 	ADD	HL,HL		;*2 *8
@@ -6132,11 +6261,11 @@ SETTMSX:			;FCB‚É“ú•tŽž‚ðƒZƒbƒg‚·‚é
 	RRCA			;bit.0->7->->->0->C
 	AND	01FH
 	OR	L
-	LD	(IY+22),A	;(FCB)ƒtƒ@ƒCƒ‹‚ðÅŒã‚É•ÏX‚µ‚½Žž
+	LD	(IY+22),A	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æœ€å¾Œã«å¤‰æ›´ã—ãŸæ™‚åˆ»
 	LD	(IY+23),H
 
-	CALL	_SYS2A		;(BDOS)“ú•t‚ÌŠl“¾
-				;HL©”N  D©ŒŽ  E©“ú
+	CALL	_SYS2A		;(BDOS)æ—¥ä»˜ãEç²å¾E
+				;HLâ†å¹´  Dâ†æœˆ  Eâ†æ—¥
 	LD	BC,0-1980
 	ADD	HL,BC
 	LD	H,L
@@ -6150,7 +6279,7 @@ SETTMSX:			;FCB‚É“ú•tŽž‚ðƒZƒbƒg‚·‚é
 	ADD	HL,HL		;*32
 	LD	A,L
 	OR	E
-	LD	(IY+20),A	;(FCB)ƒtƒ@ƒCƒ‹‚ðÅŒã‚É•ÏX‚µ‚½“ú•t
+	LD	(IY+20),A	;(FCB)ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æœ€å¾Œã«å¤‰æ›´ã—ãŸæ—¥ä»E
 	LD	(IY+21),H
 	RET
 ;(16)
@@ -6162,12 +6291,12 @@ PUSHRR:
 	LD	(RR_BUF_A),A
 	RET
 ;(14)
-GET_CPM_R_SIZE:		;ƒoƒCƒg’PˆÊ‚©‚çCP/M‚ÌƒŒƒR[ƒh’PˆÊ‚ð‹‚ß‚éi1ƒŒƒR[ƒh=128ƒoƒCƒgj
+GET_CPM_R_SIZE:		;ãƒã‚¤ãƒˆå˜ä½ã‹ã‚‰CP/Mã®ãƒ¬ã‚³ãƒ¼ãƒ‰å˜ä½ã‚’æ±‚ã‚ã‚‹ï¼Eãƒ¬ã‚³ãƒ¼ãƒE128ãƒã‚¤ãƒˆï¼E
 	ADD	A,A		;in BHLA => out AHL
 	ADC	HL,HL
 	RR	B
 	OR	A
-	LD	A,B		;‚±‚±‚Åƒtƒ‰ƒO‚Í•Ï‰»‚µ‚È‚¢
+	LD	A,B		;ã“ã“ã§ãƒ•ãƒ©ã‚°ã¯å¤‰åŒ–ã—ãªãE
 	RET	Z
 	INC	L		;INC AHL
 	RET	NZ		;
@@ -6205,11 +6334,11 @@ POPRR:
 	RET
 ;(20)
 GET_RR_BCDE:			;BCDE=Random record
-	LD	E,(IY+33)	;(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	E,(IY+33)	;(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒE
 	LD	D,(IY+34)
 	LD	C,(IY+35)
-	LD	B,0		;CP/MŒÝŠ·‚ÌƒAƒNƒZƒX‚Ìê‡‚ÍFCB‚Í36ƒoƒCƒg
-	BIT	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	LD	B,0		;CP/Mäº’æ›ã®ã‚¢ã‚¯ã‚»ã‚¹ã®å ´åˆãEFCBã¯36ãƒã‚¤ãƒE
+	BIT	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒE
 	RET	NZ
 	LD	B,(IY+36)
 	RET
@@ -6218,8 +6347,8 @@ SETSEQ1:
 	PUSH	AF
 	PUSH	HL		;AHL=Random record
 	CALL	GET_RR_AHL
-	LD	B,A		;AHL¨HLA
-	LD	A,L		;(IY+33)(FCB)ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	B,A		;AHLâ†’HLA
+	LD	A,L		;(IY+33)(FCB)ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒE
 	LD	L,H		;(IY+34)
 	LD	H,B		;(IY+35)
 	LD	B,0
@@ -6228,39 +6357,43 @@ SETSEQ1:
 
 	ADD	HL,HL
 	SRL	L		;L=L/2
-	LD	(IY+32),L	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
-	LD	(IY+12),H	;(FCB)ƒJƒŒƒ“ƒgƒuƒƒbƒN
+	LD	(IY+32),L	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒE
+	LD	(IY+12),H	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ–ãƒ­ãƒE‚¯
 	POP	HL
 	POP	AF
 	RET
 
 ;(23)
-RBXEND:				;ƒŒƒR[ƒh”‚¾‚¯ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ði‚ß‚é
-	LD	DE,0		;i‚ß‚éƒŒƒR[ƒh”(RBSIZE)
+RBXEND:				;ãƒ¬ã‚³ãƒ¼ãƒ‰æ•°ã ã‘ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’é€²ã‚ã‚‹
+	LD	DE,0		;é€²ã‚ã‚‹ãƒ¬ã‚³ãƒ¼ãƒ‰æ•°(RBSIZE)
 RBSIZE	EQU	$-2
 	CALL	GET_RR_AHL
 	ADD	HL,DE
 	ADC	A,0
 	CALL	SET_RR_AHL
-	EX	DE,HL		;HL=i‚ß‚éƒŒƒR[ƒh”
+	EX	DE,HL		;HL=é€²ã‚ã‚‹ãƒ¬ã‚³ãƒ¼ãƒ‰æ•°
 	RET	NC
-	BIT	7,(IY+32)	;(FCB)ƒJƒŒƒ“ƒgƒŒƒR[ƒh
+	BIT	7,(IY+32)	;(FCB)ã‚«ãƒ¬ãƒ³ãƒˆãƒ¬ã‚³ãƒ¼ãƒE
 	RET	NZ
 	INC	(IY+36)
 	RET
 FILE_E:
 
-_SYS03	EQU	SCF_FF_RET	;(BDOS)ŠO•”“ü—Í
-_SYS2B	EQU	SCF_FF_RET	;(BDOS)“ú•t‚ÌÝ’è
-_SYS2D	EQU	SCF_FF_RET	;(BDOS)Žž‚ÌÝ’è
-_SYS39	EQU	SCF_FF_RET	;(BDOS)ƒTƒuƒfƒBƒŒƒNƒgƒŠ‚Ìì¬
-_SYS3A	EQU	SCF_FF_RET	;(BDOS)ƒTƒuƒfƒBƒŒƒNƒgƒŠ‚Ìíœ
+_SYS03	EQU	SCF_FF_RET	;(BDOS)å¤–éƒ¨å…¥åŠE
+_SYS2B	EQU	SCF_FF_RET	;(BDOS)æ—¥ä»˜ãEè¨­å®E
+_SYS2D	EQU	SCF_FF_RET	;(BDOS)æ™‚åˆ»ã®è¨­å®E
+_SYS39	EQU	SCF_FF_RET	;(BDOS)ã‚µãƒ–ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã®ä½œæE
+_SYS3A	EQU	SCF_FF_RET	;(BDOS)ã‚µãƒ–ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã®å‰Šé™¤
 
 
 ;X1DPB.ASM
 
 ;	LSX-Dodgers DPB
 ;	X1/turbo/Z
+
+;	X1/turbo/Zå‘ã‘ãƒ‰ãƒ©ã‚¤ãƒ–DPBãƒEEãƒ–ãƒ«EEDEVICE: A:ã€œH:EE
+;	A:ã€œD:EEDD0ã€œFDD3E‰ãE2Dãƒ»_FDRD/_FDWTãƒ»ãƒEƒã‚¤ã‚¹ç•ªå·0A7H
+;	E:EEMM0E‰ãEF:EERAME‰ãEG:EERAME‰ãEæ‹¡å¼µEãƒ¡ãƒ¢ãƒªãƒ‰ãƒ©ã‚¤ãƒ–ã‚’å®šç¾©
 
 _DEVICE:
 

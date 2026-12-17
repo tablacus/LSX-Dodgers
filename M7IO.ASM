@@ -2,18 +2,18 @@
 ;	LSX-Dodgers IO
 ;	MZ-700/1500
 
-;	MZ-700/1500�����R���\�[���E�L�[�E��ʁEESC�EMON�h���C�o
-;	BDOS�R���\�[���n�i_SYS01?_SYS0B, _SYS2A/2C�j�ECTRL+C/CTRL+S����
-;	8253���荞�݃����O�o�b�t�@�iUSE_8253�j�܂���CHKEY/VSYNC�|�[�����O����
-;	ESC�V�[�P���X�E����R�[�h�iCTRLTB�j�E�����ϊ��iCD_TABLE/DC_TABLE�j�E�s���́iGETL�j
-;	�J���[VRAM�i0D000H?�j����E�J�[�\���_�ŁiFLGET�j�EC_MON�i071H��IO_MON�j
+;	MZ-700/1500向けコンソール・キー・画面・ESC・MONドライバ
+;	BDOSコンソール系（_SYS01?_SYS0B, _SYS2A/2C）・CTRL+C/CTRL+S処理
+;	8253割り込みリングバッファ（USE_8253）またはCHKEY/VSYNCポーリング入力
+;	ESCシーケンス・制御コード（CTRLTB）・文字変換（CD_TABLE/DC_TABLE）・行入力（GETL）
+;	カラーVRAM（0D000H?）操作・カーソル点滅（FLGET）・C_MON（071H→IO_MON）
 
-_SYS04	EQU	_ERROR		;(BDOS)�O���o��
-_SYS05	EQU	_ERROR		;(BDOS)�v�����^�o��
-_SYS1C	EQU	_ERROR		;(BDOS)�f�B�X�N�̏������݋֎~��
-_SYS1E	EQU	_ERROR		;(BDOS)�t�@�C�������̐ݒ�
-_SYS20	EQU	_ERROR		;(BDOS)���p�Ҕԍ��̐ݒ�Ɠǂݏo��
-_SYS2E	EQU	_ERROR		;(BDOS)�x���t�@�C�E�t���O�̐ݒ�
+_SYS04	EQU	_ERROR		;(BDOS)外部出力
+_SYS05	EQU	_ERROR		;(BDOS)プリンタ出力
+_SYS1C	EQU	_ERROR		;(BDOS)ディスクの書き込み禁止化
+_SYS1E	EQU	_ERROR		;(BDOS)ファイル属性の設定
+_SYS20	EQU	_ERROR		;(BDOS)利用者番号の設定と読み出し
+_SYS2E	EQU	_ERROR		;(BDOS)ベリファイ・フラグの設定
 
 INT	EQU	0
 INTCTCE	EQU	0
@@ -50,7 +50,7 @@ SETKEY:
 INT8253E:
 	LD	A,0
 INTMEM_SWC	EQU	$-1
-	CP	0C9H		;RAM�̏ꍇ��EXTBIO��RET�������Ă���
+	CP	0C9H		;RAMの場合はEXTBIOにRETが入っている
 	JP	NZ,ROM8253E
 	POP	AF
 	EI
@@ -96,7 +96,7 @@ KEYBC_IFBREAK:
 #ENDIF
 	RET
 
-_SYS01:		;(BDOS)�R���\�[������
+_SYS01:		;(BDOS)コンソール入力
 	CALL	_SYS07
 MSG_A:
 	PUSH	AF
@@ -107,18 +107,18 @@ MSG_A:
 	POP	AF
 	RET
 
-_SYS02:		;(BDOS)�R���\�[���o��
+_SYS02:		;(BDOS)コンソール出力
 	CALL	BREAK
 	JR	PRINTX
 
-_SYS06:		;(BDOS)�R���\�[�����ړ��o��
+_SYS06:		;(BDOS)コンソール直接入出力
 	LD	A,E
 	INC	A
 	JP	Z,_INKEY
 PRINTX:
 	JP	_PRINT
 
-_SYS08:		;(BDOS)�G�R�[�Ȃ��R���\�[������
+_SYS08:		;(BDOS)エコーなしコンソール入力
 	CALL	_SYS07
 	JR	BREAK1
 BREAK:
@@ -151,13 +151,13 @@ FLGET:
 FLGET1:
 	CALL	RD556VSYNC
 	BIT	6,A
-	LD	A,0EFH		;�J�[�\��
+	LD	A,(MZ_CURSOR)	;カーソル
 	JR	Z,FLGET2
 	CALL	GETKEYD
 	OR	A
-	LD	A,0EFH		;�J�[�\��
+	LD	A,(MZ_CURSOR)	;カーソル
 	JR	NZ,FLGET2
-	LD	A,0		;���ȏ�������
+	LD	A,0		;自己書き換え
 FLSMC	EQU	$-1
 FLGET2:
 	CALL	WRMMIO
@@ -170,7 +170,7 @@ FLGET2:
 	POP	HL
 	RET
 
-_SYS0A:		;(BDOS)���������
+_SYS0A:		;(BDOS)文字列入力
 	PUSH	BC
 	PUSH	HL
 	PUSH	DE
@@ -210,7 +210,7 @@ SAX3:
 	AND	A
 	RET
 
-_SYS0B:		;(BDOS)�R���\�[����Ԃ̃`�F�b�N
+_SYS0B:		;(BDOS)コンソール状態のチェック
 	CALL	BREAK
 	OR	A
 	RET	Z
@@ -234,8 +234,8 @@ CONSTX:
 	SBC	A,A
 	RET
 
-_SYS2A:		;(BDOS)���t�̊l��
-_SYS2C:		;(BDOS)�����̊l��
+_SYS2A:		;(BDOS)日付の獲得
+_SYS2C:		;(BDOS)時刻の獲得
 	XOR	A
 	LD	D,A
 	LD	E,A
@@ -316,7 +316,7 @@ ESCYP:	LD	H,0
 PRINT:
 	PUSH	BC
 	PUSH	HL
-	LD	A,000H		;���ȏ�������
+	LD	A,000H		;自己書き換え
 ESCFLG	EQU	$-1
 	OR	A
 	JR	NZ,ESC
@@ -324,25 +324,26 @@ ESCFLG	EQU	$-1
 	LD	A,01FH
 	CP	E
 	JR	NC,CTRL
-INSFLG	EQU	$
-	LD	BC,INSERT	;���ȏ�������
+	LD	A,(_INSFLG)
+	RLCA
+	CALL	C,INSERT	;挿入モード
 ANK:
 	LD	A,(_COLORF)
 	LD	C,A
 	LD	A,E
-	CP	'a'		;�p������
+	CP	'a'		;英小文字
 	JR	C,PRT1
 	CP	'z'+1
 	JR	NC,PRT1
 	SET	7,C
 PRT1:
-	CP	$86		;�Ђ炪��1(���|��)
+	CP	$86		;ひらがな1(を－そ)
 	JR	C,PRT2
 	CP	$A0
 	JR	NC,PRT2
 	SET	7,C
 PRT2:
-	CP	$E0		;�Ђ炪��2(���[��)
+	CP	$E0		;ひらがな2(たーん)
 	JR	C,PRT3
 	SET	7,C
 PRT3:
@@ -390,16 +391,16 @@ CTRL00:
 
 PRINT2:
 	CALL	SCR
-	LD	HL,0-WIDTH
+	LD	HL,(_WIDTH_MINUS)
 	ADD	HL,BC
 SET_TXADR_HL:
 	LD	(_TXADR),HL
 	RET
 
 CTRL08:
-	LD	A,(INSFLG)
-	CP	0CDH		;CALL ????
-	JR	Z,CTRL02
+	LD	A,(_INSFLG)
+	RLCA
+	JR	C,CTRL02	;挿入モード
 CTRL1D:
 	LD	HL,(_TXADR)
 	LD	A,H
@@ -410,7 +411,7 @@ CTRL1D:
 
 CTRL1E:
 	LD	BC,(_TXADR)
-	LD	HL,0-WIDTH
+	LD	HL,(_WIDTH_MINUS)
 	ADD	HL,BC
 	RET	NC
 	JR	SET_TXADR_HL
@@ -432,7 +433,7 @@ CTRL02:
 	PUSH	DE
 	CALL	_POS
 	LD	D,H
-	LD	A,WIDTH
+	LD	A,(_WIDTH)
 	SUB	L
 	LD	C,A
 	DEC	C
@@ -444,7 +445,9 @@ CTRL02:
 	LD	A,(MULINE)
 	CP	D
 	JR	NZ,C02X1
-	LD	DE,WIDTH
+	LD	A,(_WIDTH)
+	LD	E,A
+	LD	D,0
 	ADD	HL,DE
 	LD	A,B
 	ADD	A,E
@@ -462,7 +465,7 @@ C02X1:
 
 CTRL05:
 	CALL	_POS
-	LD	A,WIDTH
+	LD	A,(_WIDTH)
 	SUB	L
 	LD	B,A
 C08X1:
@@ -474,7 +477,22 @@ CLLINE:
 	LD	A,(_COLORF)
 	LD	C,A
 	XOR	A
-	JP	IO_CLLINE
+CLLINE1:
+	CALL	IO_PRINT
+	RES	3,H
+	INC	HL
+	DJNZ	CLLINE1
+	RET
+SCRCL2:
+	EX	DE,HL
+	LD	A,(_WIDTH)
+	LD	B,A
+	CALL	CLLINE
+	POP	HL
+	POP	DE
+	POP	BC
+	EI
+	RET
 
 CTRL0D:
 	CALL	_POS
@@ -489,9 +507,10 @@ LOC:
 	RET
 
 CTRL12:
-	LD	HL,INSFLG
-	LD	A,(HL)
-	XOR	0CCH		;CD:CALL ???? 1:LD BC,????
+	LD	HL,_INSFLG
+	RLC	(HL)
+	CCF
+	SBC	A,A
 	LD	(HL),A
 	RET
 
@@ -510,8 +529,9 @@ LOC1:
 	LD	C,L
 	LD	B,8
 	LD	E,H
-	LD	HL,WIDTH*256
-	LD	D,L	;L=0
+	LD	D,0
+	LD	HL,(_WIDTH-1)	;H=(_WIDTH)
+	LD	L,D
 LOC2:
 	ADD	HL,HL
 	JR	NC,LOC3
@@ -528,7 +548,8 @@ CONOUT1:
 	CALL	_PRINT
 	LD	A,E
 	CP	00AH
-	JR	NZ,CURSOR
+	RET	NZ
+;	JR	NZ,CURSOR
 	CALL	CTRL0D
 	CALL	CTRL05
 CURSOR:
@@ -567,7 +588,7 @@ INSERT:
 	PUSH	DE
 	CALL	_POS
 	LD	D,H
-	LD	A,WIDTH
+	LD	A,(_WIDTH)
 	SUB	L
 	LD	B,A
 	LD	HL,(_TXADR)
@@ -588,8 +609,9 @@ MULINE	EQU	$+1
 	SUB	D
 	JR	NZ,INS2
 INS1:
-	LD	B,WIDTH
 	PUSH	AF
+	LD	A,(_WIDTH)
+	LD	B,A
 	DB	03EH		;LD A,?
 	INC	HL
 	LD	(IO_INCDEC),A
@@ -609,6 +631,7 @@ CTRL06:
 	LD	DE,(_TXADR)
 	LD	A,(_COLORF)
 	LD	(ICSMC),A
+	LD	HL,(_PAGE_MINUS)
 	DI
 	JP	IO_CLR
 
@@ -621,8 +644,9 @@ CTRL03:
 	CALL	CTRL0D
 CTRL0A:
 CTRL1F:
-	LD	HL,(_TXADR)
-	LD	BC,WIDTH
+	LD	BC,(_TXADR)
+	LD	HL,(_WIDTH)
+	LD	H,0
 	ADD	HL,BC
 	LD	B,H
 	LD	C,L
@@ -643,17 +667,19 @@ SCR1:
 	PUSH	BC
 	PUSH	DE
 	PUSH	HL
-	LD	DE,0D000H
-	LD	HL,0D000H+WIDTH
+	LD	HL,(_WIDTH)
+	LD	DE,(TVRAMTOP)
+	LD	C,L
+	LD	B,H
+	ADD	HL,DE
 
-	LD	B,A
 	OR	A
 	JP	IO_SCRUP
 
 POS:
 	LD	HL,(_TXADR)
 	PUSH	BC
-	LD	BC,0-WIDTH
+	LD	BC,(_WIDTH_MINUS)
 	XOR	A
 POS1:
 	ADD	HL,BC
@@ -669,8 +695,8 @@ POS1:
 GETL:
 	CALL	_POS
 	PUSH	HL
-	LD	A,0CDH		;CALL ????
-	LD	(INSFLG),A
+	LD	A,0FFH		;挿入モード
+	LD	(_INSFLG),A
 GETL1:
 	CALL	_SYS08
 	CP	9
@@ -685,25 +711,26 @@ GETL1V:
 	LD	A,E
 	CP	$20
 	JR	C,GETL1V1
-	LD	A,L
-	CP	WIDTH-1
+	LD	A,(_WIDTH)
+	DEC	A
+	CP	L
 	JR	NZ,GETL1V1
 	LD	A,H
 	LD	(MULINE),A
 GETL1V1:
 	LD	A,E
-	CP	00DH
+	SUB	00DH
 	JR	NZ,GETL1
-	LD	A,1		;LD BC,????
-	LD	(INSFLG),A
+	LD	(_INSFLG),A	;A=0  上書きモード
 	LD	DE,KBUF
-	LD	B,WIDTH
+	LD	A,(_WIDTH)
+	LD	B,A
 	CALL	ZERO_MEMORY_DE
 
 	POP	DE
 	CALL	_POS
 	LD	L,E
-	LD	A,WIDTH
+	LD	A,(_WIDTH)
 	SUB	L
 	LD	D,A
 
@@ -721,8 +748,8 @@ GL2X:
 	LD	A,$1F
 	CALL	MSG_A
 GL4X:
-	LD	A,D
-	ADD	A,WIDTH
+	LD	A,(_WIDTH)
+	ADD	A,D
 	LD	D,A
 GL3X:
 	CALL	LOC1
@@ -760,7 +787,7 @@ SETKEYD:
 GETKEYD:
 	LD	A,(_KEYD)
 	OR	A
-GETKEYD_SWC:			;������SCF�̏ꍇ�̓L�[�𗣂��܂Ŗ߂�l��0�ɂȂ�i���ȏ��������j
+GETKEYD_SWC:			;ここがSCFの場合はキーを離すまで戻り値は0になる（自己書き換え）
 	AND	A
 	RET	NC
 	JR	NZ,GETKEYD1
@@ -801,7 +828,7 @@ GETKEY1:
 	LD	A,1
 SKIP_KEYWAIT:	EQU	$-1
 	OR	A
-	CALL	NZ,CHKEY	;�L�[�𗣂��܂ő҂�
+	CALL	NZ,CHKEY	;キーを離すまで待つ
 	JR	Z,GETKEY2
 	CP	L
 	JR	NZ,GETKEY2
@@ -809,7 +836,7 @@ SKIP_KEYWAIT:	EQU	$-1
 	ADD	A,A
 	JR	NC,GETKEY1
 GETKEY1X:
-	CALL	CHKEY		;�L�[�𗣂��܂ő҂�
+	CALL	CHKEY		;キーを離すまで待つ
 	JR	Z,GETKEY2
 	CP	L
 	JR	NZ,GETKEY2
@@ -874,7 +901,7 @@ CHKEY2:
 	BIT	7,C
 	JR	NZ,CHKEY1
 	XOR	A
-	DB	$06		;LD B,?? ����1�o�C�g���΂�
+	DB	$06		;LD B,?? 次の1バイトを飛ばす
 CHKEY3:
 	LD	A,(HL)
 	POP	HL
@@ -887,11 +914,11 @@ SCRN:
 	LD	L,A
 	LD	H,HIGH DC_TABLE
 	LD	A,(HL)
-	CP	'A'		;�p�������`�F�b�N
+	CP	'A'		;英小文字チェック
 	JR	C,SCRN1
 	CP	'Z'+1
 	CALL	C,SCRNC
-	CP	$A6		;�Ђ炪�ȃ`�F�b�N
+	CP	$A6		;ひらがなチェック
 	JR	C,SCRN1
 	CP	$E0
 	CALL	C,SCRNC
@@ -926,4 +953,6 @@ MON1:
 	INC	HL
 	BIT	2,H
 	JR	Z,MON1
-	JP	IO_MON
+	LD	HL,0
+	LD	(P_CALL),HL
+	JP	IO_CALL

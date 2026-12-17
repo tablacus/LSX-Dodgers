@@ -6,3 +6,5 @@
 
 	DB	"MON "	;9
 	DW	C_MON
+	DB	"L   "	;10
+	DW	C_L

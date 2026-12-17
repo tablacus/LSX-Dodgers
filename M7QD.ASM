@@ -1,0 +1,396 @@
+
+;	LSX-Dodgers QD
+;	MZ-700/1500
+
+;	MZ-1500 ROMモニタ互換のQD/テープ
+;
+;	  QD                QDのファイル一覧を表示する                 (MZ-1500のみ)
+;	  QL [名前] [引数]  QD上のOBJファイルをロードして実行する      (MZ-1500のみ)
+;	                    名前を省略すると最初のOBJファイル
+;	  L [引数]          テープ(CMT)から読み込んで実行する
+;
+;	QD/QLはROM II の QDIO ($E80D) を、LはROM I の LOAD1/LOAD2 ($0027/$002A) を呼ぶ。
+;
+;	【ロードと実行】
+;	  ファイルのロード先が0100H以上、かつ TPA上限-0100H 以内なら、ロードアドレスへ展開し、
+;	  実行アドレスから実行する(DOSプログラムと同様にFCB1/FCB2とコマンドラインを設定)。
+;	  ROMモニタの作業領域($1000H-)を壊さないよう、いったんTPA上端に近い位置
+;	  (TPA上限-0100H-サイズ、1200H以上)へ読み込んでからロードアドレスへ転送する。
+;	  このためサイズの上限は約47KB。ROMモニタは呼ばずLSX-Dodgersの環境のまま実行する。
+
+IBUFE		EQU	010F0H		;ROMモニタのインフォメーションブロックバッファ
+QDPA		EQU	01130H		;QDIO パラメータ
+QDPB		EQU	01131H
+QDPC		EQU	01132H
+QDPE		EQU	01134H
+QDIOS		EQU	0E80DH		;ROM II QDIOエントリ
+LOAD1		EQU	00027H		;ROM I CMT インフォメーション読み込み
+LOAD2		EQU	0002AH		;ROM I CMT データ読み込み
+
+;	ファイル一覧
+C_QD:
+	LD	A,(M7_FLG)
+	RRCA				;bit0: QDサポートの確認
+	RET	NC
+	LD	A,(FDRV)
+	CALL	GETDRV1
+	CP	'Q'-'A'			;Qドライブ？
+	RET	NZ
+	POP	AF			;リターン先を一つ戻す
+	CALL	QDRDY
+QD1:
+	CALL	QDINF
+	JR	C,QD9
+	CALL	QCMP
+	JR	NZ,QD1
+	LD	HL,(IBUFE+014H)		;サイズ
+	CALL	PRDEC_HL
+	LD	DE,QM_DRV
+	CALL	_SYS09
+	LD	HL,IBUFE+1
+	LD	B,13			;ファイル名(13)+拡張子(3)
+	CALL	FPRNTX
+	CALL	LTNL
+	JR	QD1
+QD9:
+	CP	028H			;FILE NOT FOUND=最後まで読んだ
+	JP	NZ,QERR
+	XOR	A
+	RET
+
+;	QDからロードして実行
+C_QL:
+	LD	A,(M7_FLG)
+	RRCA				;bit0: QDサポートの確認
+	RET	NC
+	LD	A,(FDRV)
+	CALL	GETDRV1
+	CP	'Q'-'A'			;Qドライブ？
+	RET	NZ
+	POP	AF			;リターン先を一つ戻す
+
+	CALL	QDRDY
+QL2:
+	CALL	QDINF
+	SBC	A,A
+	RET	C
+QL2A:
+	CALL	QCMP
+	JR	NZ,QL2
+
+	LD	HL,(DTA_CCP+1+9)
+	LD	A,H
+	CALL	CAP
+	LD	H,A
+	LD	A,L
+	CALL	CAP
+	LD	L,A
+	LD	A,(DTA_CCP+1+8)
+	CALL	CAP
+	SUB	'B'
+	JR	Z,QD_BAT
+	DEC	A		;'C'
+	JR	NZ,QL2
+QD_EXE:
+	LD	A,(DTA_CCP+1+10)
+	CP	'M'			;C?M (COM/CPM)
+	JR	NZ,QL2
+
+	LD	BC,(IBUFE+014H)		;サイズ
+	LD	HL,(IBUFE+016H)		;ロードアドレス
+	LD	DE,(IBUFE+018H)		;実行アドレス
+	PUSH	DE
+	PUSH	HL
+	PUSH	BC
+	CALL	QD_READ
+	JP	C,QERR
+	JP	QRUN
+QD_BAT:
+	LD	DE,'A'+'T'*256
+	SBC	HL,DE
+	JR	NZ,QL2
+
+	LD	HL,(IBUFE+014H)		;サイズ
+	LD	DE,000FFH
+	SBC	HL,DE
+	ADD	HL,DE
+	JR	C,QBAT1
+	EX	DE,HL
+QBAT1:
+	PUSH	HL
+	LD	C,L
+	LD	B,H
+	LD	(FCB_BAT+16),HL		;サイズ
+	LD	HL,(SYSTEM+1)
+	DEC	H
+	OR	A
+	SBC	HL,BC			;HL=読み込み先
+	PUSH	HL
+	CALL	QD_READ
+	POP	HL
+	POP	BC
+	JP	C,QERR
+	LD	DE,BATBUF
+	LD	(FCB_BAT+33),DE
+	LDIR
+	LD	A,'Q'-'@'
+	LD	(FCB_BAT),A
+	JP	C_BAT1
+
+QD_READ:
+	CALL	QPREP			;HL=読み込み先
+	LD	DE,QM_BAD
+	JP	C,QERRM
+	LD	(QDPC),HL
+	LD	(QDPE),BC
+	LD	A,3
+	LD	(QDPA),A
+	LD	A,1
+	LD	(QDPB),A
+	JP	QDIOC			;データ読み込み
+
+;	L  テープからロードして実行
+C_L:
+	LD	DE,QM_PLAY
+	CALL	_SYS09
+	CALL	LTNL
+	LD	HL,IBUFE
+	LD	BC,128
+	LD	DE,LOAD1
+	CALL	QCALL			;インフォメーション読み込み
+	LD	DE,QM_CMT
+	JR	C,QERRM
+	LD	A,(IBUFE)
+	DEC	A
+	LD	DE,QM_BAD
+	JR	NZ,QERRM		;機械語(01H)のみ
+	LD	DE,QM_LD
+	CALL	_SYS09
+	LD	HL,IBUFE+1
+	LD	B,16
+QL3:
+	LD	A,(HL)
+	INC	HL
+	CP	020H
+	JR	C,QL4
+	CALL	MSG_A
+	DJNZ	QL3
+QL4:
+	CALL	LTNL
+	LD	BC,(IBUFE+012H)		;サイズ
+	LD	HL,(IBUFE+014H)		;ロードアドレス
+	LD	DE,(IBUFE+016H)		;実行アドレス
+	PUSH	DE
+	PUSH	HL
+	PUSH	BC
+	CALL	QPREP			;HL=読み込み先
+	LD	DE,QM_BAD
+	JR	C,QERRM
+	LD	DE,LOAD2
+	CALL	QCALL			;データ読み込み
+	LD	DE,QM_CMT
+	JR	C,QERRM
+
+;	読み込み先から本来のロードアドレスへ転送し、実行する
+;	スタック: サイズ,ロードアドレス,実行アドレス,引数の位置
+QRUN:
+	POP	BC
+	POP	DE
+	LD	HL,(SYSTEM+1)
+	DEC	H
+	OR	A
+	SBC	HL,BC			;HL=読み込み先
+	LDIR
+	POP	HL			;実行アドレス
+	LD	DE,(COMSWC)		;引数の位置
+	LD	SP,(SYSTEM+1)
+	PUSH	BC			;戻り先 0000H (LDIRの後なのでBCは0)
+	PUSH	HL			;実行アドレス
+	JP	SETFCB			;FCB設定後、RETで実行アドレスへ
+
+;	エラー表示  A=QDIOのエラー番号 / QERRM: DE=メッセージ
+QERR:
+	LD	DE,QM_NF
+	CP	028H
+	JR	Z,QERRM
+	LD	DE,QM_NR
+	CP	032H
+	JR	Z,QERRM
+	PUSH	AF
+	LD	DE,QM_ERR
+	CALL	_SYS09
+	POP	AF
+	CALL	QHEX2
+	JR	QERR9
+QERRM:
+	CALL	_SYS09
+QERR9:
+	CALL	LTNL
+	XOR	A
+	RET
+
+QFGETCE:
+	LD	(FCB_BAT),A	;A=0
+	DEC	A		;ZF=0
+	RET
+
+QD_FGETC:
+	LD	A,(FCB_BAT+16)
+	OR	A
+	JR	Z,QFGETCE
+	DEC	A
+	LD	(FCB_BAT+16),A
+	PUSH	HL
+	LD	HL,(FCB_BAT+33)
+	LD	A,(HL)
+	INC	HL
+	LD	(FCB_BAT+33),HL
+	POP	HL
+	CP	A		;ZF=1
+	RET
+
+QM_NR:	DB	"QD NOT READY$"
+QM_NF:	DB	"QD FILE NOT FOUND$"
+QM_ERR:	DB	"QD ERROR $"
+QM_BAD:	DB	"BAD FILE$"
+QM_CMT:	DB	"CMT ERROR$"
+QM_PLAY:DB	"PLAY$"
+QM_LD:	DB	"LOADING $"
+QM_NOQD:
+	DB	"QD NOT FOUND$"
+QM_DRV:
+	DB	" Q:$"
+
+;	QDIO: ヘッダポイントクリア、Readyチェック
+QDRDY:
+	LD	A,5
+	LD	(QDPA),A
+	CALL	QDIOC
+	LD	A,1
+	LD	(QDPA),A
+	XOR	A
+	LD	(QDPB),A
+	CALL	QDIOC
+	RET	NC
+	JP	QERR			;(QERRがSPを戻す)
+
+;	QDIO: 次のインフォメーションブロックを IBUFE へ読む  CF=1:エラー(A=番号)
+QDINF:
+	LD	A,3
+	LD	(QDPA),A
+	XOR	A
+	LD	(QDPB),A
+	LD	HL,IBUFE
+	LD	(QDPC),HL
+	LD	HL,64
+	LD	(QDPE),HL
+	CALL	QDIOC
+	JR	C,QDINFE
+	LD	A,'Q'-'A'
+	LD	HL,DTA_CCP
+	LD	(HL),A
+	INC	HL
+	LD	(DTA_CCP),A
+	LD	DE,IBUFE+1
+					;FCBに変換する
+	LD	B,8
+	CALL	QDF1
+	INC	B
+	INC	B
+	INC	B
+	INC	B
+	INC	B
+QDFD1:
+	CP	'.'
+	JR	Z,QDF0
+	LD	A,(DE)
+	INC	DE
+	CP	020H
+	JR	C,QDFE3
+	DJNZ	QDFD1:
+QDF0:
+	LD	B,3
+QDF1:
+	LD	A,(DE)
+	INC	DE
+	CP	'.'
+	JR	Z,QDFE
+	CP	021H
+	JR	Z,QDFE
+	LD	(HL),A
+	INC	HL
+	DJNZ	QDF1
+	RET
+QDFE3:
+	LD	B,3
+QDFE:
+	LD	(HL),020H
+	INC	HL
+	DJNZ	QDFE
+	RET
+QDINFE:
+	CP	02CH			;QDの終端でもROMは2CHを返す場合がある
+	SCF
+	RET	NZ
+	LD	A,028H
+	RET
+
+QDIOC:
+	LD	DE,QDIOS
+QCALL:
+	LD	(P_CALL),DE			;DE=ROMのアドレス
+	CALL	IO_CALL
+	EI
+	RET
+
+;	読み込み先の決定  入力: HL=ロードアドレス BC=サイズ  出力: HL=読み込み先 CF=1:不可
+QPREP:
+	LD	A,H
+	OR	A
+	JR	Z,QPR9			;0100H未満は不可
+	LD	A,B
+	OR	C
+	JR	Z,QPR9			;サイズ0は不可
+	PUSH	HL
+	LD	HL,(SYSTEM+1)
+	DEC	H			;TPA上限-0100H(スタック予備)
+	OR	A
+	SBC	HL,BC			;HL=上限-サイズ
+	JR	C,QPR8
+	LD	A,H
+	CP	012H
+	JR	C,QPR8			;1200H未満は不可(ROMモニタの作業領域)
+	POP	DE			;DE=ロードアドレス
+	PUSH	HL
+	OR	A
+	SBC	HL,DE			;ロードアドレス > 読み込み先 なら不可
+	POP	HL
+	RET	NC
+	SCF
+	RET
+QPR8:
+	POP	HL
+QPR9:
+	SCF
+	RET
+
+QCMP:
+	LD	HL,DTA_CCP+1
+	LD	DE,FDRV+1
+	JP	CPFILE
+
+QHEX2:
+	PUSH	AF
+	RRCA
+	RRCA
+	RRCA
+	RRCA
+	CALL	QHEX1
+	POP	AF
+QHEX1:
+	AND	00FH
+	ADD	A,090H
+	DAA
+	ADC	A,040H
+	DAA
+	JP	MSG_A

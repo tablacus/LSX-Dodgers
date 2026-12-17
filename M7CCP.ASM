@@ -4,7 +4,6 @@
 
 ;	MZ-700/1500向けCCPウォームブート入口（0CFFEH配置・WBOOT1）
 ;	OUT (0E1H)/(0E0H) による上下DRAM空間切り替えとスタック・割り込み設定
-;	_PAGE_MINUS → _NEG_PAGE_SWC 反映と _KEYD クリア
 ;	CHKEY / KEYBC_IFBREAK 実行
 
 WBOOT1:
@@ -17,16 +16,14 @@ WBOOT1:
 #ENDIF
 	LD	SP,(SYSTEM+1)
 	EI
-	LD	HL,(_PAGE_MINUS)
-#IF EXISTS USE_8253
-	NOP         ;必ずBDOS0+13Hが「0」になるようにする
-	LD	(_NEG_PAGE_SWC),HL
-#ELSE
-	LD	(_NEG_PAGE_SWC),HL
-	NOP         ;必ずBDOS0+13Hが「0」になるようにする
-#ENDIF
 	LD	HL,_KEYD
+#IF EXISTS USE_8253
+	NOP        	 	;必ずBDOS0+13Hが「0」になるようにする
 	LD	(HL),0
+#ELSE
+	LD	(HL),0
+	LD	A,0        	;必ずBDOS0+13Hが「0」になるようにする
+#ENDIF
 	CALL	CHKEY
 	CALL	KEYBC_IFBREAK
 	LD	A,4

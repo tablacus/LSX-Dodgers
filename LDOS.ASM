@@ -72,11 +72,21 @@ _SYS0D:		;(BDOS)ディスクリセット
 
 _SYS0E:		;(BDOS)カレントドライブの設定
 	PUSH	DE
+#IF MAC == 1			;MZ-700/1500
+	LD	A,(M7_FLG)
+	RRCA			;bit0: QDサポートの確認
+	JR	NC,SX0E_NO_QD
+	LD	A,'Q'-'A'
+	CP	E
+	JR	Z,SX0E_DRIVE_Q
+SX0E_NO_QD:
+#ENDIF
 	LD	A,E
 	PUSH	IX
 	CALL	_GETDPB
 	POP	IX
 	JR	C,SX0E2
+SX0E_DRIVE_Q:
 	LD	A,E
 	LD	(_DVSW),A
 SX0E2:
@@ -180,17 +190,19 @@ _SYS11:		;(BDOS)最初のファイルの検索
 _S12X1:
 	JR	C,FEND
 	CALL	SOPENE2
-	LD	DE,(_DTA)
+
+	LD	DE,SFILE
 	LD	A,(_DRV)
 	INC	A
-	LD	(DE),A
-	PUSH	DE
+	LD	(DE),A		;ドライブ番号
 	INC	DE
-	LD	BC,32
+	LD	BC,32		;ディレクトリエントリ
 	LDIR
+
 	LD	L,(IY+14)	;(FCB)レコードサイズ/アクセスするディレクトリのクラスタ番号+1
 	LD	H,(IY+15)
-	LD	(SCDIR),HL
+
+	LD	(SFILE+14),HL	;アクセスするディレクトリのクラスタ番号
 	LD	HL,(_FBPS)
 	LD	(SFBPS),HL
 	LD	HL,(_FILEN)
@@ -202,10 +214,9 @@ _S12X1:
 	LD	H,A
 _S12DIR:
 	LD	(SFNDF),HL	;Directory position and Flags
-	POP	HL
-	LD	DE,SFILE
+	LD	HL,SFILE	;ディレクトリ検索キャッシュ
+	LD	DE,(_DTA)
 	LD	C,33
-_S11B:
 	LDIR
 FEND:
 	SBC	A,A		;CF=0 A=0 : CF=1 A=0FFH
@@ -446,16 +457,17 @@ S29X1:
 	RET
 
 _SYS30:		;(BDOS)論理セクタを用いた書き込み
-	PUSH	BC
-	LD	BC,DWT24B
+	DB	03EH    ;LD A,??
+	SCF
 	JR	S2FX
-_SYS2F:
-	PUSH	BC
-	LD	BC,DRD24B
+_SYS2F:		;(BDOS)論理セクタを用いた読み出し
+	DB	03EH    ;LD A,??
+	AND	A
 S2FX:
-	LD	(S2F_SWC),BC
+	LD	(P_S2F),A	;CF=0(AND A)でREAD CF=1(SCF)でWRITE
 	CALL	_FFLUSH
 
+	PUSH	BC
 	PUSH	DE
 	PUSH	HL
 	LD	A,L		;Drive
@@ -465,8 +477,8 @@ S2FX:
 	LD	HL,(_DTA)
 
 	LD	C,0
-	CALL	DRD24B
-S2F_SWC	EQU	$-2
+P_S2F:	AND	A		;自己書き換え (AND A/SCF)
+	CALL	DRW24B		;CF=0でREAD CF=1でWRITE
 POP_HL_DE_BC_SBCAA_RET:
 	POP	HL
 	POP	DE
@@ -488,7 +500,6 @@ _SYS5A:		;(BDOS)カレントディレクトリの変更
 	LD	HL,(STABLE+2*027H)	;(BDOS)ランダムブロック読み込み
 JPHL:
 	JP	(HL)
-	DS	4		;keep module size unchanged (X1/88 fixed addresses)
 
 SHOW_ERROR:			;(9)
 	LD	DE,COMERM

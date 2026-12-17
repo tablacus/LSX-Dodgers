@@ -1,0 +1,830 @@
+﻿                                ;*** AILZ80ASM *** Z-80 Assembler, version 1.0.31.0, LST:Full:4
+                                ; ============================================================================
+                                ;  MZ15W80.ASM  -  installer for the 80x24 PCG console driver
+                                ;  LSX-Dodgers for MZ-700/1500 (Ver 1.65 or later) on MZ-1500
+                                ;  CP/M .COM (ORG 0100H).  Needs MZ15W80R.BIN (assembled from MZ15W80R.ASM).
+                                ; ============================================================================
+                                
+                                INCLUDE     "MZ15W80R.EQU"
+                                ;*** AILZ80ASM *** Z-80 Assembler, version 1.0.31.0, EQU
+                                #pragma once
+                                
+       C806                     RESBASE             equ 0C806H
+       CF06                     BDOS_ADR            equ 0CF06H
+       008E                     OS_TXADR            equ 08EH
+       00B8                     OS_MZ_CURSOR        equ 0B8H
+       0087                     OS_INSFLG           equ 087H
+       00BE                     OS_M7_FLG           equ 0BEH
+       007B                     CURSOR_L            equ 07BH
+       003B                     CURSOR_R            equ 03BH
+       0018                     ROWS                equ 24
+       0050                     COLS                equ 80
+       0003                     PL_SCR              equ 3
+       0002                     PL_FONT             equ 2
+       0002                     PL_SH               equ 2
+       E000                     FONT_W              equ 0E000H
+       E300                     FONTR_W             equ $E300
+       E600                     SH_W                equ $E600
+       C806                     R_BDOS              equ $C806
+       C809                     R_CONOUT            equ $C809
+       C80C                     R_PRINT             equ $C80C
+       C80F                     R_SCRN              equ $C80F
+       C812                     R_POS               equ $C812
+       C815                     R_LOC               equ $C815
+       C818                     CX                  equ $C818
+       C819                     CY                  equ $C819
+       C81A                     ESCST               equ $C81A
+       C81B                     ESCROW              equ $C81B
+       C81C                     CHR                 equ $C81C
+       C81D                     SCR_R               equ $C81D
+       C81E                     SCR_T               equ $C81E
+       C820                     SAVSP2              equ $C820
+       C822                     ROWP                equ $C822
+       C824                     LASTI               equ $C824
+       C825                     LIMI                equ $C825
+       C826                     RDRW                equ $C826
+       C827                     RDCL                equ $C827
+       C828                     RDCN                equ $C828
+       C829                     ROWADR              equ $C829
+       C859                     SHROW               equ $C859
+       C889                     GLYBUF              equ $C889
+       C891                     TMPCODE             equ $C891
+       C891                     LINEBUF             equ $C891
+       C8E1                     PRINT               equ $C8E1
+       C8F0                     CONOUT              equ $C8F0
+       C905                     CO9                 equ $C905
+       C908                     POS                 equ $C908
+       C90E                     LOC                 equ $C90E
+       C919                     SCRN                equ $C919
+       C935                     SCRN1               equ $C935
+       C93D                     SCRN2               equ $C93D
+       C95B                     SCRN9               equ $C95B
+       C961                     PRCH                equ $C961
+       C96E                     PRINTABLE           equ $C96E
+       C973                     P_OS_INTFLG_H1      equ $C973
+       C99C                     CTRLC               equ $C99C
+       C9A9                     CTBL                equ $C9A9
+       C9E9                     C_DEL               equ $C9E9
+       C9F8                     C_CRLF              equ $C9F8
+       C9FF                     C_NL4               equ $C9FF
+       CA06                     C_BS                equ $CA06
+       CA08                     P_OS_INTFLG_H2      equ $CA08
+       CA0F                     C_TAB               equ $CA0F
+       CA21                     TB1                 equ $CA21
+       CA24                     C_NOP               equ $CA24
+       CA25                     C_HOME              equ $CA25
+       CA2D                     C_CLS               equ $CA2D
+       CA33                     C_CR                equ $CA33
+       CA38                     C_SCRN              equ $CA38
+       CA3E                     C_ESC               equ $CA3E
+       CA44                     C_UP                equ $CA44
+       CA4E                     ESCSEQ              equ $CA4E
+       CAA3                     ESC_PR              equ $CAA3
+       CAA7                     ESC_X               equ $CAA7
+       CAAD                     ESC_Y               equ $CAAD
+       CAB3                     ESC_ROW             equ $CAB3
+       CABF                     ESC_COL             equ $CABF
+       CACB                     SETRC               equ $CACB
+       CAD2                     SR1                 equ $CAD2
+       CADC                     SR2                 equ $CADC
+       CAE0                     ADVANCE             equ $CAE0
+       CAEE                     ADV1                equ $CAEE
+       CAF2                     LFEED               equ $CAF2
+       CAFE                     LF1                 equ $CAFE
+       CB03                     CURLEFT             equ $CB03
+       CB0E                     CL1                 equ $CB0E
+       CB1D                     SETTX               equ $CB1D
+       CB38                     P_TXADR_H           equ $CB38
+       CB44                     ST1                 equ $CB44
+       CB46                     P_MZ_CURSOR_H       equ $CB46
+       CB4A                     ROWPTR              equ $CB4A
+       CB57                     SHPUT1              equ $CB57
+       CB62                     SHFILL              equ $CB62
+       CB74                     SF9                 equ $CB74
+       CB78                     SHLOAD              equ $CB78
+       CB8F                     SHSAVE              equ $CB8F
+       CBA4                     TILEADDR            equ $CBA4
+       CBC1                     DRAW                equ $CBC1
+       CBC9                     DR1                 equ $CBC9
+       CBE0                     DR_R                equ $CBE0
+       CBE5                     DR_G                equ $CBE5
+       CC06                     PW1                 equ $CC06
+       CC09                     PW_KP               equ $CC09
+       CC15                     FILLT               equ $CC15
+       CC17                     FILLB               equ $CC17
+       CC26                     FL9                 equ $CC26
+       CC2A                     ERASE_EOL           equ $CC2A
+       CC32                     ERASE_ROW           equ $CC32
+       CC40                     ER1                 equ $CC40
+       CC50                     ER2                 equ $CC50
+       CC68                     ERASE_EOS           equ $CC68
+       CC6E                     EOS1                equ $CC6E
+       CC7C                     SCROLL              equ $CC7C
+       CC94                     SC1                 equ $CC94
+       CCBC                     SC2                 equ $CCBC
+       CD00                     SC3                 equ $CD00
+       CD02                     SC3_1               equ $CD02
+       CD18                     SC4                 equ $CD18
+       CD4B                     ZERO320             equ $CD4B
+       CD5E                     Z3                  equ $CD5E
+       CD70                     INSCH               equ $CD70
+       CD7F                     IN1                 equ $CD7F
+       CD88                     IN2                 equ $CD88
+       CD95                     IN3                 equ $CD95
+       CD9E                     IN4                 equ $CD9E
+       CDE6                     DELCH               equ $CDE6
+       CE02                     DL1                 equ $CE02
+       CE17                     REDRAW              equ $CE17
+       CE23                     RD1                 equ $CE23
+       CE4C                     RESEND              equ $CE4C
+                                
+[EOF:MZ15W80R.EQU:UTF_8]
+                                
+000000 0100                             ORG 0100H
+                                
+000000 0100 C30301          10          JP START
+000003 0103 119802          10  START:          LD DE,MSG_BANNER
+000006 0106 CDE901          17          CALL PUTS
+                                        ; already installed ?
+000009 0109 3A0700          13          LD A,(0007H)
+00000C 010C FEC8             7          CP RESBASE/256
+00000E 010E 11FA02          10          LD DE,MSG_ALREADY
+000011 0111 CAE301          10          JP Z,FAIL
+                                
+                                        ; System check
+000014 0114 0E6F             7          LD C,06FH       ; MSX-DOS のバージョン番号の獲得
+000016 0116 CD0500          17          CALL 00005H     ; システムコール
+000019 0119 B7               4          OR A
+00001A 011A C2DB01          10          JP NZ,BADOS     ;CP/M等
+00001D 011D 7D               4          LD A,L
+00001E 011E FE01             7          CP 1            ;MZ-700/1500
+000020 0120 C2D601          10          JP NZ,BADMAC
+                                
+000023 0123 211D01          10          LD HL,0011DH
+000026 0126 ED42            15          SBC HL,BC
+000028 0128 C2DB01          10          JP NZ,BADOS     ;MSX-DOS等
+00002B 012B 216501          10          LD HL,00165H        ;Ver 1.65が必要
+00002E 012E 37               4          SCF
+00002F 012F ED52            15          SBC HL,DE
+000031 0131 D2E001          10          JP NC,BADBLD        ;バージョン不足
+                                
+                                        ; BDOS top must still be CF06H
+000034 0134 2A0600          16          LD HL,(0006H)
+000037 0137 1106CF          10          LD DE,BDOS_ADR
+00003A 013A B7               4          OR A
+00003B 013B ED52            15          SBC HL,DE
+00003D 013D 110F03          10          LD DE,MSG_TOP
+000040 0140 C2E301          10          JP NZ,FAIL
+                                
+000043 0143 2A0100          16          LD HL,(00001H)      ;  BIOS / ワークエリア の上位アドレスがHに入る
+000046 0146 2EBE             7          LD L,OS_M7_FLG      ;bit0: QD Support
+000048 0148 CB4E            13          BIT 1,(HL)      ;bit1: PCG Support
+00004A 014A CAD601          10          JP Z,BADMAC
+       014D                     INSTALL:
+00004D 014D 218209          10          LD HL,RESIMG
+000050 0150 1106C8          10          LD DE,RESBASE
+000053 0153 014606          10          LD BC,RESEND-RESBASE
+000056 0156 EDB0                        LDIR
+                                
+000058 0158 2A0100          16          LD HL,(00001H)      ;  BIOS / ワークエリア の上位アドレスがHに入る
+                                
+                                        ; 常駐部内のOSワークエリア参照の上位アドレスを実機のBIOSページに合わせる
+00005B 015B 7C               4          LD A,H
+00005C 015C 3238CB          13          LD (P_TXADR_H),A
+00005F 015F 3273C9          13          LD (P_OS_INTFLG_H1),A
+000062 0162 3208CA          13          LD (P_OS_INTFLG_H2),A
+000065 0165 3246CB          13          LD (P_MZ_CURSOR_H),A
+                                
+000068 0168 E5              11          PUSH HL
+000069 0169 CDEE01          17          CALL SCRINIT            ; initialise PCG screen + upload font (code stays in the installer)
+00006C 016C E1              10          POP HL
+                                
+00006D 016D 1109C8          10          LD DE,RESBASE+3
+000070 0170 2E0D             7          LD L,00DH       ; BIOS CONOUT
+000072 0172 73               7          LD (HL),E
+000073 0173 2C               4          INC L
+000074 0174 72               7          LD (HL),D
+                                
+000075 0175 110CC8          10          LD DE,RESBASE+6
+000078 0178 2ECE             7          LD L,0CEH       ; _PRINT
+00007A 017A 73               7          LD (HL),E
+00007B 017B 2C               4          INC L
+00007C 017C 72               7          LD (HL),D
+                                
+00007D 017D 110FC8          10          LD DE,RESBASE+9
+000080 0180 2ED1             7          LD L,0D1H       ; _SCRN
+000082 0182 73               7          LD (HL),E
+000083 0183 2C               4          INC L
+000084 0184 72               7          LD (HL),D
+                                
+000085 0185 1112C8          10          LD DE,RESBASE+12
+000088 0188 2ED4             7          LD L,0D4H       ; _POS
+00008A 018A 73               7          LD (HL),E
+00008B 018B 2C               4          INC L
+00008C 018C 72               7          LD (HL),D
+                                
+00008D 018D 1115C8          10          LD DE,RESBASE+15
+000090 0190 2ED7             7          LD L,0D7H       ; _LOC
+000092 0192 73               7          LD (HL),E
+000093 0193 2C               4          INC L
+000094 0194 72               7          LD (HL),D
+                                
+000095 0195 3E50             7          LD A,50H                ;  WIDTH 40 -> 80
+000097 0197 2EB1             7          LD L,0B1H       ; _WIDTH
+000099 0199 77               7          LD (HL),A
+                                
+00009A 019A 24               4          INC H           ; コントロールコードテーブルの上位アドレスはBIOS+1
+                                
+00009B 019B 2E8E             7          LD L,080H+7*2       ; CTRL07 (BELL)
+00009D 019D 5E               7          LD E,(HL)
+00009E 019E 2C               4          INC L
+00009F 019F 56               7          LD D,(HL)
+                                
+0000A0 01A0 DD21A9C9        14          LD IX,CTBL
+0000A4 01A4 DD730E          19          LD (IX+7*2),E       ;BELL
+0000A7 01A7 DD720F          19          LD (IX+7*2+1),D
+                                
+0000AA 01AA 2EA4             7          LD L,080H+012H*2    ; CTRL12 (INS toggle) : コード$12 = 16進で指定
+0000AC 01AC 5E               7          LD E,(HL)
+0000AD 01AD 2C               4          INC L
+0000AE 01AE 56               7          LD D,(HL)
+                                
+0000AF 01AF DD7324          19          LD (IX+012H*2),E        ;INST
+0000B2 01B2 DD7225          19          LD (IX+012H*2+1),D
+                                
+                                
+                                        ; G: drive (PCG RAM disk, 12KB = blue + lower half of red)
+0000B5 01B5 1E06             7          LD E,6
+0000B7 01B7 0E1F             7          LD C,01FH       ;ディスク装置のパラメータの読み出し
+0000B9 01B9 CD0500          17          CALL 00005H     ;システムコール
+0000BC 01BC DD7E08          19          LD A,(IX+8)     ;DPB_MAXCL
+0000BF 01BF FE5A             7          CP 90
+0000C1 01C1 2004            12          JR NZ,GDRIVE_E
+0000C3 01C3 DD36082A        19          LD (IX+8),42        ;DPB_MAXCL
+       01C7                     GDRIVE_E:
+0000C7 01C7 2106C8          10          LD HL,RESBASE
+0000CA 01CA 220600          16          LD (0006H),HL           ; lower TPA top
+0000CD 01CD 11CE02          10          LD DE,MSG_OK
+0000D0 01D0 CDE901          17          CALL PUTS
+0000D3 01D3 C30000          10          JP 0
+       01D6                     BADMAC:
+0000D6 01D6 114A03          10          LD DE,MSG_MACHINE
+0000D9 01D9 1808            12          JR FAIL
+       01DB                     BADOS:
+0000DB 01DB 113803          10          LD DE,MSG_OS
+0000DE 01DE 1803            12          JR FAIL
+       01E0                     BADBLD:
+0000E0 01E0 116103          10          LD DE,MSG_BUILD
+       01E3                     FAIL:
+0000E3 01E3 CDE901          17          CALL PUTS
+0000E6 01E6 C30000          10          JP 0
+                                
+0000E9 01E9 0E09             7  PUTS:           LD C,9
+0000EB 01EB C30500          10          JP 5            ; システムコール
+                                
+                                ; ============================================================================
+                                ;  SCRINIT : initialise the PCG screen.  Runs from the installer only (not resident).
+                                ;   - green plane (the displayed screen) cleared;  blue / red D000H-DFFFH (G: drive) untouched
+                                ;   - red plane E000H-EFFFH <- font + shadow (spaces)
+                                ;   - ROWADR / SHROW tables, PCG codes in VRAM, palette, text/PCG priority
+                                ; ============================================================================
+       01EE                     SCRINIT:
+0000EE 01EE AF               4          XOR A
+0000EF 01EF 3218C8          13          LD (CX),A
+0000F2 01F2 3219C8          13          LD (CY),A
+0000F5 01F5 321AC8          13          LD (ESCST),A
+                                        ; ROWADR[r] = D000H + r*320
+0000F8 01F8 2100D0          10          LD HL,0D000H
+0000FB 01FB 1129C8          10          LD DE,ROWADR
+0000FE 01FE 0618             7          LD B,ROWS
+000100 0200 7D               4  I_L1:           LD A,L
+000101 0201 12               7          LD (DE),A
+000102 0202 13               6          INC DE
+000103 0203 7C               4          LD A,H
+000104 0204 12               7          LD (DE),A
+000105 0205 13               6          INC DE
+000106 0206 D5              11          PUSH DE
+000107 0207 114001          10          LD DE,320
+00010A 020A 19              11          ADD HL,DE
+00010B 020B D1              10          POP DE
+00010C 020C 10F2            13          DJNZ I_L1
+                                        ; SHROW[r] = SH_W + r*80
+00010E 020E 2100E6          10          LD HL,SH_W
+000111 0211 1159C8          10          LD DE,SHROW
+000114 0214 0618             7          LD B,ROWS
+000116 0216 7D               4  I_L1B:          LD A,L
+000117 0217 12               7          LD (DE),A
+000118 0218 13               6          INC DE
+000119 0219 7C               4          LD A,H
+00011A 021A 12               7          LD (DE),A
+00011B 021B 13               6          INC DE
+00011C 021C D5              11          PUSH DE
+00011D 021D 115000          10          LD DE,COLS
+000120 0220 19              11          ADD HL,DE
+000121 0221 D1              10          POP DE
+000122 0222 10F2            13          DJNZ I_L1B
+                                        ; clear the displayed plane only (blue + lower half of red = G: drive are left alone)
+000124 0224 2100D0          10          LD HL,0D000H
+000127 0227 010020          10          LD BC,2000H
+00012A 022A 3E03             7          LD A,PL_SCR
+00012C 022C CD17CC          17          CALL FILLB
+                                        ; red plane upper half <- font (FONT_W + FONTR_W are contiguous)
+00012F 022F 218203          10          LD HL,I_FONT
+000132 0232 1100E0          10          LD DE,FONT_W
+000135 0235 010006          10          LD BC,I_FONT_END-I_FONT
+000138 0238 3E02             7          LD A,PL_FONT
+00013A 023A F3               4          DI
+00013B 023B D3E5            11          OUT (0E5H),A
+00013D 023D EDB0                        LDIR
+00013F 023F D3E6            11          OUT (0E6H),A
+000141 0241 FB               4          EI
+                                        ; red plane upper half <- shadow = spaces
+000142 0242 2100E6          10          LD HL,SH_W
+000145 0245 1101E6          10          LD DE,SH_W+1
+000148 0248 017F07          10          LD BC,ROWS*COLS-1
+00014B 024B 3E02             7          LD A,PL_SH
+00014D 024D F3               4          DI
+00014E 024E D3E5            11          OUT (0E5H),A
+000150 0250 3620            10          LD (HL),20H
+000152 0252 EDB0                        LDIR
+000154 0254 D3E6            11          OUT (0E6H),A
+000156 0256 FB               4          EI
+                                        ; VRAM: text=0, PCG code, PCG attr (bit3 = PCG on, b7-6 = code bit9-8)
+000157 0257 110000          10          LD DE,0
+00015A 025A 0E19             7          LD C,25
+00015C 025C F3               4  I_V1:           DI
+00015D 025D D3E3            11          OUT (0E3H),A
+00015F 025F 0628             7          LD B,40
+000161 0261 2100D0          10  I_V2:           LD HL,0D000H
+000164 0264 19              11          ADD HL,DE
+000165 0265 3600            10          LD (HL),0
+000167 0267 2100D4          10          LD HL,0D400H
+00016A 026A 19              11          ADD HL,DE
+00016B 026B 73               7          LD (HL),E
+00016C 026C 2100DC          10          LD HL,0DC00H
+00016F 026F 19              11          ADD HL,DE
+000170 0270 7A               4          LD A,D
+000171 0271 0F               4          RRCA
+000172 0272 0F               4          RRCA
+000173 0273 E6C0             7          AND 0C0H
+000175 0275 F608             7          OR 08H
+000177 0277 77               7          LD (HL),A
+000178 0278 13               6          INC DE
+000179 0279 10E6            13          DJNZ I_V2
+00017B 027B D3E1            11          OUT (0E1H),A
+00017D 027D FB               4          EI
+00017E 027E 0D               4          DEC C
+00017F 027F 20DB            12          JR NZ,I_V1
+                                        ; palette : colour index with bit2 (= green plane) set -> white, else black -> blue/red planes are invisible
+000181 0281 219002          10          LD HL,I_PAL
+000184 0284 01F108          10          LD BC,08F1H
+000187 0287 EDB3                        OTIR
+000189 0289 3E01             7          LD A,1                          ; F0H: bit1 = priority (0: text colour > PCG > text background), bit0 = PCG display (1 = show)
+00018B 028B D3F0            11          OUT (0F0H),A
+00018D 028D C31DCB          10          JP SETTX
+                                
+000190 0290 0010203047576777    I_PAL:          DB 000H,010H,020H,030H,047H,057H,067H,077H     ; (index<<4)|colour : green = colour bit 2
+                                
+000198 0298 4D5A313557383020    MSG_BANNER:     DB "MZ15W80 - 80x24 PCG console for LSX-Dodgers/MZ-1500",13,10,"$"
+            2D20383078323420    
+            50434720636F6E73    
+            6F6C6520666F7220    
+            4C53582D446F6467    
+            6572732F4D5A2D31    
+            3530300D0A24        
+0001CE 02CE 383078323420636F    MSG_OK:         DB "80x24 console installed. G: drive (12KB).",13,10,"$"
+            6E736F6C6520696E    
+            7374616C6C65642E    
+            20473A2064726976    
+            65202831324B4229    
+            2E0D0A24            
+0001FA 02FA 416C726561647920    MSG_ALREADY:    DB "Already installed.",13,10,"$"
+            696E7374616C6C65    
+            642E0D0A24          
+00020F 030F 42444F5320746F70    MSG_TOP:        DB "BDOS top is not CF06H. Cannot install.",13,10,"$"
+            206973206E6F7420    
+            43463036482E2043    
+            616E6E6F7420696E    
+            7374616C6C2E0D0A    
+            24                  
+000238 0338 556E737570706F72    MSG_OS:     DB "Unsupported OS.",13,10,"$"
+            746564204F532E0D    
+            0A24                
+00024A 034A 556E737570706F72    MSG_MACHINE:    DB "Unsupported Machine.",13,10,"$"
+            746564204D616368    
+            696E652E0D0A24      
+000261 0361 556E737570706F72    MSG_BUILD:      DB "Unsupported LSX-Dodgers build.",13,10,"$"
+            746564204C53582D    
+            446F646765727320    
+            6275696C642E0D0A    
+            24                  
+                                
+       0382                     I_FONT:
+                                        INCLUDE "FONT.INC"              ; 96 glyphs, pixels in the high nibble  (-> FONT_W)
+                                ; MZ15W80 4x8 bitmap font - original work, drawn by hand (not derived from any existing font or ROM).
+                                ; Dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
+                                ; 4x8 font, 95 glyphs (20H-7EH) + fallback box.  generated by mkfont.py
+                                ; each glyph = 8 bytes (top row first), pixels in the HIGH nibble (bit7 = leftmost)
+000282 0382 0000000000000000            DB 000H,000H,000H,000H,000H,000H,000H,000H    ;  
+00028A 038A 0040404040004000            DB 000H,040H,040H,040H,040H,000H,040H,000H    ; !
+000292 0392 00A0A00000000000            DB 000H,0A0H,0A0H,000H,000H,000H,000H,000H    ; "
+00029A 039A 00A0E0A0E0A00000            DB 000H,0A0H,0E0H,0A0H,0E0H,0A0H,000H,000H    ; #
+0002A2 03A2 0040E0C060E04000            DB 000H,040H,0E0H,0C0H,060H,0E0H,040H,000H    ; $
+0002AA 03AA 00A0204080A00000            DB 000H,0A0H,020H,040H,080H,0A0H,000H,000H    ; %
+0002B2 03B2 0040A040A0A06000            DB 000H,040H,0A0H,040H,0A0H,0A0H,060H,000H    ; &
+0002BA 03BA 0040400000000000            DB 000H,040H,040H,000H,000H,000H,000H,000H    ; '
+0002C2 03C2 0020404040402000            DB 000H,020H,040H,040H,040H,040H,020H,000H    ; (
+0002CA 03CA 0080404040408000            DB 000H,080H,040H,040H,040H,040H,080H,000H    ; )
+0002D2 03D2 0000A040E040A000            DB 000H,000H,0A0H,040H,0E0H,040H,0A0H,000H    ; *
+0002DA 03DA 00000040E0400000            DB 000H,000H,000H,040H,0E0H,040H,000H,000H    ; +
+0002E2 03E2 0000000000004080            DB 000H,000H,000H,000H,000H,000H,040H,080H    ; ,
+0002EA 03EA 00000000E0000000            DB 000H,000H,000H,000H,0E0H,000H,000H,000H    ; -
+0002F2 03F2 0000000000004000            DB 000H,000H,000H,000H,000H,000H,040H,000H    ; .
+0002FA 03FA 0020204040808000            DB 000H,020H,020H,040H,040H,080H,080H,000H    ; /
+000302 0402 00E0A0A0A0A0E000            DB 000H,0E0H,0A0H,0A0H,0A0H,0A0H,0E0H,000H    ; 0
+00030A 040A 0040C0404040E000            DB 000H,040H,0C0H,040H,040H,040H,0E0H,000H    ; 1
+000312 0412 00C020204080E000            DB 000H,0C0H,020H,020H,040H,080H,0E0H,000H    ; 2
+00031A 041A 00E020602020E000            DB 000H,0E0H,020H,060H,020H,020H,0E0H,000H    ; 3
+000322 0422 00A0A0A0E0202000            DB 000H,0A0H,0A0H,0A0H,0E0H,020H,020H,000H    ; 4
+00032A 042A 00E080E02020E000            DB 000H,0E0H,080H,0E0H,020H,020H,0E0H,000H    ; 5
+000332 0432 00E080E0A0A0E000            DB 000H,0E0H,080H,0E0H,0A0H,0A0H,0E0H,000H    ; 6
+00033A 043A 00E0202040404000            DB 000H,0E0H,020H,020H,040H,040H,040H,000H    ; 7
+000342 0442 00E0A0E0A0A0E000            DB 000H,0E0H,0A0H,0E0H,0A0H,0A0H,0E0H,000H    ; 8
+00034A 044A 00E0A0A0E020E000            DB 000H,0E0H,0A0H,0A0H,0E0H,020H,0E0H,000H    ; 9
+000352 0452 0000004000004000            DB 000H,000H,000H,040H,000H,000H,040H,000H    ; :
+00035A 045A 0000004000004080            DB 000H,000H,000H,040H,000H,000H,040H,080H    ; ;
+000362 0462 0000204080402000            DB 000H,000H,020H,040H,080H,040H,020H,000H    ; <
+00036A 046A 000000E000E00000            DB 000H,000H,000H,0E0H,000H,0E0H,000H,000H    ; =
+000372 0472 0000804020408000            DB 000H,000H,080H,040H,020H,040H,080H,000H    ; >
+00037A 047A 00E0206040004000            DB 000H,0E0H,020H,060H,040H,000H,040H,000H    ; ?
+000382 0482 0000C020A0A04000            DB 000H,000H,0C0H,020H,0A0H,0A0H,040H,000H    ; @
+00038A 048A 0040A0A0E0A0A000            DB 000H,040H,0A0H,0A0H,0E0H,0A0H,0A0H,000H    ; A
+000392 0492 00C0A0C0A0A0C000            DB 000H,0C0H,0A0H,0C0H,0A0H,0A0H,0C0H,000H    ; B
+00039A 049A 0060808080806000            DB 000H,060H,080H,080H,080H,080H,060H,000H    ; C
+0003A2 04A2 00C0A0A0A0A0C000            DB 000H,0C0H,0A0H,0A0H,0A0H,0A0H,0C0H,000H    ; D
+0003AA 04AA 00E080C08080E000            DB 000H,0E0H,080H,0C0H,080H,080H,0E0H,000H    ; E
+0003B2 04B2 00E08080C0808000            DB 000H,0E0H,080H,080H,0C0H,080H,080H,000H    ; F
+0003BA 04BA 00608080A0A06000            DB 000H,060H,080H,080H,0A0H,0A0H,060H,000H    ; G
+0003C2 04C2 00A0A0A0E0A0A000            DB 000H,0A0H,0A0H,0A0H,0E0H,0A0H,0A0H,000H    ; H
+0003CA 04CA 00E040404040E000            DB 000H,0E0H,040H,040H,040H,040H,0E0H,000H    ; I
+0003D2 04D2 0020202020A04000            DB 000H,020H,020H,020H,020H,0A0H,040H,000H    ; J
+0003DA 04DA 00A0A0C0A0A0A000            DB 000H,0A0H,0A0H,0C0H,0A0H,0A0H,0A0H,000H    ; K
+0003E2 04E2 008080808080E000            DB 000H,080H,080H,080H,080H,080H,0E0H,000H    ; L
+0003EA 04EA 00A0E0E0A0A0A000            DB 000H,0A0H,0E0H,0E0H,0A0H,0A0H,0A0H,000H    ; M
+0003F2 04F2 00C0A0A0A0A0A000            DB 000H,0C0H,0A0H,0A0H,0A0H,0A0H,0A0H,000H    ; N
+0003FA 04FA 0040A0A0A0A04000            DB 000H,040H,0A0H,0A0H,0A0H,0A0H,040H,000H    ; O
+000402 0502 00C0A0A0C0808000            DB 000H,0C0H,0A0H,0A0H,0C0H,080H,080H,000H    ; P
+00040A 050A 0040A0A0A0E02000            DB 000H,040H,0A0H,0A0H,0A0H,0E0H,020H,000H    ; Q
+000412 0512 00C0A0A0C0A0A000            DB 000H,0C0H,0A0H,0A0H,0C0H,0A0H,0A0H,000H    ; R
+00041A 051A 006080C06020C000            DB 000H,060H,080H,0C0H,060H,020H,0C0H,000H    ; S
+000422 0522 00E0404040404000            DB 000H,0E0H,040H,040H,040H,040H,040H,000H    ; T
+00042A 052A 00A0A0A0A0A0E000            DB 000H,0A0H,0A0H,0A0H,0A0H,0A0H,0E0H,000H    ; U
+000432 0532 00A0A0A0A0404000            DB 000H,0A0H,0A0H,0A0H,0A0H,040H,040H,000H    ; V
+00043A 053A 00A0A0A0E0E0A000            DB 000H,0A0H,0A0H,0A0H,0E0H,0E0H,0A0H,000H    ; W
+000442 0542 00A0A04040A0A000            DB 000H,0A0H,0A0H,040H,040H,0A0H,0A0H,000H    ; X
+00044A 054A 00A0A04040404000            DB 000H,0A0H,0A0H,040H,040H,040H,040H,000H    ; Y
+000452 0552 00E020408080E000            DB 000H,0E0H,020H,040H,080H,080H,0E0H,000H    ; Z
+00045A 055A 00E080808080E000            DB 000H,0E0H,080H,080H,080H,080H,0E0H,000H    ; [
+000462 0562 0080804040202000            DB 000H,080H,080H,040H,040H,020H,020H,000H    ; backslash
+00046A 056A 00E020202020E000            DB 000H,0E0H,020H,020H,020H,020H,0E0H,000H    ; ]
+000472 0572 0040A00000000000            DB 000H,040H,0A0H,000H,000H,000H,000H,000H    ; ^
+00047A 057A 00000000000000E0            DB 000H,000H,000H,000H,000H,000H,000H,0E0H    ; _
+000482 0582 0080400000000000            DB 000H,080H,040H,000H,000H,000H,000H,000H    ; `
+00048A 058A 000000C020E0E000            DB 000H,000H,000H,0C0H,020H,0E0H,0E0H,000H    ; a
+000492 0592 008080C0A0A0C000            DB 000H,080H,080H,0C0H,0A0H,0A0H,0C0H,000H    ; b
+00049A 059A 0000006080806000            DB 000H,000H,000H,060H,080H,080H,060H,000H    ; c
+0004A2 05A2 00202060A0A06000            DB 000H,020H,020H,060H,0A0H,0A0H,060H,000H    ; d
+0004AA 05AA 00000060E0806000            DB 000H,000H,000H,060H,0E0H,080H,060H,000H    ; e
+0004B2 05B2 00204040E0404000            DB 000H,020H,040H,040H,0E0H,040H,040H,000H    ; f
+0004BA 05BA 00000060A06020C0            DB 000H,000H,000H,060H,0A0H,060H,020H,0C0H    ; g
+0004C2 05C2 008080C0A0A0A000            DB 000H,080H,080H,0C0H,0A0H,0A0H,0A0H,000H    ; h
+0004CA 05CA 004000C04040E000            DB 000H,040H,000H,0C0H,040H,040H,0E0H,000H    ; i
+0004D2 05D2 002000202020A040            DB 000H,020H,000H,020H,020H,020H,0A0H,040H    ; j
+0004DA 05DA 008080A0C0A0A000            DB 000H,080H,080H,0A0H,0C0H,0A0H,0A0H,000H    ; k
+0004E2 05E2 00C0404040406000            DB 000H,0C0H,040H,040H,040H,040H,060H,000H    ; l
+0004EA 05EA 000000E0E0A0A000            DB 000H,000H,000H,0E0H,0E0H,0A0H,0A0H,000H    ; m
+0004F2 05F2 000000C0A0A0A000            DB 000H,000H,000H,0C0H,0A0H,0A0H,0A0H,000H    ; n
+0004FA 05FA 00000040A0A04000            DB 000H,000H,000H,040H,0A0H,0A0H,040H,000H    ; o
+000502 0602 000000C0A0C08080            DB 000H,000H,000H,0C0H,0A0H,0C0H,080H,080H    ; p
+00050A 060A 00000060A0602020            DB 000H,000H,000H,060H,0A0H,060H,020H,020H    ; q
+000512 0612 0000006080808000            DB 000H,000H,000H,060H,080H,080H,080H,000H    ; r
+00051A 061A 00000060C020C000            DB 000H,000H,000H,060H,0C0H,020H,0C0H,000H    ; s
+000522 0622 000040E040406000            DB 000H,000H,040H,0E0H,040H,040H,060H,000H    ; t
+00052A 062A 000000A0A0A0E000            DB 000H,000H,000H,0A0H,0A0H,0A0H,0E0H,000H    ; u
+000532 0632 000000A0A0A04000            DB 000H,000H,000H,0A0H,0A0H,0A0H,040H,000H    ; v
+00053A 063A 000000A0A0E0A000            DB 000H,000H,000H,0A0H,0A0H,0E0H,0A0H,000H    ; w
+000542 0642 000000A04040A000            DB 000H,000H,000H,0A0H,040H,040H,0A0H,000H    ; x
+00054A 064A 000000A0A06020C0            DB 000H,000H,000H,0A0H,0A0H,060H,020H,0C0H    ; y
+000552 0652 000000E02080E000            DB 000H,000H,000H,0E0H,020H,080H,0E0H,000H    ; z
+00055A 065A 006040C040406000            DB 000H,060H,040H,0C0H,040H,040H,060H,000H    ; {
+000562 0662 4040404040404040            DB 040H,040H,040H,040H,040H,040H,040H,040H    ; |
+00056A 066A 00C040604040C000            DB 000H,0C0H,040H,060H,040H,040H,0C0H,000H    ; }
+000572 0672 000060C000000000            DB 000H,000H,060H,0C0H,000H,000H,000H,000H    ; ~
+00057A 067A 00F090909090F000            DB 000H,0F0H,090H,090H,090H,090H,0F0H,000H    ; FALLBACK
+[EOF:FONT.INC:UTF_8]
+                                        INCLUDE "FONTR.INC"             ; same glyphs shifted into the low nibble (-> FONTR_W)
+                                ; PCG80 4x8 bitmap font, right-half copy (same glyphs shifted into the low nibble).
+                                ; Original work, dedicated to the public domain under CC0 1.0.  generated by mkfont.py
+000582 0682 0000000000000000            DB 000H,000H,000H,000H,000H,000H,000H,000H    ;  
+00058A 068A 0004040404000400            DB 000H,004H,004H,004H,004H,000H,004H,000H    ; !
+000592 0692 000A0A0000000000            DB 000H,00AH,00AH,000H,000H,000H,000H,000H    ; "
+00059A 069A 000A0E0A0E0A0000            DB 000H,00AH,00EH,00AH,00EH,00AH,000H,000H    ; #
+0005A2 06A2 00040E0C060E0400            DB 000H,004H,00EH,00CH,006H,00EH,004H,000H    ; $
+0005AA 06AA 000A0204080A0000            DB 000H,00AH,002H,004H,008H,00AH,000H,000H    ; %
+0005B2 06B2 00040A040A0A0600            DB 000H,004H,00AH,004H,00AH,00AH,006H,000H    ; &
+0005BA 06BA 0004040000000000            DB 000H,004H,004H,000H,000H,000H,000H,000H    ; '
+0005C2 06C2 0002040404040200            DB 000H,002H,004H,004H,004H,004H,002H,000H    ; (
+0005CA 06CA 0008040404040800            DB 000H,008H,004H,004H,004H,004H,008H,000H    ; )
+0005D2 06D2 00000A040E040A00            DB 000H,000H,00AH,004H,00EH,004H,00AH,000H    ; *
+0005DA 06DA 000000040E040000            DB 000H,000H,000H,004H,00EH,004H,000H,000H    ; +
+0005E2 06E2 0000000000000408            DB 000H,000H,000H,000H,000H,000H,004H,008H    ; ,
+0005EA 06EA 000000000E000000            DB 000H,000H,000H,000H,00EH,000H,000H,000H    ; -
+0005F2 06F2 0000000000000400            DB 000H,000H,000H,000H,000H,000H,004H,000H    ; .
+0005FA 06FA 0002020404080800            DB 000H,002H,002H,004H,004H,008H,008H,000H    ; /
+000602 0702 000E0A0A0A0A0E00            DB 000H,00EH,00AH,00AH,00AH,00AH,00EH,000H    ; 0
+00060A 070A 00040C0404040E00            DB 000H,004H,00CH,004H,004H,004H,00EH,000H    ; 1
+000612 0712 000C020204080E00            DB 000H,00CH,002H,002H,004H,008H,00EH,000H    ; 2
+00061A 071A 000E020602020E00            DB 000H,00EH,002H,006H,002H,002H,00EH,000H    ; 3
+000622 0722 000A0A0A0E020200            DB 000H,00AH,00AH,00AH,00EH,002H,002H,000H    ; 4
+00062A 072A 000E080E02020E00            DB 000H,00EH,008H,00EH,002H,002H,00EH,000H    ; 5
+000632 0732 000E080E0A0A0E00            DB 000H,00EH,008H,00EH,00AH,00AH,00EH,000H    ; 6
+00063A 073A 000E020204040400            DB 000H,00EH,002H,002H,004H,004H,004H,000H    ; 7
+000642 0742 000E0A0E0A0A0E00            DB 000H,00EH,00AH,00EH,00AH,00AH,00EH,000H    ; 8
+00064A 074A 000E0A0A0E020E00            DB 000H,00EH,00AH,00AH,00EH,002H,00EH,000H    ; 9
+000652 0752 0000000400000400            DB 000H,000H,000H,004H,000H,000H,004H,000H    ; :
+00065A 075A 0000000400000408            DB 000H,000H,000H,004H,000H,000H,004H,008H    ; ;
+000662 0762 0000020408040200            DB 000H,000H,002H,004H,008H,004H,002H,000H    ; <
+00066A 076A 0000000E000E0000            DB 000H,000H,000H,00EH,000H,00EH,000H,000H    ; =
+000672 0772 0000080402040800            DB 000H,000H,008H,004H,002H,004H,008H,000H    ; >
+00067A 077A 000E020604000400            DB 000H,00EH,002H,006H,004H,000H,004H,000H    ; ?
+000682 0782 00000C020A0A0400            DB 000H,000H,00CH,002H,00AH,00AH,004H,000H    ; @
+00068A 078A 00040A0A0E0A0A00            DB 000H,004H,00AH,00AH,00EH,00AH,00AH,000H    ; A
+000692 0792 000C0A0C0A0A0C00            DB 000H,00CH,00AH,00CH,00AH,00AH,00CH,000H    ; B
+00069A 079A 0006080808080600            DB 000H,006H,008H,008H,008H,008H,006H,000H    ; C
+0006A2 07A2 000C0A0A0A0A0C00            DB 000H,00CH,00AH,00AH,00AH,00AH,00CH,000H    ; D
+0006AA 07AA 000E080C08080E00            DB 000H,00EH,008H,00CH,008H,008H,00EH,000H    ; E
+0006B2 07B2 000E08080C080800            DB 000H,00EH,008H,008H,00CH,008H,008H,000H    ; F
+0006BA 07BA 000608080A0A0600            DB 000H,006H,008H,008H,00AH,00AH,006H,000H    ; G
+0006C2 07C2 000A0A0A0E0A0A00            DB 000H,00AH,00AH,00AH,00EH,00AH,00AH,000H    ; H
+0006CA 07CA 000E040404040E00            DB 000H,00EH,004H,004H,004H,004H,00EH,000H    ; I
+0006D2 07D2 00020202020A0400            DB 000H,002H,002H,002H,002H,00AH,004H,000H    ; J
+0006DA 07DA 000A0A0C0A0A0A00            DB 000H,00AH,00AH,00CH,00AH,00AH,00AH,000H    ; K
+0006E2 07E2 0008080808080E00            DB 000H,008H,008H,008H,008H,008H,00EH,000H    ; L
+0006EA 07EA 000A0E0E0A0A0A00            DB 000H,00AH,00EH,00EH,00AH,00AH,00AH,000H    ; M
+0006F2 07F2 000C0A0A0A0A0A00            DB 000H,00CH,00AH,00AH,00AH,00AH,00AH,000H    ; N
+0006FA 07FA 00040A0A0A0A0400            DB 000H,004H,00AH,00AH,00AH,00AH,004H,000H    ; O
+000702 0802 000C0A0A0C080800            DB 000H,00CH,00AH,00AH,00CH,008H,008H,000H    ; P
+00070A 080A 00040A0A0A0E0200            DB 000H,004H,00AH,00AH,00AH,00EH,002H,000H    ; Q
+000712 0812 000C0A0A0C0A0A00            DB 000H,00CH,00AH,00AH,00CH,00AH,00AH,000H    ; R
+00071A 081A 0006080C06020C00            DB 000H,006H,008H,00CH,006H,002H,00CH,000H    ; S
+000722 0822 000E040404040400            DB 000H,00EH,004H,004H,004H,004H,004H,000H    ; T
+00072A 082A 000A0A0A0A0A0E00            DB 000H,00AH,00AH,00AH,00AH,00AH,00EH,000H    ; U
+000732 0832 000A0A0A0A040400            DB 000H,00AH,00AH,00AH,00AH,004H,004H,000H    ; V
+00073A 083A 000A0A0A0E0E0A00            DB 000H,00AH,00AH,00AH,00EH,00EH,00AH,000H    ; W
+000742 0842 000A0A04040A0A00            DB 000H,00AH,00AH,004H,004H,00AH,00AH,000H    ; X
+00074A 084A 000A0A0404040400            DB 000H,00AH,00AH,004H,004H,004H,004H,000H    ; Y
+000752 0852 000E020408080E00            DB 000H,00EH,002H,004H,008H,008H,00EH,000H    ; Z
+00075A 085A 000E080808080E00            DB 000H,00EH,008H,008H,008H,008H,00EH,000H    ; [
+000762 0862 0008080404020200            DB 000H,008H,008H,004H,004H,002H,002H,000H    ; backslash
+00076A 086A 000E020202020E00            DB 000H,00EH,002H,002H,002H,002H,00EH,000H    ; ]
+000772 0872 00040A0000000000            DB 000H,004H,00AH,000H,000H,000H,000H,000H    ; ^
+00077A 087A 000000000000000E            DB 000H,000H,000H,000H,000H,000H,000H,00EH    ; _
+000782 0882 0008040000000000            DB 000H,008H,004H,000H,000H,000H,000H,000H    ; `
+00078A 088A 0000000C020E0E00            DB 000H,000H,000H,00CH,002H,00EH,00EH,000H    ; a
+000792 0892 0008080C0A0A0C00            DB 000H,008H,008H,00CH,00AH,00AH,00CH,000H    ; b
+00079A 089A 0000000608080600            DB 000H,000H,000H,006H,008H,008H,006H,000H    ; c
+0007A2 08A2 000202060A0A0600            DB 000H,002H,002H,006H,00AH,00AH,006H,000H    ; d
+0007AA 08AA 000000060E080600            DB 000H,000H,000H,006H,00EH,008H,006H,000H    ; e
+0007B2 08B2 000204040E040400            DB 000H,002H,004H,004H,00EH,004H,004H,000H    ; f
+0007BA 08BA 000000060A06020C            DB 000H,000H,000H,006H,00AH,006H,002H,00CH    ; g
+0007C2 08C2 0008080C0A0A0A00            DB 000H,008H,008H,00CH,00AH,00AH,00AH,000H    ; h
+0007CA 08CA 0004000C04040E00            DB 000H,004H,000H,00CH,004H,004H,00EH,000H    ; i
+0007D2 08D2 0002000202020A04            DB 000H,002H,000H,002H,002H,002H,00AH,004H    ; j
+0007DA 08DA 0008080A0C0A0A00            DB 000H,008H,008H,00AH,00CH,00AH,00AH,000H    ; k
+0007E2 08E2 000C040404040600            DB 000H,00CH,004H,004H,004H,004H,006H,000H    ; l
+0007EA 08EA 0000000E0E0A0A00            DB 000H,000H,000H,00EH,00EH,00AH,00AH,000H    ; m
+0007F2 08F2 0000000C0A0A0A00            DB 000H,000H,000H,00CH,00AH,00AH,00AH,000H    ; n
+0007FA 08FA 000000040A0A0400            DB 000H,000H,000H,004H,00AH,00AH,004H,000H    ; o
+000802 0902 0000000C0A0C0808            DB 000H,000H,000H,00CH,00AH,00CH,008H,008H    ; p
+00080A 090A 000000060A060202            DB 000H,000H,000H,006H,00AH,006H,002H,002H    ; q
+000812 0912 0000000608080800            DB 000H,000H,000H,006H,008H,008H,008H,000H    ; r
+00081A 091A 000000060C020C00            DB 000H,000H,000H,006H,00CH,002H,00CH,000H    ; s
+000822 0922 0000040E04040600            DB 000H,000H,004H,00EH,004H,004H,006H,000H    ; t
+00082A 092A 0000000A0A0A0E00            DB 000H,000H,000H,00AH,00AH,00AH,00EH,000H    ; u
+000832 0932 0000000A0A0A0400            DB 000H,000H,000H,00AH,00AH,00AH,004H,000H    ; v
+00083A 093A 0000000A0A0E0A00            DB 000H,000H,000H,00AH,00AH,00EH,00AH,000H    ; w
+000842 0942 0000000A04040A00            DB 000H,000H,000H,00AH,004H,004H,00AH,000H    ; x
+00084A 094A 0000000A0A06020C            DB 000H,000H,000H,00AH,00AH,006H,002H,00CH    ; y
+000852 0952 0000000E02080E00            DB 000H,000H,000H,00EH,002H,008H,00EH,000H    ; z
+00085A 095A 0006040C04040600            DB 000H,006H,004H,00CH,004H,004H,006H,000H    ; {
+000862 0962 0404040404040404            DB 004H,004H,004H,004H,004H,004H,004H,004H    ; |
+00086A 096A 000C040604040C00            DB 000H,00CH,004H,006H,004H,004H,00CH,000H    ; }
+000872 0972 0000060C00000000            DB 000H,000H,006H,00CH,000H,000H,000H,000H    ; ~
+00087A 097A 000F090909090F00            DB 000H,00FH,009H,009H,009H,009H,00FH,000H    ; FALLBACK
+[EOF:FONTR.INC:UTF_8]
+       0982                     I_FONT_END:
+                                
+                                RESIMG:         INCLUDE "MZ15W80.BIN",B
+000882 0982 C306CFC3F0C8C3E1    
+            C8C319C9C308C9C3    
+            0EC9000000000000    
+            0000000000000000    
+            000000FFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFFFFFFFFFFF    
+            FFFFFFC5D5E57BCD    
+            61C9CD1DCBE1D1C1    
+            AFC9F5D559CDE1C8    
+            79FE0A200A1E0DCD    
+            E1C81E05CDE1C8D1    
+            F1C92A18C87CA7C9    
+            F5E5CDCBCACD1DCB    
+            E1F1C9E5D5C56069    
+            1100D0B7ED523835    
+            E5118007B7ED52E1    
+            302B0600115000B7    
+            ED5238030418F819    
+            78874F0600E52159    
+            C8095E2356E1193E    
+            02F3D3E54ED3E6FB    
+            79C1D1E1C93E20C1    
+            D1E1C94F3A1AC8B7    
+            C24ECA79FE20382E    
+            321CC83A870007DC    
+            70CD3A19C8CD4ACB    
+            3A18C85F1600193A    
+            1CC8CD57CB3A19C8    
+            573A18C85F3A1CC8    
+            CDC1CBC3E0CA875F    
+            160021A9C9195E23    
+            56EBE924CA24CAE9    
+            C9F8C9FFC92ACC68    
+            CC24CA06CA0FCAF2    
+            CA25CA2DCA33CA38    
+            CA24CA24CA24CA24    
+            CA24CA24CA24CA24    
+            CA24CA24CA24CA2D    
+            CA3ECAE0CA03CB44    
+            CAF2CA3A18C8473A    
+            19C8B0C8CD03CBC3    
+            E6CDAF3218C8C3F2    
+            CA3A18C8B7C818F2    
+            3A87000738DDC303    
+            CB3A18C8E6F8C608    
+            FE503807AF3218C8    
+            C3F2CA3218C8C9AF    
+            3218C83219C8C9CD    
+            25CAC368CCAF3218    
+            C8C93A19C8C37CCC    
+            3E01321AC8C93A19    
+            C8B7C83D3219C8C9    
+            FE022861FE032869    
+            AF321AC879FE4128    
+            E5FE42CAF2CAFE43    
+            CAE0CAFE44CA03CB    
+            FE4528BBFE6A28B7    
+            FE4828ABFE4ACA68    
+            CCFE4BCA2ACCFE4C    
+            28B0FE54CA2ACCFE    
+            782816FE792812FE    
+            3D2814FE592810FE    
+            20380287D079C36E    
+            C93E01321AC8C93E    
+            02321AC8C93E0332    
+            1AC879D620321BC8    
+            C9AF321AC879D620    
+            6F3A1BC8677CFE18    
+            38023E173219C87D    
+            FE5038023E4F3218    
+            C8C93A18C83CFE50    
+            3806AF3218C81804    
+            3218C8C93A19C8FE    
+            1730053C3219C8C9    
+            3E17C37CCC3A18C8    
+            B728053D3218C8C9    
+            3A19C8B7C83D3219    
+            C83E4F3218C8C9E5    
+            D53A19C86F260029    
+            2929545D2929193A    
+            18C8CB3F5F160019    
+            228E003A18C8E601    
+            3E7B28023E3B32B8    
+            00D1E1C9875F1600    
+            2159C8195E2356EB    
+            C94F3E02F3D3E571    
+            D3E6FBC94806003E    
+            02F3D3E536200D28    
+            05545D13EDB0D3E6    
+            FBC9CD4ACB1191C8    
+            0150003E02F3D3E5    
+            EDB0D3E6FB2191C8    
+            C9CD4ACBEB2191C8    
+            0150003E02F3D3E5    
+            EDB0D3E6FBC97A87    
+            4F06002129C8097E    
+            23666F7BE6FE4F06    
+            00CB21CB10CB21CB    
+            1009C9D620FE5F38    
+            023E5F6F26002929    
+            29E5CDA4CBC17BE6    
+            0120071100E03E0F    
+            18051100E33EF0EB    
+            09EB320ACCE5EB11    
+            89C80108003E02F3    
+            D3E5EDB0D3E6E111    
+            89C83E03D3E50608    
+            1A4F7EE600B17723    
+            1310F5D3E6FBC93E    
+            03F3D3E536000B78    
+            B12805545D13EDB0    
+            D3E6FBC93A19C857    
+            3A18C85FD57ACD4A    
+            CBD1D51600193E50    
+            9347CD62CBD1CB43    
+            2808D53E20CDC1CB    
+            D11C7BFE50D0CDA4    
+            CB3E50934F0600CB    
+            21CB10CB21CB10C3    
+            15CCCD2ACC3A19C8    
+            3CFE18D0F5571E00    
+            CD32CCF118F2321D    
+            C82A29C8221EC8B7    
+            280C874F0600212B    
+            C81129C8EDB03A1D    
+            C8875F16002129C8    
+            19ED5B1EC8732372    
+            2A59C8E53A1DC8B7    
+            280C874F0600215B    
+            C81159C8EDB03A1D    
+            C8875F16002159C8    
+            19D1732372EB0650    
+            CD62CBF3D3E32100    
+            D41191C8012800ED    
+            B02100DC012800ED    
+            B0D3E1FB2A1EC8CD    
+            4BCD3A1DC8B72822    
+            4F2128D41100D4F3    
+            D3E306287E12CBDC    
+            CBDA7E12CB9CCB9A    
+            231310F00D20EBD3    
+            E1FB3A1DC86F2600    
+            292929545D292919    
+            E51100D419EBE1E5    
+            2191C8012800F3D3    
+            E3EDB0E11100DC19    
+            EB21B9C8012800ED    
+            B0D3E1FBC9ED7320    
+            C8114001193E03F3    
+            D3E5F92100000614    
+            E5E5E5E5E5E5E5E5    
+            10F6ED7B20C8D3E6    
+            FBC93A19C8CD78CB    
+            2222C8114F001906    
+            507EFE2020042B10    
+            F8C9783D3224C84F    
+            3A18C8B93801C03A    
+            24C8FE4F38023E4E    
+            3225C8473A18C84F    
+            7891D83C4F06002A    
+            22C83A25C85F1600    
+            19545D13EDB82A22    
+            C83A18C85F160019    
+            36203A19C8CD8FCB    
+            3A25C84F3A18C847    
+            79903C473A18C83C    
+            5F3A19C857C317CE    
+            3A19C8CD78CB3A18    
+            C85F1600193E4F93    
+            4F0600545D2378B1    
+            2802EDB03E20123A    
+            19C8CD8FCB3A18C8    
+            5F3E5093473A19C8    
+            577A3226C87B3227    
+            C8783228C82191C8    
+            3A27C85F1600197E    
+            F53A26C8573A27C8    
+            5FF1CDC1CB3A27C8    
+            3C3227C83A28C83D    
+            3228C820D8C9        
+[EOF:MZ15W80.BIN:1606]
+[EOF:MZ15W80.ASM:UTF_8]

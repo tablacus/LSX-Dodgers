@@ -1,0 +1,957 @@
+﻿                                ;*** AILZ80ASM *** Z-80 Assembler, version 1.0.31.0, LST:Full:4
+                                ; ============================================================================
+                                ;  MZ15W80R.ASM  -  80x24 console driver (resident part)
+                                ;
+                                ;  Target : LSX-Dodgers for MZ-700/1500 (Ver 1.65, MZ_CURSOR = $F0B8 / TVRAMTOP layout)  on MZ-1500
+                                ;  Method : MZ-1500 PCG (1024 patterns, RGB planes of 8KB each, 8x8 dots)
+                                ;           Only the GREEN plane (bank 3) is DISPLAYED = monochrome, no colour handling.
+                                ;           The palette looks at colour bit 2 (green) only: indexes 4,5,6,7 are white, the
+                                ;           others black, so whatever is stored in the blue / red plane is invisible.
+                                ;           PCG RAM map (the G: RAM disk of LSX-Dodgers is kept, 12KB):
+                                ;             blue  (bank 1) 8KB          : G: drive, first 8KB         - never touched
+                                ;             red   (bank 2) D000H-DFFFH  : G: drive, last 4KB          - never touched
+                                ;             red   (bank 2) E000H-EFFFH  : FONT_W / FONTR_W  4x8 font  - written by the installer
+                                ;                                           SH_W              ASCII shadow of the screen
+                                ;             green (bank 3) 8KB          : the displayed screen
+                                ;           Text layer is drawn IN FRONT of the PCG (OUT (0F0H),1) so the OS cursor
+                                ;           (blinked in the text VRAM) is never hidden by the PCG.
+                                ;           40x25 cells are tiled with 1000 fixed PCG patterns = 320x200 dots.
+                                ;           One cell holds TWO 4x8 characters (left nibble / right nibble).
+                                ;           -> 80 columns x 24 rows (the 25th cell row is left blank).
+                                ;  Scroll : done by re-pointing PCG codes (rotate the code rows) - no pixel copy.
+                                ;  Assemble at RESBASE (raw binary), included by MZ15W80.ASM
+                                ; ============================================================================
+                                
+       C806                     RESBASE         EQU 0C806H              ; low byte 6 : like CP/M, BDOS entry = page + 6 (0006H holds this address).
+                                                                        ; the page's first 6 bytes (CP/M: serial number) stay unused.
+                                
+                                ; --- LSX-Dodgers (M7I) addresses ------------------------------------------
+       CF06                     BDOS_ADR        EQU 0CF06H
+       008E                     OS_TXADR        EQU 08EH              ; _TXADR  (used by FLGET cursor blink: text VRAM index)
+       00B8                     OS_MZ_CURSOR    EQU 0B8H              ; MZ_CURSOR : char code the OS blinks at the cursor cell (text VRAM)
+       0087                     OS_INSFLG       EQU 087H              ; $FF = insert mode (GETL), $00 = overwrite
+       00BE                     OS_M7_FLG       EQU 0BEH              ; $FF = insert mode (GETL), $00 = overwrite
+                                
+                                ; --- user settings ---
+       007B                     CURSOR_L        EQU 07BH                ; display code of the cursor on an even column (left half)
+       003B                     CURSOR_R        EQU 03BH                ; display code of the cursor on an odd column  (right half)
+                                
+       0018                     ROWS            EQU 24
+       0050                     COLS            EQU 80
+                                
+                                ; --- PCG window addresses (bank is selected with OUT (0E5H),n ; closed with OUT (0E6H),A) ---
+                                ; While a bank is open D000H-FFFFH (OS work area, stack...) is HIDDEN:
+                                ;   DI, no PUSH/POP/CALL/RET and no stack-relative access inside an open window.
+       0003                     PL_SCR          EQU 3                   ; bank of the DISPLAYED plane (green)
+       0002                     PL_FONT         EQU 2                   ; bank holding the font   (red, upper half = E000H-EFFFH)
+       0002                     PL_SH           EQU 2                   ; bank holding the shadow (red, upper half) - must not overlap the font
+                                                                        ; D000H-DFFFH of the red plane belongs to the G: drive !
+       E000                     FONT_W          EQU 0E000H              ; 96 glyphs * 8 (pixels in high nibble)
+       E300                     FONTR_W         EQU FONT_W+96*8         ; 96 glyphs * 8 (pixels in low nibble)
+       E600                     SH_W            EQU FONTR_W+96*8        ; shadow rows (initial layout SH_W + row*80) ; SH_W+1920 <= 0F000H
+                                
+                                ; ---------------------------------------------------------------------------
+000000 C806                         ORG RESBASE
+000000 C806 C306CF          10  R_BDOS:         JP BDOS_ADR             ; +0   new BDOS entry (address put into 0006H)
+000003 C809 C3F0C8          10  R_CONOUT:       JP CONOUT               ; +3   BIOS CONOUT  (C = char)
+000006 C80C C3E1C8          10  R_PRINT:        JP PRINT                ; +6   _PRINT       (E = char)
+000009 C80F C319C9          10  R_SCRN:         JP SCRN                 ; +9   _SCRN        (BC = D000H + row*80 + col)
+00000C C812 C308C9          10  R_POS:          JP POS                  ; +12  _POS         (H = row, L = col)
+00000F C815 C30EC9          10  R_LOC:          JP LOC                  ; +15  _LOC         (H = row, L = col)
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  variables
+                                ; ---------------------------------------------------------------------------
+000012 C818 00                  CX:             DB 0                    ; cursor column 0-79   (CX,CY must be adjacent: LD HL,(CX))
+000013 C819 00                  CY:             DB 0                    ; cursor row    0-23
+000014 C81A 00                  ESCST:          DB 0                    ; ESC state 0=none 1=cmd 2=row 3=col
+000015 C81B 00                  ESCROW:         DB 0
+000016 C81C 00                  CHR:            DB 0
+000017 C81D 00                  SCR_R:          DB 0
+000018 C81E 0000                SCR_T:          DW 0
+00001A C820 0000                SAVSP2:         DW 0
+00001C C822 0000                ROWP:           DW 0
+00001E C824 00                  LASTI:          DB 0
+00001F C825 00                  LIMI:           DB 0
+000020 C826 00                  RDRW:           DB 0
+000021 C827 00                  RDCL:           DB 0
+000022 C828 00                  RDCN:           DB 0
+000023 C829                     ROWADR:         DS ROWS*2               ; per text row: PCG address (D000H+group*320) of its 40 tiles
+000053 C859                     SHROW:          DS ROWS*2               ; per text row: shadow-plane window address of its 80 shadow bytes
+000083 C889                     GLYBUF:         DS 8                    ; glyph copied out of the font plane by DRAW
+00008B C891                     TMPCODE:        DS 80                   ; scroll work / line work buffer (never used at the same time)
+       C891                     LINEBUF         EQU TMPCODE             ; one shadow row copied out of the shadow plane (INSCH/DELCH/REDRAW)
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  public entry points
+                                ; ---------------------------------------------------------------------------
+                                ;  _PRINT : E = char.  Preserves BC,DE,HL.  Returns A=0.
+       C8E1                     PRINT:
+0000DB C8E1 C5              11          PUSH BC
+0000DC C8E2 D5              11          PUSH DE
+0000DD C8E3 E5              11          PUSH HL
+0000DE C8E4 7B               4          LD A,E
+0000DF C8E5 CD61C9          17          CALL PRCH
+0000E2 C8E8 CD1DCB          17          CALL SETTX
+0000E5 C8EB E1              10          POP HL
+0000E6 C8EC D1              10          POP DE
+0000E7 C8ED C1              10          POP BC
+0000E8 C8EE AF               4          XOR A
+0000E9 C8EF C9              10          RET
+                                
+                                ;  BIOS CONOUT : C = char.   LF additionally does CR + erase-to-EOL (same as LSX)
+0000EA C8F0 F5              11  CONOUT:         PUSH AF
+0000EB C8F1 D5              11          PUSH DE
+0000EC C8F2 59               4          LD E,C
+0000ED C8F3 CDE1C8          17          CALL PRINT
+0000F0 C8F6 79               4          LD A,C
+0000F1 C8F7 FE0A             7          CP 0AH
+0000F3 C8F9 200A            12          JR NZ,CO9
+0000F5 C8FB 1E0D             7          LD E,0DH
+0000F7 C8FD CDE1C8          17          CALL PRINT
+0000FA C900 1E05             7          LD E,05H
+0000FC C902 CDE1C8          17          CALL PRINT
+0000FF C905 D1              10  CO9:            POP DE
+000100 C906 F1              10          POP AF
+000101 C907 C9              10          RET
+                                
+                                ;  _POS : returns H = row, L = col
+000102 C908 2A18C8          16  POS:            LD HL,(CX)
+000105 C90B 7C               4          LD A,H
+000106 C90C A7               4          AND A
+000107 C90D C9              10          RET
+                                
+                                ;  _LOC : H = row, L = col  (clamped)
+000108 C90E F5              11  LOC:            PUSH AF
+000109 C90F E5              11          PUSH HL
+00010A C910 CDCBCA          17          CALL SETRC
+00010D C913 CD1DCB          17          CALL SETTX
+000110 C916 E1              10          POP HL
+000111 C917 F1              10          POP AF
+000112 C918 C9              10          RET
+                                
+                                ;  _SCRN : BC = D000H + row*80 + col  ->  A = character (ASCII)
+000113 C919 E5              11  SCRN:           PUSH HL
+000114 C91A D5              11          PUSH DE
+000115 C91B C5              11          PUSH BC
+000116 C91C 60               4          LD H,B
+000117 C91D 69               4          LD L,C
+000118 C91E 1100D0          10          LD DE,0D000H
+00011B C921 B7               4          OR A
+00011C C922 ED52            15          SBC HL,DE
+00011E C924 3835            12          JR C,SCRN9
+000120 C926 E5              11          PUSH HL
+000121 C927 118007          10          LD DE,ROWS*COLS
+000124 C92A B7               4          OR A
+000125 C92B ED52            15          SBC HL,DE
+000127 C92D E1              10          POP HL
+000128 C92E 302B            12          JR NC,SCRN9
+00012A C930 0600             7          LD B,0                          ; HL / 80 : B = row, HL = col
+00012C C932 115000          10          LD DE,COLS
+00012F C935 B7               4  SCRN1:          OR A
+000130 C936 ED52            15          SBC HL,DE
+000132 C938 3803            12          JR C,SCRN2
+000134 C93A 04               4          INC B
+000135 C93B 18F8            12          JR SCRN1
+000137 C93D 19              11  SCRN2:          ADD HL,DE
+000138 C93E 78               4          LD A,B
+000139 C93F 87               4          ADD A,A
+00013A C940 4F               4          LD C,A
+00013B C941 0600             7          LD B,0
+00013D C943 E5              11          PUSH HL
+00013E C944 2159C8          10          LD HL,SHROW
+000141 C947 09              11          ADD HL,BC
+000142 C948 5E               7          LD E,(HL)
+000143 C949 23               6          INC HL
+000144 C94A 56               7          LD D,(HL)
+000145 C94B E1              10          POP HL
+000146 C94C 19              11          ADD HL,DE                       ; HL = window address of the cell
+000147 C94D 3E02             7          LD A,PL_SH
+000149 C94F F3               4          DI
+00014A C950 D3E5            11          OUT (0E5H),A
+00014C C952 4E               7          LD C,(HL)                       ; (window open: no stack access here)
+00014D C953 D3E6            11          OUT (0E6H),A
+00014F C955 FB               4          EI
+000150 C956 79               4          LD A,C
+000151 C957 C1              10          POP BC
+000152 C958 D1              10          POP DE
+000153 C959 E1              10          POP HL
+000154 C95A C9              10          RET
+000155 C95B 3E20             7  SCRN9:          LD A,20H
+000157 C95D C1              10          POP BC
+000158 C95E D1              10          POP DE
+000159 C95F E1              10          POP HL
+00015A C960 C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  character / control code processor      A = char
+                                ; ---------------------------------------------------------------------------
+00015B C961 4F               4  PRCH:           LD C,A
+00015C C962 3A1AC8          13          LD A,(ESCST)
+00015F C965 B7               4          OR A
+000160 C966 C24ECA          10          JP NZ,ESCSEQ
+000163 C969 79               4          LD A,C
+000164 C96A FE20             7          CP 20H
+000166 C96C 382E            12          JR C,CTRLC
+                                
+000168 C96E 321CC8          13  PRINTABLE:      LD (CHR),A
+00016B C971 3A8700          13          LD A,(OS_INSFLG)
+       C973                     P_OS_INTFLG_H1  EQU $-1
+00016E C974 07               4          RLCA
+00016F C975 DC70CD          17          CALL C,INSCH
+000172 C978 3A19C8          13          LD A,(CY)
+000175 C97B CD4ACB          17          CALL ROWPTR
+000178 C97E 3A18C8          13          LD A,(CX)
+00017B C981 5F               4          LD E,A
+00017C C982 1600             7          LD D,0
+00017E C984 19              11          ADD HL,DE
+00017F C985 3A1CC8          13          LD A,(CHR)
+000182 C988 CD57CB          17          CALL SHPUT1
+000185 C98B 3A19C8          13          LD A,(CY)
+000188 C98E 57               4          LD D,A
+000189 C98F 3A18C8          13          LD A,(CX)
+00018C C992 5F               4          LD E,A
+00018D C993 3A1CC8          13          LD A,(CHR)
+000190 C996 CDC1CB          17          CALL DRAW
+000193 C999 C3E0CA          10          JP ADVANCE
+                                
+                                ; --- control codes 00H-1FH (same assignment as LSX CTRLTB) ---
+000196 C99C 87               4  CTRLC:          ADD A,A
+000197 C99D 5F               4          LD E,A
+000198 C99E 1600             7          LD D,0
+00019A C9A0 21A9C9          10          LD HL,CTBL
+00019D C9A3 19              11          ADD HL,DE
+00019E C9A4 5E               7          LD E,(HL)
+00019F C9A5 23               6          INC HL
+0001A0 C9A6 56               7          LD D,(HL)
+0001A1 C9A7 EB               4          EX DE,HL
+0001A2 C9A8 E9               4          JP (HL)
+                                
+0001A3 C9A9 24CA24CAE9C9F8C9    CTBL:           DW C_NOP,C_NOP,C_DEL,C_CRLF         ; 00-03
+0001AB C9B1 FFC92ACC68CC24CA            DW C_NL4,ERASE_EOL,ERASE_EOS,C_NOP  ; 04-07
+0001B3 C9B9 06CA0FCAF2CA25CA            DW C_BS,C_TAB,LFEED,C_HOME          ; 08-0B
+0001BB C9C1 2DCA33CA38CA24CA            DW C_CLS,C_CR,C_SCRN,C_NOP          ; 0C-0F
+0001C3 C9C9 24CA24CA24CA24CA            DW C_NOP,C_NOP,C_NOP,C_NOP          ; 10-13
+0001CB C9D1 24CA24CA24CA24CA            DW C_NOP,C_NOP,C_NOP,C_NOP          ; 14-17
+0001D3 C9D9 24CA24CA2DCA3ECA            DW C_NOP,C_NOP,C_CLS,C_ESC          ; 18-1B
+0001DB C9E1 E0CA03CB44CAF2CA            DW ADVANCE,CURLEFT,C_UP,LFEED       ; 1C-1F
+                                
+0001E3 C9E9 3A18C8          13  C_DEL:          LD A,(CX)                       ; ^B : delete char before cursor
+0001E6 C9EC 47               4          LD B,A
+0001E7 C9ED 3A19C8          13          LD A,(CY)
+0001EA C9F0 B0               4          OR B
+0001EB C9F1 C8              11          RET Z
+0001EC C9F2 CD03CB          17          CALL CURLEFT
+0001EF C9F5 C3E6CD          10          JP DELCH
+                                
+0001F2 C9F8 AF               4  C_CRLF:         XOR A                           ; ^C : CR+LF
+0001F3 C9F9 3218C8          13          LD (CX),A
+0001F6 C9FC C3F2CA          10          JP LFEED
+                                
+0001F9 C9FF 3A18C8          13  C_NL4:          LD A,(CX)                       ; ^D : CR+LF unless at column 0
+0001FC CA02 B7               4          OR A
+0001FD CA03 C8              11          RET Z
+0001FE CA04 18F2            12          JR C_CRLF
+                                
+000200 CA06 3A8700          13  C_BS:           LD A,(OS_INSFLG)
+       CA08                     P_OS_INTFLG_H2  EQU $-1
+000203 CA09 07               4          RLCA
+000204 CA0A 38DD            12          JR C,C_DEL
+000206 CA0C C303CB          10          JP CURLEFT
+                                
+000209 CA0F 3A18C8          13  C_TAB:          LD A,(CX)
+00020C CA12 E6F8             7          AND 0F8H
+00020E CA14 C608             7          ADD A,8
+000210 CA16 FE50             7          CP COLS
+000212 CA18 3807            12          JR C,TB1
+000214 CA1A AF               4          XOR A
+000215 CA1B 3218C8          13          LD (CX),A
+000218 CA1E C3F2CA          10          JP LFEED
+00021B CA21 3218C8          13  TB1:            LD (CX),A
+       CA24                     C_NOP:
+00021E CA24 C9              10          RET
+                                
+00021F CA25 AF               4  C_HOME:         XOR A
+000220 CA26 3218C8          13          LD (CX),A
+000223 CA29 3219C8          13          LD (CY),A
+000226 CA2C C9              10          RET
+000227 CA2D CD25CA          17  C_CLS:          CALL C_HOME
+00022A CA30 C368CC          10          JP ERASE_EOS
+00022D CA33 AF               4  C_CR:           XOR A
+00022E CA34 3218C8          13          LD (CX),A
+000231 CA37 C9              10          RET
+000232 CA38 3A19C8          13  C_SCRN:         LD A,(CY)                       ; ^N : scroll rows 0..cursor row up
+000235 CA3B C37CCC          10          JP SCROLL
+000238 CA3E 3E01             7  C_ESC:          LD A,1
+00023A CA40 321AC8          13          LD (ESCST),A
+00023D CA43 C9              10          RET
+00023E CA44 3A19C8          13  C_UP:           LD A,(CY)
+000241 CA47 B7               4          OR A
+000242 CA48 C8              11          RET Z
+000243 CA49 3D               4          DEC A
+000244 CA4A 3219C8          13          LD (CY),A
+000247 CA4D C9              10          RET
+                                
+                                ; --- ESC sequences:  ESC A/B/C/D  E/j  H  J  K  L  T  =/Y row col   x/y (+1 char ignored)
+000248 CA4E FE02             7  ESCSEQ:         CP 2
+00024A CA50 2861            12          JR Z,ESC_ROW
+00024C CA52 FE03             7          CP 3
+00024E CA54 2869            12          JR Z,ESC_COL
+000250 CA56 AF               4          XOR A
+000251 CA57 321AC8          13          LD (ESCST),A
+000254 CA5A 79               4          LD A,C
+000255 CA5B FE41             7          CP 'A'
+000257 CA5D 28E5            12          JR Z,C_UP
+000259 CA5F FE42             7          CP 'B'
+00025B CA61 CAF2CA          10          JP Z,LFEED
+00025E CA64 FE43             7          CP 'C'
+000260 CA66 CAE0CA          10          JP Z,ADVANCE
+000263 CA69 FE44             7          CP 'D'
+000265 CA6B CA03CB          10          JP Z,CURLEFT
+000268 CA6E FE45             7          CP 'E'
+00026A CA70 28BB            12          JR Z,C_CLS
+00026C CA72 FE6A             7          CP 'j'
+00026E CA74 28B7            12          JR Z,C_CLS
+000270 CA76 FE48             7          CP 'H'
+000272 CA78 28AB            12          JR Z,C_HOME
+000274 CA7A FE4A             7          CP 'J'
+000276 CA7C CA68CC          10          JP Z,ERASE_EOS
+000279 CA7F FE4B             7          CP 'K'
+00027B CA81 CA2ACC          10          JP Z,ERASE_EOL
+00027E CA84 FE4C             7          CP 'L'
+000280 CA86 28B0            12          JR Z,C_SCRN
+000282 CA88 FE54             7          CP 'T'
+000284 CA8A CA2ACC          10          JP Z,ERASE_EOL
+000287 CA8D FE78             7          CP 'x'
+000289 CA8F 2816            12          JR Z,ESC_X
+00028B CA91 FE79             7          CP 'y'
+00028D CA93 2812            12          JR Z,ESC_X
+00028F CA95 FE3D             7          CP '='
+000291 CA97 2814            12          JR Z,ESC_Y
+000293 CA99 FE59             7          CP 'Y'
+000295 CA9B 2810            12          JR Z,ESC_Y
+000297 CA9D FE20             7          CP 20H
+000299 CA9F 3802            12          JR C,ESC_PR
+00029B CAA1 87               4          ADD A,A
+00029C CAA2 D0              11          RET NC
+00029D CAA3 79               4  ESC_PR:         LD A,C
+00029E CAA4 C36EC9          10          JP PRINTABLE
+0002A1 CAA7 3E01             7  ESC_X:          LD A,1
+0002A3 CAA9 321AC8          13          LD (ESCST),A
+0002A6 CAAC C9              10          RET
+0002A7 CAAD 3E02             7  ESC_Y:          LD A,2
+0002A9 CAAF 321AC8          13          LD (ESCST),A
+0002AC CAB2 C9              10          RET
+0002AD CAB3 3E03             7  ESC_ROW:        LD A,3
+0002AF CAB5 321AC8          13          LD (ESCST),A
+0002B2 CAB8 79               4          LD A,C
+0002B3 CAB9 D620             7          SUB 20H
+0002B5 CABB 321BC8          13          LD (ESCROW),A
+0002B8 CABE C9              10          RET
+0002B9 CABF AF               4  ESC_COL:        XOR A
+0002BA CAC0 321AC8          13          LD (ESCST),A
+0002BD CAC3 79               4          LD A,C
+0002BE CAC4 D620             7          SUB 20H
+0002C0 CAC6 6F               4          LD L,A
+0002C1 CAC7 3A1BC8          13          LD A,(ESCROW)
+0002C4 CACA 67               4          LD H,A
+                                        ; fall into SETRC
+                                
+                                ;  SETRC : H = row, L = col -> clamp and store
+0002C5 CACB 7C               4  SETRC:          LD A,H
+0002C6 CACC FE18             7          CP ROWS
+0002C8 CACE 3802            12          JR C,SR1
+0002CA CAD0 3E17             7          LD A,ROWS-1
+0002CC CAD2 3219C8          13  SR1:            LD (CY),A
+0002CF CAD5 7D               4          LD A,L
+0002D0 CAD6 FE50             7          CP COLS
+0002D2 CAD8 3802            12          JR C,SR2
+0002D4 CADA 3E4F             7          LD A,COLS-1
+0002D6 CADC 3218C8          13  SR2:            LD (CX),A
+0002D9 CADF C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  cursor movement
+                                ; ---------------------------------------------------------------------------
+0002DA CAE0 3A18C8          13  ADVANCE:        LD A,(CX)                       ; cursor right (wrap, scroll at end of screen)
+0002DD CAE3 3C               4          INC A
+0002DE CAE4 FE50             7          CP COLS
+0002E0 CAE6 3806            12          JR C,ADV1
+0002E2 CAE8 AF               4          XOR A
+0002E3 CAE9 3218C8          13          LD (CX),A
+0002E6 CAEC 1804            12          JR LFEED
+0002E8 CAEE 3218C8          13  ADV1:           LD (CX),A
+0002EB CAF1 C9              10          RET
+                                
+0002EC CAF2 3A19C8          13  LFEED:          LD A,(CY)                       ; cursor down (scroll at bottom)
+0002EF CAF5 FE17             7          CP ROWS-1
+0002F1 CAF7 3005            12          JR NC,LF1
+0002F3 CAF9 3C               4          INC A
+0002F4 CAFA 3219C8          13          LD (CY),A
+0002F7 CAFD C9              10          RET
+0002F8 CAFE 3E17             7  LF1:            LD A,ROWS-1
+0002FA CB00 C37CCC          10          JP SCROLL
+                                
+0002FD CB03 3A18C8          13  CURLEFT:        LD A,(CX)
+000300 CB06 B7               4          OR A
+000301 CB07 2805            12          JR Z,CL1
+000303 CB09 3D               4          DEC A
+000304 CB0A 3218C8          13          LD (CX),A
+000307 CB0D C9              10          RET
+000308 CB0E 3A19C8          13  CL1:            LD A,(CY)
+00030B CB11 B7               4          OR A
+00030C CB12 C8              11          RET Z
+00030D CB13 3D               4          DEC A
+00030E CB14 3219C8          13          LD (CY),A
+000311 CB17 3E4F             7          LD A,COLS-1
+000313 CB19 3218C8          13          LD (CX),A
+000316 CB1C C9              10          RET
+                                
+                                ;  SETTX : update OS _TXADR = row*40 + col/2   (text VRAM index used by the OS cursor blink)
+000317 CB1D E5              11  SETTX:          PUSH HL
+000318 CB1E D5              11          PUSH DE
+000319 CB1F 3A19C8          13          LD A,(CY)
+00031C CB22 6F               4          LD L,A
+00031D CB23 2600             7          LD H,0
+00031F CB25 29              11          ADD HL,HL
+000320 CB26 29              11          ADD HL,HL
+000321 CB27 29              11          ADD HL,HL
+000322 CB28 54               4          LD D,H
+000323 CB29 5D               4          LD E,L
+000324 CB2A 29              11          ADD HL,HL
+000325 CB2B 29              11          ADD HL,HL
+000326 CB2C 19              11          ADD HL,DE
+000327 CB2D 3A18C8          13          LD A,(CX)
+00032A CB30 CB3F             8          SRL A
+00032C CB32 5F               4          LD E,A
+00032D CB33 1600             7          LD D,0
+00032F CB35 19              11          ADD HL,DE
+000330 CB36 228E00          16          LD (OS_TXADR),HL
+       CB38                     P_TXADR_H   EQU $-1
+000333 CB39 3A18C8          13          LD A,(CX)                       ; left / right half block cursor
+000336 CB3C E601             7          AND 1
+000338 CB3E 3E7B             7          LD A,CURSOR_L
+00033A CB40 2802            12          JR Z,ST1
+00033C CB42 3E3B             7          LD A,CURSOR_R
+00033E CB44 32B800          13  ST1:            LD (OS_MZ_CURSOR),A
+       CB46                     P_MZ_CURSOR_H   EQU $-1
+000341 CB47 D1              10          POP DE
+000342 CB48 E1              10          POP HL
+000343 CB49 C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  shadow text buffer (PL_SH) helpers.  All window accesses are DI + stack-free.
+                                ;  ROWPTR : A = row -> HL = shadow-plane WINDOW address of the row (not readable until opened!)
+                                ;           destroys A,DE
+                                ;  SHPUT1 : HL = window address, A = char   -> store one shadow byte
+                                ;  SHFILL : HL = window address, B = count (1..80) -> fill with spaces
+                                ;  SHLOAD : A = row -> row copied to LINEBUF, HL = LINEBUF
+                                ;  SHSAVE : A = row <- LINEBUF written back to the row
+                                ; ---------------------------------------------------------------------------
+000344 CB4A 87               4  ROWPTR:         ADD A,A
+000345 CB4B 5F               4          LD E,A
+000346 CB4C 1600             7          LD D,0
+000348 CB4E 2159C8          10          LD HL,SHROW
+00034B CB51 19              11          ADD HL,DE
+00034C CB52 5E               7          LD E,(HL)
+00034D CB53 23               6          INC HL
+00034E CB54 56               7          LD D,(HL)
+00034F CB55 EB               4          EX DE,HL
+000350 CB56 C9              10          RET
+                                
+000351 CB57 4F               4  SHPUT1:         LD C,A
+000352 CB58 3E02             7          LD A,PL_SH
+000354 CB5A F3               4          DI
+000355 CB5B D3E5            11          OUT (0E5H),A
+000357 CB5D 71               7          LD (HL),C
+000358 CB5E D3E6            11          OUT (0E6H),A
+00035A CB60 FB               4          EI
+00035B CB61 C9              10          RET
+                                
+00035C CB62 48               4  SHFILL:         LD C,B
+00035D CB63 0600             7          LD B,0
+00035F CB65 3E02             7          LD A,PL_SH
+000361 CB67 F3               4          DI
+000362 CB68 D3E5            11          OUT (0E5H),A
+000364 CB6A 3620            10          LD (HL),20H
+000366 CB6C 0D               4          DEC C
+000367 CB6D 2805            12          JR Z,SF9
+000369 CB6F 54               4          LD D,H
+00036A CB70 5D               4          LD E,L
+00036B CB71 13               6          INC DE
+00036C CB72 EDB0                        LDIR
+00036E CB74 D3E6            11  SF9:            OUT (0E6H),A
+000370 CB76 FB               4          EI
+000371 CB77 C9              10          RET
+                                
+000372 CB78 CD4ACB          17  SHLOAD:         CALL ROWPTR
+000375 CB7B 1191C8          10          LD DE,LINEBUF
+000378 CB7E 015000          10          LD BC,COLS
+00037B CB81 3E02             7          LD A,PL_SH
+00037D CB83 F3               4          DI
+00037E CB84 D3E5            11          OUT (0E5H),A
+000380 CB86 EDB0                        LDIR
+000382 CB88 D3E6            11          OUT (0E6H),A
+000384 CB8A FB               4          EI
+000385 CB8B 2191C8          10          LD HL,LINEBUF
+000388 CB8E C9              10          RET
+                                
+000389 CB8F CD4ACB          17  SHSAVE:         CALL ROWPTR
+00038C CB92 EB               4          EX DE,HL
+00038D CB93 2191C8          10          LD HL,LINEBUF
+000390 CB96 015000          10          LD BC,COLS
+000393 CB99 3E02             7          LD A,PL_SH
+000395 CB9B F3               4          DI
+000396 CB9C D3E5            11          OUT (0E5H),A
+000398 CB9E EDB0                        LDIR
+00039A CBA0 D3E6            11          OUT (0E6H),A
+00039C CBA2 FB               4          EI
+00039D CBA3 C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  TILEADDR : D = row, E = col -> HL = ROWADR[row] + (col/2)*8   (keeps D,E)
+                                ; ---------------------------------------------------------------------------
+00039E CBA4 7A               4  TILEADDR:       LD A,D
+00039F CBA5 87               4          ADD A,A
+0003A0 CBA6 4F               4          LD C,A
+0003A1 CBA7 0600             7          LD B,0
+0003A3 CBA9 2129C8          10          LD HL,ROWADR
+0003A6 CBAC 09              11          ADD HL,BC
+0003A7 CBAD 7E               7          LD A,(HL)
+0003A8 CBAE 23               6          INC HL
+0003A9 CBAF 66               7          LD H,(HL)
+0003AA CBB0 6F               4          LD L,A
+0003AB CBB1 7B               4          LD A,E
+0003AC CBB2 E6FE             7          AND 0FEH
+0003AE CBB4 4F               4          LD C,A
+0003AF CBB5 0600             7          LD B,0
+0003B1 CBB7 CB21             8          SLA C
+0003B3 CBB9 CB10             8          RL B
+0003B5 CBBB CB21             8          SLA C
+0003B7 CBBD CB10             8          RL B                            ; BC = (col AND FEH)*4 = cell*8
+0003B9 CBBF 09              11          ADD HL,BC
+0003BA CBC0 C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  DRAW : A = char, D = row, E = col.  Draw one 4x8 glyph (monochrome, displayed plane only).
+                                ;         The left char uses FONT (high nibble), the right char uses FONTR (low nibble,
+                                ;         pre-shifted), so no per-row shifting is needed.   Destroys all registers.
+                                ; ---------------------------------------------------------------------------
+0003BB CBC1 D620             7  DRAW:           SUB 20H
+0003BD CBC3 FE5F             7          CP 5FH
+0003BF CBC5 3802            12          JR C,DR1
+0003C1 CBC7 3E5F             7          LD A,5FH                        ; fallback glyph
+0003C3 CBC9 6F               4  DR1:            LD L,A
+0003C4 CBCA 2600             7          LD H,0
+0003C6 CBCC 29              11          ADD HL,HL
+0003C7 CBCD 29              11          ADD HL,HL
+0003C8 CBCE 29              11          ADD HL,HL
+0003C9 CBCF E5              11          PUSH HL                         ; glyph offset
+0003CA CBD0 CDA4CB          17          CALL TILEADDR                   ; HL = tile address
+0003CD CBD3 C1              10          POP BC                          ; BC = glyph offset
+0003CE CBD4 7B               4          LD A,E
+0003CF CBD5 E601             7          AND 1
+0003D1 CBD7 2007            12          JR NZ,DR_R
+0003D3 CBD9 1100E0          10          LD DE,FONT_W
+0003D6 CBDC 3E0F             7          LD A,00FH                       ; keep the right char
+0003D8 CBDE 1805            12          JR DR_G
+0003DA CBE0 1100E3          10  DR_R:           LD DE,FONTR_W
+0003DD CBE3 3EF0             7          LD A,0F0H                       ; keep the left char
+0003DF CBE5 EB               4  DR_G:           EX DE,HL
+0003E0 CBE6 09              11          ADD HL,BC
+0003E1 CBE7 EB               4          EX DE,HL                        ; DE = glyph (font-plane window address), HL = tile
+0003E2 CBE8 320ACC          13          LD (PW_KP+1),A
+0003E5 CBEB E5              11          PUSH HL                         ; tile
+0003E6 CBEC EB               4          EX DE,HL
+0003E7 CBED 1189C8          10          LD DE,GLYBUF
+0003EA CBF0 010800          10          LD BC,8
+0003ED CBF3 3E02             7          LD A,PL_FONT                    ; fetch the glyph into GLYBUF
+0003EF CBF5 F3               4          DI
+0003F0 CBF6 D3E5            11          OUT (0E5H),A
+0003F2 CBF8 EDB0                        LDIR
+0003F4 CBFA D3E6            11          OUT (0E6H),A
+0003F6 CBFC E1              10          POP HL                          ; (window closed here, stack is below D000H anyway)
+0003F7 CBFD 1189C8          10          LD DE,GLYBUF
+0003FA CC00 3E03             7          LD A,PL_SCR                     ; displayed plane : merge into the tile
+0003FC CC02 D3E5            11          OUT (0E5H),A
+0003FE CC04 0608             7          LD B,8
+000400 CC06 1A               7  PW1:            LD A,(DE)
+000401 CC07 4F               4          LD C,A
+000402 CC08 7E               7          LD A,(HL)
+000403 CC09 E600             7  PW_KP:          AND 0
+000405 CC0B B1               4          OR C
+000406 CC0C 77               7          LD (HL),A
+000407 CC0D 23               6          INC HL
+000408 CC0E 13               6          INC DE
+000409 CC0F 10F5            13          DJNZ PW1
+00040B CC11 D3E6            11          OUT (0E6H),A
+00040D CC13 FB               4          EI
+00040E CC14 C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  FILLT : fill the displayed PCG plane with 0 (= background) :  HL = address (D000H..), BC = bytes (>0)
+                                ;  FILLB : same for plane A (1..3)
+                                ; ---------------------------------------------------------------------------
+00040F CC15 3E03             7  FILLT:          LD A,PL_SCR
+000411 CC17 F3               4  FILLB:          DI
+000412 CC18 D3E5            11          OUT (0E5H),A
+000414 CC1A 3600            10          LD (HL),0
+000416 CC1C 0B               6          DEC BC
+000417 CC1D 78               4          LD A,B
+000418 CC1E B1               4          OR C
+000419 CC1F 2805            12          JR Z,FL9
+00041B CC21 54               4          LD D,H
+00041C CC22 5D               4          LD E,L
+00041D CC23 13               6          INC DE
+00041E CC24 EDB0                        LDIR
+000420 CC26 D3E6            11  FL9:            OUT (0E6H),A
+000422 CC28 FB               4          EI
+000423 CC29 C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  erase
+                                ; ---------------------------------------------------------------------------
+000424 CC2A 3A19C8          13  ERASE_EOL:      LD A,(CY)
+000427 CC2D 57               4          LD D,A
+000428 CC2E 3A18C8          13          LD A,(CX)
+00042B CC31 5F               4          LD E,A
+                                        ; fall into ERASE_ROW
+                                
+                                ;  ERASE_ROW : D = row, E = first column  -> erase to end of row (shadow + PCG)
+00042C CC32 D5              11  ERASE_ROW:      PUSH DE
+00042D CC33 7A               4          LD A,D
+00042E CC34 CD4ACB          17          CALL ROWPTR
+000431 CC37 D1              10          POP DE
+000432 CC38 D5              11          PUSH DE
+000433 CC39 1600             7          LD D,0
+000435 CC3B 19              11          ADD HL,DE
+000436 CC3C 3E50             7          LD A,COLS
+000438 CC3E 93               4          SUB E
+000439 CC3F 47               4          LD B,A
+00043A CC40 CD62CB          17  ER1:            CALL SHFILL
+00043D CC43 D1              10          POP DE
+00043E CC44 CB43             8          BIT 0,E
+000440 CC46 2808            12          JR Z,ER2
+000442 CC48 D5              11          PUSH DE
+000443 CC49 3E20             7          LD A,20H
+000445 CC4B CDC1CB          17          CALL DRAW
+000448 CC4E D1              10          POP DE
+000449 CC4F 1C               4          INC E
+00044A CC50 7B               4  ER2:            LD A,E
+00044B CC51 FE50             7          CP COLS
+00044D CC53 D0              11          RET NC
+00044E CC54 CDA4CB          17          CALL TILEADDR
+000451 CC57 3E50             7          LD A,COLS
+000453 CC59 93               4          SUB E
+000454 CC5A 4F               4          LD C,A
+000455 CC5B 0600             7          LD B,0
+000457 CC5D CB21             8          SLA C
+000459 CC5F CB10             8          RL B
+00045B CC61 CB21             8          SLA C
+00045D CC63 CB10             8          RL B                            ; BC = (80-col)*4 bytes
+00045F CC65 C315CC          10          JP FILLT
+                                
+000462 CC68 CD2ACC          17  ERASE_EOS:      CALL ERASE_EOL
+000465 CC6B 3A19C8          13          LD A,(CY)
+000468 CC6E 3C               4  EOS1:           INC A
+000469 CC6F FE18             7          CP ROWS
+00046B CC71 D0              11          RET NC
+00046C CC72 F5              11          PUSH AF
+00046D CC73 57               4          LD D,A
+00046E CC74 1E00             7          LD E,0
+000470 CC76 CD32CC          17          CALL ERASE_ROW
+000473 CC79 F1              10          POP AF
+000474 CC7A 18F2            12          JR EOS1
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  scroll : rows 1..A move up, row A is cleared (A = 23 for a normal scroll)
+                                ;           Done by rotating the PCG code rows in VRAM + ROWADR + shadow.
+                                ;           - the two code arrays (D400H low byte / DC00H attr+high bits) are updated
+                                ;             together row by row, so no row ever shows a mismatched tile;
+                                ;           - the recycled tile group is cleared while it is not displayed;
+                                ;           - the work starts at the beginning of V-blank, so the update front stays
+                                ;             ahead of the CRT beam (no tearing, no stray characters).
+                                ; ---------------------------------------------------------------------------
+000476 CC7C 321DC8          13  SCROLL:         LD (SCR_R),A
+000479 CC7F 2A29C8          16          LD HL,(ROWADR)
+00047C CC82 221EC8          16          LD (SCR_T),HL
+00047F CC85 B7               4          OR A
+000480 CC86 280C            12          JR Z,SC1
+000482 CC88 87               4          ADD A,A
+000483 CC89 4F               4          LD C,A
+000484 CC8A 0600             7          LD B,0
+000486 CC8C 212BC8          10          LD HL,ROWADR+2
+000489 CC8F 1129C8          10          LD DE,ROWADR
+00048C CC92 EDB0                        LDIR
+00048E CC94 3A1DC8          13  SC1:            LD A,(SCR_R)
+000491 CC97 87               4          ADD A,A
+000492 CC98 5F               4          LD E,A
+000493 CC99 1600             7          LD D,0
+000495 CC9B 2129C8          10          LD HL,ROWADR
+000498 CC9E 19              11          ADD HL,DE
+000499 CC9F ED5B1EC8        20          LD DE,(SCR_T)
+00049D CCA3 73               7          LD (HL),E
+00049E CCA4 23               6          INC HL
+00049F CCA5 72               7          LD (HL),D
+                                        ; --- shadow rows : rotate SHROW exactly like ROWADR (no data is copied), clear the recycled row
+0004A0 CCA6 2A59C8          16          LD HL,(SHROW)
+0004A3 CCA9 E5              11          PUSH HL                         ; window address of the recycled row
+0004A4 CCAA 3A1DC8          13          LD A,(SCR_R)
+0004A7 CCAD B7               4          OR A
+0004A8 CCAE 280C            12          JR Z,SC2
+0004AA CCB0 87               4          ADD A,A
+0004AB CCB1 4F               4          LD C,A
+0004AC CCB2 0600             7          LD B,0
+0004AE CCB4 215BC8          10          LD HL,SHROW+2
+0004B1 CCB7 1159C8          10          LD DE,SHROW
+0004B4 CCBA EDB0                        LDIR
+0004B6 CCBC 3A1DC8          13  SC2:            LD A,(SCR_R)
+0004B9 CCBF 87               4          ADD A,A
+0004BA CCC0 5F               4          LD E,A
+0004BB CCC1 1600             7          LD D,0
+0004BD CCC3 2159C8          10          LD HL,SHROW
+0004C0 CCC6 19              11          ADD HL,DE
+0004C1 CCC7 D1              10          POP DE
+0004C2 CCC8 73               7          LD (HL),E
+0004C3 CCC9 23               6          INC HL
+0004C4 CCCA 72               7          LD (HL),D
+0004C5 CCCB EB               4          EX DE,HL                        ; HL = recycled row
+0004C6 CCCC 0650             7          LD B,COLS
+0004C8 CCCE CD62CB          17          CALL SHFILL
+                                        ; --- save row 0 codes (D400H area, DC00H area) to TMPCODE
+0004CB CCD1 F3               4          DI
+0004CC CCD2 D3E3            11          OUT (0E3H),A
+0004CE CCD4 2100D4          10          LD HL,0D400H
+0004D1 CCD7 1191C8          10          LD DE,TMPCODE
+0004D4 CCDA 012800          10          LD BC,40
+0004D7 CCDD EDB0                        LDIR
+0004D9 CCDF 2100DC          10          LD HL,0DC00H
+0004DC CCE2 012800          10          LD BC,40
+0004DF CCE5 EDB0                        LDIR
+0004E1 CCE7 D3E1            11          OUT (0E1H),A
+0004E3 CCE9 FB               4          EI
+                                        ; --- clear the recycled tile group (row 0's old tiles; not shown from now on)
+0004E4 CCEA 2A1EC8          16          LD HL,(SCR_T)
+0004E7 CCED CD4BCD          17          CALL ZERO320
+                                        ; --- shift rows 1..R up by one : both arrays of a row in one window
+0004EA CCF0 3A1DC8          13          LD A,(SCR_R)
+0004ED CCF3 B7               4          OR A
+0004EE CCF4 2822            12          JR Z,SC4
+0004F0 CCF6 4F               4          LD C,A
+0004F1 CCF7 2128D4          10          LD HL,0D400H+40
+0004F4 CCFA 1100D4          10          LD DE,0D400H
+0004F7 CCFD F3               4          DI
+0004F8 CCFE D3E3            11          OUT (0E3H),A
+       CD00                     SC3:
+0004FA CD00 0628             7          LD B,40
+       CD02                     SC3_1:
+0004FC CD02 7E               7          LD A,(HL)
+0004FD CD03 12               7          LD (DE),A
+0004FE CD04 CBDC             8          SET 3,H
+000500 CD06 CBDA             8          SET 3,D
+000502 CD08 7E               7          LD A,(HL)
+000503 CD09 12               7          LD (DE),A
+000504 CD0A CB9C             8          RES 3,H
+000506 CD0C CB9A             8          RES 3,D
+000508 CD0E 23               6          INC HL
+000509 CD0F 13               6          INC DE
+00050A CD10 10F0            13          DJNZ SC3_1
+00050C CD12 0D               4          DEC C
+00050D CD13 20EB            12          JR NZ,SC3
+                                
+00050F CD15 D3E1            11          OUT (0E1H),A
+000511 CD17 FB               4          EI
+                                        ; --- row R gets the (cleared) recycled group
+000512 CD18 3A1DC8          13  SC4:            LD A,(SCR_R)
+000515 CD1B 6F               4          LD L,A
+000516 CD1C 2600             7          LD H,0
+000518 CD1E 29              11          ADD HL,HL
+000519 CD1F 29              11          ADD HL,HL
+00051A CD20 29              11          ADD HL,HL
+00051B CD21 54               4          LD D,H
+00051C CD22 5D               4          LD E,L
+00051D CD23 29              11          ADD HL,HL
+00051E CD24 29              11          ADD HL,HL
+00051F CD25 19              11          ADD HL,DE                       ; R*40
+000520 CD26 E5              11          PUSH HL
+000521 CD27 1100D4          10          LD DE,0D400H
+000524 CD2A 19              11          ADD HL,DE
+000525 CD2B EB               4          EX DE,HL
+000526 CD2C E1              10          POP HL
+000527 CD2D E5              11          PUSH HL
+000528 CD2E 2191C8          10          LD HL,TMPCODE
+00052B CD31 012800          10          LD BC,40
+00052E CD34 F3               4          DI
+00052F CD35 D3E3            11          OUT (0E3H),A
+000531 CD37 EDB0                        LDIR
+000533 CD39 E1              10          POP HL
+000534 CD3A 1100DC          10          LD DE,0DC00H
+000537 CD3D 19              11          ADD HL,DE
+000538 CD3E EB               4          EX DE,HL
+000539 CD3F 21B9C8          10          LD HL,TMPCODE+40
+00053C CD42 012800          10          LD BC,40
+00053F CD45 EDB0                        LDIR
+000541 CD47 D3E1            11          OUT (0E1H),A
+000543 CD49 FB               4          EI
+000544 CD4A C9              10          RET
+                                
+                                ;  ZERO320 : clear one 40-tile group (320 bytes) of the displayed plane fast :  HL = address (D000H..)
+                                ;            (PUSH fill; interrupts are off and SP is inside the PCG window meanwhile)
+000545 CD4B ED7320C8        20  ZERO320:        LD (SAVSP2),SP
+000549 CD4F 114001          10          LD DE,320
+00054C CD52 19              11          ADD HL,DE
+00054D CD53 3E03             7          LD A,PL_SCR
+00054F CD55 F3               4          DI
+000550 CD56 D3E5            11          OUT (0E5H),A
+000552 CD58 F9               6          LD SP,HL
+000553 CD59 210000          10          LD HL,0
+000556 CD5C 0614             7          LD B,20
+000558 CD5E E5              11  Z3:             PUSH HL
+000559 CD5F E5              11          PUSH HL
+00055A CD60 E5              11          PUSH HL
+00055B CD61 E5              11          PUSH HL
+00055C CD62 E5              11          PUSH HL
+00055D CD63 E5              11          PUSH HL
+00055E CD64 E5              11          PUSH HL
+00055F CD65 E5              11          PUSH HL
+000560 CD66 10F6            13          DJNZ Z3
+000562 CD68 ED7B20C8        20          LD SP,(SAVSP2)
+000566 CD6C D3E6            11          OUT (0E6H),A
+000568 CD6E FB               4          EI
+000569 CD6F C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  insert / delete a character in the current row (GETL line editing)
+                                ; ---------------------------------------------------------------------------
+00056A CD70 3A19C8          13  INSCH:          LD A,(CY)
+00056D CD73 CD78CB          17          CALL SHLOAD                     ; HL = LINEBUF (row copy)
+000570 CD76 2222C8          16          LD (ROWP),HL
+000573 CD79 114F00          10          LD DE,COLS-1
+000576 CD7C 19              11          ADD HL,DE
+000577 CD7D 0650             7          LD B,COLS
+000579 CD7F 7E               7  IN1:            LD A,(HL)
+00057A CD80 FE20             7          CP 20H
+00057C CD82 2004            12          JR NZ,IN2
+00057E CD84 2B               6          DEC HL
+00057F CD85 10F8            13          DJNZ IN1
+000581 CD87 C9              10          RET
+000582 CD88 78               4  IN2:            LD A,B
+000583 CD89 3D               4          DEC A
+000584 CD8A 3224C8          13          LD (LASTI),A
+000587 CD8D 4F               4          LD C,A
+000588 CD8E 3A18C8          13          LD A,(CX)
+00058B CD91 B9               4          CP C
+00058C CD92 3801            12          JR C,IN3
+00058E CD94 C0              11          RET NZ
+00058F CD95 3A24C8          13  IN3:            LD A,(LASTI)
+000592 CD98 FE4F             7          CP COLS-1
+000594 CD9A 3802            12          JR C,IN4
+000596 CD9C 3E4E             7          LD A,COLS-2
+000598 CD9E 3225C8          13  IN4:            LD (LIMI),A
+00059B CDA1 47               4          LD B,A
+00059C CDA2 3A18C8          13          LD A,(CX)
+00059F CDA5 4F               4          LD C,A
+0005A0 CDA6 78               4          LD A,B
+0005A1 CDA7 91               4          SUB C
+0005A2 CDA8 D8              11          RET C                           ; LIMI < CX : nothing to shift (was: BC=0 -> LDDR 64KB!)
+0005A3 CDA9 3C               4          INC A
+0005A4 CDAA 4F               4          LD C,A
+0005A5 CDAB 0600             7          LD B,0
+0005A7 CDAD 2A22C8          16          LD HL,(ROWP)
+0005AA CDB0 3A25C8          13          LD A,(LIMI)
+0005AD CDB3 5F               4          LD E,A
+0005AE CDB4 1600             7          LD D,0
+0005B0 CDB6 19              11          ADD HL,DE
+0005B1 CDB7 54               4          LD D,H
+0005B2 CDB8 5D               4          LD E,L
+0005B3 CDB9 13               6          INC DE
+0005B4 CDBA EDB8                        LDDR
+0005B6 CDBC 2A22C8          16          LD HL,(ROWP)
+0005B9 CDBF 3A18C8          13          LD A,(CX)
+0005BC CDC2 5F               4          LD E,A
+0005BD CDC3 1600             7          LD D,0
+0005BF CDC5 19              11          ADD HL,DE
+0005C0 CDC6 3620            10          LD (HL),20H
+0005C2 CDC8 3A19C8          13          LD A,(CY)
+0005C5 CDCB CD8FCB          17          CALL SHSAVE                     ; LINEBUF -> shadow plane (LINEBUF stays valid for REDRAW)
+0005C8 CDCE 3A25C8          13          LD A,(LIMI)
+0005CB CDD1 4F               4          LD C,A
+0005CC CDD2 3A18C8          13          LD A,(CX)
+0005CF CDD5 47               4          LD B,A
+0005D0 CDD6 79               4          LD A,C
+0005D1 CDD7 90               4          SUB B
+0005D2 CDD8 3C               4          INC A
+0005D3 CDD9 47               4          LD B,A
+0005D4 CDDA 3A18C8          13          LD A,(CX)
+0005D7 CDDD 3C               4          INC A
+0005D8 CDDE 5F               4          LD E,A
+0005D9 CDDF 3A19C8          13          LD A,(CY)
+0005DC CDE2 57               4          LD D,A
+0005DD CDE3 C317CE          10          JP REDRAW
+                                
+0005E0 CDE6 3A19C8          13  DELCH:          LD A,(CY)
+0005E3 CDE9 CD78CB          17          CALL SHLOAD                     ; HL = LINEBUF (row copy)
+0005E6 CDEC 3A18C8          13          LD A,(CX)
+0005E9 CDEF 5F               4          LD E,A
+0005EA CDF0 1600             7          LD D,0
+0005EC CDF2 19              11          ADD HL,DE
+0005ED CDF3 3E4F             7          LD A,COLS-1
+0005EF CDF5 93               4          SUB E
+0005F0 CDF6 4F               4          LD C,A
+0005F1 CDF7 0600             7          LD B,0
+0005F3 CDF9 54               4          LD D,H
+0005F4 CDFA 5D               4          LD E,L
+0005F5 CDFB 23               6          INC HL
+0005F6 CDFC 78               4          LD A,B
+0005F7 CDFD B1               4          OR C
+0005F8 CDFE 2802            12          JR Z,DL1
+0005FA CE00 EDB0                        LDIR
+0005FC CE02 3E20             7  DL1:            LD A,20H
+0005FE CE04 12               7          LD (DE),A
+0005FF CE05 3A19C8          13          LD A,(CY)
+000602 CE08 CD8FCB          17          CALL SHSAVE                     ; LINEBUF -> shadow plane (LINEBUF stays valid for REDRAW)
+000605 CE0B 3A18C8          13          LD A,(CX)
+000608 CE0E 5F               4          LD E,A
+000609 CE0F 3E50             7          LD A,COLS
+00060B CE11 93               4          SUB E
+00060C CE12 47               4          LD B,A
+00060D CE13 3A19C8          13          LD A,(CY)
+000610 CE16 57               4          LD D,A
+                                        ; fall into REDRAW
+                                
+                                ;  REDRAW : D = row, E = first col, B = count (>0) : redraw cells from LINEBUF
+                                ;           (caller = INSCH/DELCH, LINEBUF already holds the current row)
+000611 CE17 7A               4  REDRAW:         LD A,D
+000612 CE18 3226C8          13          LD (RDRW),A
+000615 CE1B 7B               4          LD A,E
+000616 CE1C 3227C8          13          LD (RDCL),A
+000619 CE1F 78               4          LD A,B
+00061A CE20 3228C8          13          LD (RDCN),A
+00061D CE23 2191C8          10  RD1:            LD HL,LINEBUF
+000620 CE26 3A27C8          13          LD A,(RDCL)
+000623 CE29 5F               4          LD E,A
+000624 CE2A 1600             7          LD D,0
+000626 CE2C 19              11          ADD HL,DE
+000627 CE2D 7E               7          LD A,(HL)
+000628 CE2E F5              11          PUSH AF
+000629 CE2F 3A26C8          13          LD A,(RDRW)
+00062C CE32 57               4          LD D,A
+00062D CE33 3A27C8          13          LD A,(RDCL)
+000630 CE36 5F               4          LD E,A
+000631 CE37 F1              10          POP AF
+000632 CE38 CDC1CB          17          CALL DRAW
+000635 CE3B 3A27C8          13          LD A,(RDCL)
+000638 CE3E 3C               4          INC A
+000639 CE3F 3227C8          13          LD (RDCL),A
+00063C CE42 3A28C8          13          LD A,(RDCN)
+00063F CE45 3D               4          DEC A
+000640 CE46 3228C8          13          LD (RDCN),A
+000643 CE49 20D8            12          JR NZ,RD1
+000645 CE4B C9              10          RET
+                                
+                                ; ---------------------------------------------------------------------------
+                                ;  (screen initialisation, palette, priority and the font upload are done by the
+                                ;   installer - MZ15W80.ASM - so none of that code stays resident)
+                                ; ---------------------------------------------------------------------------
+       CE4C                     RESEND:
+[EOF:MZ15W80R.ASM:UTF_8]

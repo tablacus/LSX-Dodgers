@@ -2,9 +2,9 @@
 ;	LSX-Dodgers FILE
 
 ;	パス解析（FILE）、ディレクトリ検索（SOPEN / NOPEN）などのファイルシステム下位ルーチン
-;	【注意】バイナリサイズを下位1バイトを0丁度に調整する必要あり(X1/88)
+;	【注意】バイナリサイズを下位1バイトを0丁度に調整する必要あり(X1/88/MZ)
 
-CHECK_FILE_SIZE	EQU	(FILEC-FILE_E) & 0FFH
+CHECK_FILE_SIZE	EQU	FILE_E-FILEC
 FILEC:
 	CALL	FILE
 FILEC2:
@@ -229,17 +229,16 @@ SOPENX:
 	CALL	CPFILE
 	JR	NZ,SOPEN
 
-	LD	HL,(SCDIR)
-	LD	(IY+14),L	;(FCB)アクセスするディレクトリのクラスタ番号+1
-	LD	(IY+15),H
-
+	LD	HL,(SFILE+14)
+	LD	E,(IY+14)	;(FCB)アクセスするディレクトリのクラスタ番号+1
+	LD	D,(IY+15)
+	SBC	HL,DE		;CPFILEでCFが0のはず
+	JR	NZ,SOPEN
+				;ドライブ、ファイル名、ディレクトリ番号が同じ場合は
 	LD	HL,(SFNDF)	;Direcroty location and Flags
 	LD	(_FILEN),HL
-
 	LD	DE,(SFBPS)
-	LD	HL,SFILE
-	LD	(HL),0FFH
-	INC	HL
+	LD	HL,SFILE+1	;ディレクトリ検索キャッシュ
 	RET
 SOPEN:
 	LD	HL,FILESE
@@ -262,7 +261,7 @@ SOPENC:
 	JR	Z,SOPEN1
 	JR	RDDERR	;Not a directory: error, no fallback to root
 
-DS	3		;keep size/addresses up to CAP4 (X1/88)
+DS	2		;keep size/addresses up to CAP4 (X1/88)
 
 SDIRX1:
 	LD	DE,(_DIRPS)	;Root Directory
