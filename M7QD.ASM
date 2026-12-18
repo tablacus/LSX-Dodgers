@@ -2,11 +2,8 @@
 ;	LSX-Dodgers QD
 ;	MZ-700/1500
 
-;	MZ-1500 ROMモニタ互換のQD/テープ
+;	MZ-1500 QD関連とテープ読み込み実行
 ;
-;	  QD                QDのファイル一覧を表示する                 (MZ-1500のみ)
-;	  QL [名前] [引数]  QD上のOBJファイルをロードして実行する      (MZ-1500のみ)
-;	                    名前を省略すると最初のOBJファイル
 ;	  L [引数]          テープ(CMT)から読み込んで実行する
 ;
 ;	QD/QLはROM II の QDIO ($E80D) を、LはROM I の LOAD1/LOAD2 ($0027/$002A) を呼ぶ。
@@ -226,8 +223,7 @@ QERRM:
 	CALL	_SYS09
 QERR9:
 	CALL	LTNL
-	XOR	A
-	RET
+	JP	0
 
 QFGETCE:
 	LD	(FCB_BAT),A	;A=0
@@ -256,8 +252,6 @@ QM_BAD:	DB	"BAD FILE$"
 QM_CMT:	DB	"CMT ERROR$"
 QM_PLAY:DB	"PLAY$"
 QM_LD:	DB	"LOADING $"
-QM_NOQD:
-	DB	"QD NOT FOUND$"
 QM_DRV:
 	DB	" Q:$"
 

@@ -265,28 +265,33 @@ RBXA:
 	PUSH	DE
 	CALL	CLUSTX
 	CALL	DRDX
-	POP	DE
+	POP	DE		;DE=現在のクラスタ
 	POP	BC
-	CALL	NC,GNCLX
 	RET	C
-	LD	(_CLPS),DE
 
 	LD	C,(IY+33)	;(FCB)ランダムレコード
-	LD	HL,0400H	;自己書き換え 1024=0400H / 512=0200H ここに1セクタのサイズが格納される
+	LD	HL,0200H	;自己書き換え 1024=0400H / 512=0200H / 256=0100H ここに1セクタのサイズが格納される
 SECSZ	EQU	$-2
 SECSZ_H	EQU	$-1
 	LD	A,H
-	DEC	A		;1024=3 / 512=1
+	DEC	A		;1024=3 / 512=1 /256=0
 	AND	(IY+34)		;(FCB)ランダムレコード
 	LD	B,A		;BCに1セクタ以下の端数が入る
-	SBC	HL,BC		;残りを計算
+	SBC	HL,BC		;残りを計算 (HL=このセクタの残りバイト数)
 
+	PUSH	DE		;現在のクラスタを退避
 	LD	DE,(LEFTX)
 	SBC	HL,DE		;CP HL,DE
-	ADD	HL,DE		;
-	JR	C,RBXA1		;DEとHLを比較して大きい方をHLに
-	EX	DE,HL
+	ADD	HL,DE		;CF=1:HL<DE (要求サイズがセクタの残りより大きい)
+	POP	DE
+	JR	C,RBXA1		;DEとHLを比較して小さい方をHLに
+	LD	HL,(LEFTX)	;このセクタ内で終わるので次のセクタ(FAT)は読まない
+	JR	RBXA2
 RBXA1:
+	CALL	GNCLX		;このセクタ以降にも続く場合のみ次のセクタ(クラスタ)を求める
+	RET	C
+	LD	(_CLPS),DE
+RBXA2:
 	PUSH	HL
 	LD	HL,(_DTBUF)
 	ADD	HL,BC
@@ -372,7 +377,21 @@ INC_HL_DRWC:
 	LD	H,A
 	POP	DE
 	POP	BC
-	CALL	NC,GNCLX
+	RET	C
+	LD	A,B
+	DEC	A
+	JR	NZ,INC_HL_DRWC1	;最後のセクタでなければ次のセクタを求める
+	LD	A,(SECSZ_H)	;最後のセクタ: 1セクタ未満の端数(RBXC)が無ければ
+	DEC	A		;次のセクタ(FAT)は不要
+	PUSH	HL
+	LD	HL,LEFTX+1
+	AND	(HL)
+	DEC	HL
+	OR	(HL)		;Z=端数なし
+	POP	HL
+	JR	Z,DRW_FLUSH	;まとめた分をフラッシュして終了
+INC_HL_DRWC1:
+	CALL	GNCLX
 	RET	C
 	DJNZ	RBRWB1
 
