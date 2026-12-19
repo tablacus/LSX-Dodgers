@@ -300,9 +300,7 @@ GETL1V:
 	LD	D,A
 	CALL	LOC1
 	LD	C,L
-	LD	A,H
-	OR	030H
-	LD	B,A
+	LD	B,H		;テキストがF3C8H以外（高速RAMなし）でも読めるように
 	LD	E,D
 	LD	HL,KBUF
 GETL2:
