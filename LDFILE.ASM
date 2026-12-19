@@ -2,7 +2,7 @@
 ;	LSX-Dodgers FILE
 
 ;	パス解析（FILE）、ディレクトリ検索（SOPEN / NOPEN）などのファイルシステム下位ルーチン
-;	【注意】バイナリサイズを下位1バイトを0丁度に調整する必要あり(X1/88/MZ)
+;	【注意】バイナリサイズを下位1バイトを0丁度に調整する必要あり(X1/88/M7)
 
 CHECK_FILE_SIZE	EQU	FILE_E-FILEC
 FILEC:
@@ -261,8 +261,6 @@ SOPENC:
 	JR	Z,SOPEN1
 	JR	RDDERR	;Not a directory: error, no fallback to root
 
-DS	2		;keep size/addresses up to CAP4 (X1/88)
-
 SDIRX1:
 	LD	DE,(_DIRPS)	;Root Directory
 SOPEN1:
@@ -363,6 +361,7 @@ COPEN:
 	PUSH	DE
 	CALL	DCPAT
 	CALL	DRDNX
+	JR      C,COPENE
 	LD	HL,(_DTBUF)	;ディレクトリエントリを0クリア
 	LD	BC,(SECSZ)	;1セクタのサイズ
 	XOR	A
@@ -550,7 +549,7 @@ CLSPAT	EQU	$-2
 	EX	DE,HL
 	POP	HL
 	RET
-;(8)
+;@8
 ENDCL:
 	LD	A,D	;END CLUSTER
 	CP	1	;164=356	(self-modifying code)
@@ -560,22 +559,24 @@ CLPAT1	EQU	$-1
 	CP	064H	;		(self-modifying code)
 CLPAT2	EQU	$-1
 	RET
-;(3)
+;@3
 CAP4:
 	LD	A,0E5H
 	RET
-					;for X1/88 ワークエリア
+;	DS	0		;keep size/addresses up to DISKVE($F323) (X1/88/M7)
+					;for X1/88/M7 ワークエリア CHECK_F323
 	DW	_DISKE+1		;DISKVE($F323)
 	DW	_BREAK+1		;BREAKV($F325)
 
-CAP:			;(9)
+;@9
+CAP:
 	CP	'a'
 	RET	C
 	CP	'z'+1
 	RET	NC
 	SUB	020H
 	RET
-;(10)
+;@10
 CAP2:
 	CALL	CAP
 CAP3:				;
@@ -665,7 +666,7 @@ KILLW2:
 	RET	Z
 	CCF
 	RET
-
+;@10
 CHKATT:
 	PUSH	HL
 	LD	DE,00BH
@@ -983,7 +984,7 @@ SETTMSX:			;FCBに日付時刻をセットする
 	LD	(IY+20),A	;(FCB)ファイルを最後に変更した日付
 	LD	(IY+21),H
 	RET
-;(16)
+;@16
 PUSHRR:
 	LD	(SETSEQ_SWC_RND),A
 	LD	(SETSEQ_SWC_SEQ_RR),HL
@@ -991,21 +992,7 @@ PUSHRR:
 	LD	(RR_BUF_HL),HL
 	LD	(RR_BUF_A),A
 	RET
-;(14)
-GET_CPM_R_SIZE:		;バイト単位からCP/Mのレコード単位を求める（1レコード=128バイト）
-	ADD	A,A		;in BHLA => out AHL
-	ADC	HL,HL
-	RR	B
-	OR	A
-	LD	A,B		;ここでフラグは変化しない
-	RET	Z
-	INC	L		;INC AHL
-	RET	NZ		;
-	INC	H		;
-	RET	NZ		;
-	INC	A		;
-	RET
-;(18)
+;@18
 INIT_RND:
 	LD	A,0CDH		;CALL ????
 	LD	HL,POPRR
@@ -1015,13 +1002,13 @@ GET_RR_AHL:
 	LD	H,(IY+34)	;
 	LD	A,(IY+35)	;
 	RET
-;(10)
+;@10
 SET_RR_AHL:
 	LD	(IY+33),L	;(FCB)Random record
 	LD	(IY+34),H	;
 	LD	(IY+35),A	;
 	RET
-;(17)
+;@17
 SETSEQ:
 	CALL	SETSEQ1
 POPRR:
@@ -1033,7 +1020,7 @@ POPRR:
 	POP	HL
 	POP	AF
 	RET
-;(20)
+;@20
 GET_RR_BCDE:			;BCDE=Random record
 	LD	E,(IY+33)	;(FCB)ランダムレコード
 	LD	D,(IY+34)
@@ -1064,7 +1051,7 @@ SETSEQ1:
 	POP	AF
 	RET
 
-;(23)
+;@23
 RBXEND:				;レコード数だけランダムレコードを進める
 	LD	DE,0		;進めるレコード数(RBSIZE)
 RBSIZE	EQU	$-2
@@ -1077,6 +1064,20 @@ RBSIZE	EQU	$-2
 	BIT	7,(IY+32)	;(FCB)カレントレコード
 	RET	NZ
 	INC	(IY+36)
+	RET
+;@14
+GET_CPM_R_SIZE:		;バイト単位からCP/Mのレコード単位を求める（1レコード=128バイト）
+	ADD	A,A		;in BHLA => out AHL
+	ADC	HL,HL
+	RR	B
+	OR	A
+	LD	A,B		;ここでフラグは変化しない
+	RET	Z
+	INC	L		;INC AHL
+	RET	NZ		;
+	INC	H		;
+	RET	NZ		;
+	INC	A		;
 	RET
 FILE_E:
 

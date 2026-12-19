@@ -100,6 +100,13 @@ MIT License のオープンソースです。
 
 X1/turbo/Z、MZ-700/1500、PC-8801mkIISR、MSXどれも互換BIOS(ROM)及び互換フォントが存在するために実機を持っていなくてもエミュレータで楽しめます。
 
+最近はウェブブラウザで動作しBIOSやフォントを内蔵してすぐに楽しめるものが出ています。
+
+X1/turbo/Z: [X millennium Web](https://x1.onoda-pro.com/xmillennium)  
+MZ-1500: [WebMZ-1500](https://mzakd.cool.coocan.jp/webmz1500/index.html)  
+PC-8801: [WebQ88](https://uraraworks.github.io/WebQ88/)  
+MSX: [WebMSX](https://webmsx.org/) / [WebMSX(C-BIOS)](https://webmsx.org/cbios/)  
+
 ## X1/turbo/Z
 
 X1エミュレータ環境を整える  
@@ -119,10 +126,16 @@ https://xmil106.web.fc2.com/toppage.html
 X millennium  
 https://turboz.to/
 
-X millennium Web
+X millennium Web  
 https://x1.onoda-pro.com/xmillennium
 
 X millennium Webはブラウザ上で動作します。
+BIOS、フォント共に内蔵しているのでページを開くだけでOKです。
+
+RetroPC Emu  
+https://emu.wildtree.jp/
+
+RetroPC Emuはブラウザ上で動作します。
 
 ### 互換BIOS(ROM)
 
@@ -158,6 +171,20 @@ http://takeda-toshiya.my.coocan.jp/common/index.html
 
 フロッピーディスクに対応しているエミュレータです。
 
+WebMZ-1500  
+https://mzakd.cool.coocan.jp/webmz1500/index.html
+
+WebMZ-1500はブラウザ上で動作します。
+BIOS、フォント共に内蔵しているのでページを開くだけでOKです。
+
+MZ-1500 Open Emulator  
+https://github.com/hiromsa/mz1500-open-emulator
+
+RetroPC Emu  
+https://emu.wildtree.jp/
+
+RetroPC Emuはブラウザ上で動作します。
+
 ### 互換BIOS(ROM)
 
 MZ-NEW MONITOR ＲＯＭイメージファイル
@@ -165,11 +192,24 @@ MZ-NEW MONITOR ＲＯＭイメージファイル
 MZ700WIN関連ファイル再配布所  
 http://mzakd.cool.coocan.jp/mz-memories/mz700win.html##6
 
+
+### MZ-1500用互換ROM
+
+QDを扱う場合はMZ-1500用互換ROMが必要です。
+
+MZ-1500 AI Lab / MZ-1500用互換ROM  
+https://mzakd.cool.coocan.jp/
+
+互換モニタROM  
+https://github.com/hiromsa/mz1500-open-monitor
+
 ### 互換フォント
 
 MZ-700WIN /EmuZ-700フォントデータの作成  
 http://mzakd.cool.coocan.jp/starthp/subpage15.html
 
+互換フォントROM  
+https://github.com/hiromsa/mz1500-open-font
 
 ## PC-8801mkIISR
 
@@ -194,6 +234,17 @@ http://retropc.net/pi/xm8/index.html
 
 互換BIOS(ROM)で使う場合は以下のダミーROMも必要になります。  
 https://github.com/tablacus/LSX-Dodgers/issues/18
+
+WebQ88  
+https://uraraworks.github.io/WebQ88/
+
+WebQ88はブラウザ上で動作します。
+BIOS、フォント共に内蔵しているのでページを開くだけでOKです。
+
+RetroPC Emu  
+https://emu.wildtree.jp/
+
+RetroPC Emuはブラウザ上で動作します。
 
 ### 互換BIOS(ROM)
 
@@ -266,14 +317,14 @@ MS-DOS系のフォーマットがなさそうなので今のところLSX-Dodgers
 |エミュレータ|2D|2DD|2HD|2HD(1.44)|HDD|RAMDISK|リモート|
 |--|--|--|--|--|--|--|--|
 |eX1/eX1twin|D88| - | - | - |LD-hdd|G:48K/E:320K| - |
-|eX1turbo/eX1turboZ|D88|D88/dsk|D88/img/xdf| - |LD-hdd|G:48K/E:320K/F:512K| - |
+|eX1turbo/eX1turboZ|D88|D88/dsk|D88/img/xdf|D88/img/xdf|LD-hdd|G:48K/E:320K/F:512K| - |
 |Xmil106(X1)|D88|D88| - | - |LD-hdd|G:48K/E:16M|RLC/RLS|
 |Xmil106(turbo/Z)|D88|D88|D88|D88|LD-hdd|G:48K/F:512K/E:16M※2|RLC/RLS|
 |X millennium Web|D88|D88|D88|D88|LD-hdd|G:48K/F:512K/E:16M※2| - |
 |EmuZ-700|D88|D88/dsk| - | - | - |C:32K/F:64K/E:16M※2| - |
 |EmuZ-1500|D88|D88/dsk| - | - | - |G:24K/C:32K/F:64K/E:16M| - |
 |M88|D88|D88|D88|D88| - |F:128K| - |
-|ePC-8801ma|D88|D88/dsk(※1)|D88/img/xdf(※1)| - | - |F:128K| - |
+|ePC-8801ma|D88|D88/dsk(※1)|D88/img/xdf(※1)|D88/img/xdf(※1)| - |F:128K| - |
 |X88000|D88| - | - | - | - |F:256K| - |
 
 ※1 2HD機の実機ROMか疑似ROMに改修が必要  

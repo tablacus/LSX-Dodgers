@@ -132,7 +132,7 @@ _SYS27:		;(BDOS)ランダムブロック読み込み
 	BIT	4,(IY+13)	;(FCB)属性(アトリビュート)
 	JP	NZ,RBRDIR	;ディレクトリ
 	CALL	RBX0
-	JP	C,RBRERR
+	JR	C,RBRERR
 	CALL	RBX1
 	CALL	NC,RBX1R
 	JP	C,RBRERR1
@@ -160,7 +160,7 @@ RBR1:
 	CALL	RBX2
 	JR	Z,RBRB
 	CALL	RBXA
-	JP	C,RBRERR
+	JR	C,RBRERR
 	PUSH	BC
 	LDIR
 	LD	(DTAX),DE
@@ -176,7 +176,7 @@ RBRB:
 	DB	03EH    ;LD A,??
 	AND	A
 	CALL	NZ,RBRWB
-	JP	C,RBRERR
+	JR	C,RBRERR
 	CALL	RBXC
 	JR	Z,RBREND
 	PUSH	BC
@@ -209,7 +209,7 @@ RBRDIR:
 	INC	A
 	LD	(RBRA_SWC),A
 	JR	RBREND0
-;(15)
+;@15
 RBX0:
 	LD	HL,(_DTA)
 	LD	(DTAX),HL
@@ -235,7 +235,8 @@ RBX1:				;ファイルサイズとランダムレコードを比べる
 	SBC	A,B
 	POP	DE
 	RET
-RBX1R:				;(8)
+;@8
+RBX1R:
 	LD	B,A
 	OR	C
 	EX	DE,HL	;BCDE=File byte	HL=Record byte
@@ -244,7 +245,7 @@ RBX1R:				;(8)
 	RET	NZ
 	SCF
 	RET
-
+;@31
 RBX2:				;Cluster settings
 	LD	H,(IY+34)	;(+33)(FCB)ランダムレコード
 	LD	C,(IY+35)
@@ -298,7 +299,7 @@ RBXA2:
 	LD	DE,(DTAX)
 	POP	BC
 	RET
-
+;@24
 RBXB:
 	LD	HL,(DTAX)
 	LD	DE,(_CLPS)
@@ -314,7 +315,7 @@ RBXB2:
 	LD	A,B
 	OR	A
 	RET
-;(12)
+;@12
 RBXC:
 	LD	BC,(LEFTX)
 	LD	A,(SECSZ_H)	;1024=4 / 512=2 / 256=1
@@ -453,7 +454,7 @@ SETSEQ_SWC_SEQ_RR	EQU $-2
 	POP	BC
 	RET
 
-;(22)
+;@22
 INIT_SEQ:
 	LD	A,1		;LD BC,????
 	LD	HL,SETSEQ
