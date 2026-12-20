@@ -6,7 +6,7 @@
 ;	エスケープ／コントロールコード処理（ESC / CTRL / SCR など）を実装
 
 AT_VRAM:
-	ORG	0F000H,AT_VRAM-OFFSET
+	ORG	VRAMORG,AT_VRAM-OFFSET
 ESC1:
 	LD	A,E
 	CP	'A'

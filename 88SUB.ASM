@@ -431,6 +431,96 @@ RDFDC:
 
 	ORG	$$+OFFSET,$$	;$DEPHASE
 AT_DSSE:
+
+;	高速RAMのない機種・モード（PC-8801mkII、PC-8801MA などの V1S）では
+;	0F000H以降はメインRAMだけで、テキストDMAもメインRAMを読む。
+;	そのときはテキストを NOFASTTV に置き、TPAをその下までにする。
+;	画面制御のコードはどちらでも VRAMORG（メインRAM）で動く。
+;	PC-88VA/VA2 はポート30Hのbit1=1（白黒）で属性の読み方が変わり、
+;	E8H が赤いセミグラフィックになるので、高速RAMがあるときはカラー
+;	（30H=01H）にする。高速RAMがないときは白黒（30H=03H、CRTC 13H、
+;	属性00H）。PC-8801MA の V1S ではディスク起動からのカラーは表示されない。
+
+CHKFAST:			;メインRAM F3C8H の値を高速RAM側から書き換えて、
+	IN	A,(032H)	;メインRAMが変わればひとつのRAM（FASTTV=0）
+	OR	010H
+	OUT	(032H),A
+	LD	HL,0F3C8H
+	LD	B,(HL)
+	AND	0EFH
+	OUT	(032H),A
+	LD	A,B
+	CPL
+	LD	(HL),A
+	LD	C,A
+	IN	A,(032H)
+	OR	010H
+	OUT	(032H),A
+	LD	A,(HL)
+	LD	(HL),B
+	SUB	C		;ひとつのRAMなら0、ふたつなら2B+1（0にならない）
+	LD	(FASTTV),A
+	IN	A,(032H)
+	AND	0EFH		;高速RAMアクセスモード/高速RAM
+	OUT	(032H),A
+	RET
+
+TVTOP:				;HL=テキストの先頭
+	LD	HL,0F3C8H
+	LD	A,(FASTTV)
+	OR	A
+	RET	NZ
+	LD	HL,NOFASTTV
+	RET
+
+TVATTR:				;DE=テキストクリアの属性
+	LD	DE,080E8H
+	LD	A,(FASTTV)
+	OR	A
+	RET	NZ
+	LD	E,0
+	RET
+
+MODE30:				;A=ポート30Hの値
+	LD	A,(FASTTV)
+	OR	A
+	LD	A,1
+	JR	NZ,MODE30A
+	LD	A,3
+MODE30A:
+	OUT	(030H),A
+	RET
+
+CRTCATTR:			;CRTCリセットの5番目のパラメータ（属性モード）
+	LD	A,(FASTTV)
+	OR	A
+	LD	A,053H
+	JR	NZ,CRTCAT1
+	LD	A,013H
+CRTCAT1:
+	OUT	(050H),A
+	RET
+
+BDOSTOP:			;A=0C3H。TPAの終わりに JP BDOS を置き、HL=そのアドレス
+	LD	HL,VRAMORG-3
+	LD	C,A
+	LD	A,(FASTTV)
+	OR	A
+	LD	A,C
+	JR	NZ,BDOST1
+	LD	HL,NOFASTTV-3
+BDOST1:
+	PUSH	HL
+	LD	(HL),A
+	INC	HL
+	LD	(HL),BDOS%256
+	INC	HL
+	LD	(HL),BDOS/256
+	POP	HL
+	RET
+
+FASTTV:	DB	0
+
 INITE:
 	DS	BDOS-INITE
 	JP	BDOS_RF
