@@ -6,10 +6,12 @@
 
 WBOOT1:
 	LD	SP,(SYSTEM+1)
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
 	IN	A,(032H)
 	OR	10H		;高速RAMアクセスモードOFF
 	OUT	(032H),A
-
+#ENDIF
 	LD	A,IVRTC/256
 	LD	HL,_KEYD
 	LD	(HL),0		;必ずBDOS0+13Hが「0」になるようにする

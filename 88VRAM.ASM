@@ -5,8 +5,11 @@
 ;	88のテキストVRAM（TVRAMTOP）を扱う画面制御
 ;	エスケープ／コントロールコード処理（ESC / CTRL / SCR など）を実装
 
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
 AT_VRAM:
 	ORG	VRAMORG,AT_VRAM-OFFSET
+#ENDIF
 ESC1:
 	LD	A,E
 	CP	'A'

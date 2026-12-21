@@ -22,11 +22,15 @@ INT	EQU	0
 INTCTCE	EQU	0
 INTCTC2	EQU	0
 
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+BDOS_RF	EQU	BDOS0
+#ELSE			;高速RAMがある
 BDOS_RF:
 	IN	A,(032H)
 	OR	010H		;高速RAMアクセスモード/メインRAM
 	OUT	(032H),A
 	JP	BDOS0
+#ENDIF
 
 _SYS0A:		;(BDOS)文字列入力
 	PUSH	BC
@@ -184,10 +188,13 @@ RTCCLK:
 	RET
 
 PRINT:
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
 	IN	A,(032H)
 	PUSH	AF
 	AND	0EFH		;高速RAMアクセスモード/高速RAM
 	OUT	(032H),A
+#ENDIF
 	PUSH	BC
 	PUSH	HL
 	LD	A,000H		;自己書き換え
@@ -208,8 +215,11 @@ ANK:
 PRINTE5:
 	POP	HL
 	POP	BC
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
 	POP	AF
 	OUT	(032H),A
+#ENDIF
 	XOR	A
 	RET
 
@@ -300,7 +310,9 @@ GETL1V:
 	LD	D,A
 	CALL	LOC1
 	LD	C,L
-	LD	B,H		;テキストがF3C8H以外（高速RAMなし）でも読めるように
+	LD	A,H
+	OR	030H
+	LD	B,A
 	LD	E,D
 	LD	HL,KBUF
 GETL2:
@@ -342,13 +354,16 @@ INKEY1:
 
 CHKEY:
 	PUSH	BC
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
 	IN	A,(032H)
 	PUSH	AF
 	AND	0EFH		;高速RAMアクセスモード/高速RAM
 	OUT	(032H),A
+#ENDIF
 	IN	A,(8)		;6:SHIFT,7:CTRL
 	LD	C,A
-	LD	A,(00EH)
+	IN	A,(00EH)
 	BIT	3,A
 	JR	NZ,CHKEYRSHIFT
 	RES	6,C
@@ -396,17 +411,24 @@ CHKEY4:
 	JR	Z,CHKEY3
 CHKEY5:
 	POP	HL
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
 	POP	BC
 	LD	C,A
 	LD	A,B
 	OUT	(032H),A
 	LD	A,C
+#ENDIF
 	POP	BC
 	OR	A
 	LD	(_KEYD),A
 	RET
 
 SCRN:
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+	LD	A,(BC)
+	RET
+#ELSE			;高速RAMがある
 	PUSH	HL
 	IN	A,(032H)
 	LD	H,A
@@ -419,6 +441,7 @@ SCRN:
 	LD	A,L
 	POP	HL
 	RET
+#ENDIF
 
 VBLANK:
 	PUSH	AF
@@ -588,15 +611,22 @@ CONSTX:
 ;	A  : 10進数
 ;------------------------
 BCD:
-	LD	C,A
-	AND	0F0H	;10の位
-	RRCA
-	LD	B,A
-	RRCA
-	RRCA
-	ADD	A,B
-	LD	B,A
-	LD	A,C
-	AND	00FH	;1の位
-	ADD	A,B
+	LD	B,A		;B = 16X + Y
+	AND	0F0H		;A = 16X
+	RRCA			;A = 8X
+	RRCA			;A = 4X
+	LD	C,A		;C = 4X
+	RRCA			;A = 2X
+	ADD	A,C		;A = 6X
+	SUB	B		;A = -10X - Y
+	NEG			;A = 10X + Y
 	RET
+
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
+TRAP38:
+	IN	A,(032H)
+	OR	010H		;高速RAMアクセスモード/メインRAM
+	OUT	(032H),A
+	JP	TRAP38_
+#ENDIF

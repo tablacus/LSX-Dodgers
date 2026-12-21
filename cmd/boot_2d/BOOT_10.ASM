@@ -2,33 +2,60 @@
 ; 役割：セクタ10に置く共通ファイルローダー。X1とPC-8801でディスク読み込み部分を切り替える。
 ;	デュアルブート sector 10
 ;
+	ORG	LOADER
+; 検索する8.3形式ファイル名。PC-8801起動時は2文字が"88"にパッチされる。
+FNAME:
+	DB	"LD      BIN"
+PFNAME88	EQU	FNAME+2
+;	DB	"LD88    BIN"	;PC-8801高速RAMあり
+;	DB	"LD8X    BIN"	;PC-8801高速RAMなし
+	DB	0
 
-; PC-8801拡張ディスク読み込みルーチンのアドレス上位バイト（70H）。
-READDISKEX_H	EQU	070H
+STACK	EQU	08240H
+READDISKEX	EQU	509EH
+; セクタ10に置く共通ファイルローダーのアドレス
+LOADER	EQU	08000H
+; ディスクサブシステムがブートセクタを読み込んでいるエリア
+DSS_BOOT	EQU	05000H
+; ディレクトリエントリを読み込む作業バッファ。(ディスクサブシステム)
+DSS_BUF		EQU	05100H
 ; ディレクトリエントリを読み込む512バイト作業バッファ。
-DTBUF		EQU	08400H
+DTBUF		EQU	08640H
 ; FATを格納するバッファの先頭アドレス。
-FATBF		EQU	0F800H
-
-PUTDAT_A_0	EQU	0C0F9H
+FATBF		EQU	08240H
 
 ; PC-8801のディスクサブシステムとのコマンド／データ送受信に使用するBIOSエントリ。
 ;	BIOS ROM(PC-8801)
 
 ; ディスクサブシステムへコマンドを送るBIOSルーチン。
-PUTCOM		EQU	037CCH
+BIOS_PUTCOM		EQU	037CCH
 ; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-PUTDAT		EQU	037D2H
+BIOS_PUTDAT		EQU	037D2H
 ; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-GETDAT		EQU	03847H
+BIOS_GETDAT		EQU	03847H
 
-	ORG	0FD00H
 ; X1起動入口。IPL ROMを有効にしてから共通ローダーへ進む。
 EXEC:				;Start X1
 	LD	A,01DH
 	OUT	(0),A		;IPL ROM ON(X1)
-; PC-8801起動入口。X1とは異なり、IPL ROM切り替えを行わずファイル読み込みへ進む。
+	JR	EXEC_COMMON
+; PC-8801起動入口。
 EXEC88:				;Start 88
+				;ファイル名を LD88.BIN にする
+	CALL	CHKFAST
+	LD	H,L		;高速ROMあり HL="88"
+	JR	NZ,EXEC88_FASTROM
+	LD	H,'X'		;高速ROMなし HL="8X"
+EXEC88_FASTROM:
+	LD	(PFNAME88),HL
+				;セクタ読み込みを88に差し替える
+	DB	03EH		;LD A,?
+	PUSH	AF
+	LD	(READ_DISK),A
+	DB	021H		;LD HL,??
+	LD	A,0DH		;エグゼキュート
+	LD	(PREAD_DISK1),HL
+EXEC_COMMON:
 	LD	DE,1		;FATを読み込む
 	LD	HL,FATBF
 	LD	A,2
@@ -94,28 +121,20 @@ RDD1:
 	CP	0FH
 	JR	C,RDD1
 
-; PC-8801では64K RAMモード値を使用するための切り替え候補（コメントアウト）。
-;	LD	A,022H		;64K RAMモード(88)
 	LD	A,01EH		;IPL ROM OFF(X1)
-; 起動時にX1用／PC-8801用のメモリモード値を書き換える位置。
-PC88RAM	EQU	$-1
-	OUT	(031H),A
+	IN	A,(0)
 				;BSAVE形式
-	LD	HL,(DTBUF+5)	;実行アドレス
-	PUSH	HL
 	LD	HL,(DTBUF+3)	;終了アドレス
 	LD	DE,(DTBUF+1)	;開始アドレス
-	SBC	HL,DE		;CF=0のはず
-	LD	B,H		;BC=バイナリデータのサイズ
-	LD	C,L
-	LD	HL,DTBUF+7	;実際のバイナリデータ
-	ADD	HL,BC
-	EX	DE,HL
-	ADD	HL,BC
-	EX	DE,HL
+	OR	A		;念のためCFクリア
+	SBC	HL,DE		;HL = 終了 - 開始
+	LD	B,H
+	LD	C,L		;BC = 転送バイト数
 	INC	BC
-	LDDR			;バッファから開始アドレスに転送
-	RET
+	LD	HL,DTBUF+7	;転送元（バイナリデータ先頭）
+	LDIR			;バッファから開始アドレスに転送
+	LD	HL,(DTBUF+5)	;実行アドレス
+	JP	(HL)
 
 ; FAT12のエントリから、DEで指定されたクラスタの次クラスタ番号を取得する。
 GNCL:
@@ -194,8 +213,10 @@ READ_DISK:
 ;	LD	A,0DH		;エグゼキュート
 PREAD_DISK1	EQU $-2
 	CALL	PUTCOM
-	LD	A,READDISKEX_H
-	CALL	PUTDAT_A_0
+	LD	A,HIGH READDISKEX
+	CALL	PUTDAT
+	LD	A,LOW READDISKEX
+	CALL	PUTDAT
 	LD	A,E		;クラスタ番号
 	CALL	PUTDAT
 	LD	A,D		;クラスタ番号
@@ -206,7 +227,7 @@ PREAD_DISK1	EQU $-2
 
 	LD	A,0BH		;センドメモリ2
 	CALL	PUTCOM
-	LD	A,050H		;開始アドレスH
+	LD	A,HIGH DSS_BUF	;開始アドレスH
 	CALL	PUTDAT_A_0
 	LD	A,B		;バイト数H
 	ADD	A,A
@@ -222,10 +243,96 @@ TRANS10:
 	RET	PO
 	JR	TRANS10
 
-	DS	0FDF4H-$
-; 検索する8.3形式ファイル名。PC-8801起動時は2文字が"88"にパッチされる。
-FNAME:
-	DB	"LD      BIN"
-PFNAME88	EQU	FNAME+2
-;	DB	"LD88    BIN"
+PUTDAT_A_0:
+	CALL	PUTDAT
+	XOR	A
+	JP	PUTDAT
+
+CHKFAST:			;メインRAM F3C8H の値を高速RAM側から書き換えて、
+	IN	A,(032H)	;メインRAMが変わればひとつのRAM（FASTTV=0）
+	OR	010H
+	OUT	(032H),A
+	LD	HL,0F3C8H
+	LD	B,(HL)
+	AND	0EFH
+	OUT	(032H),A
+	LD	A,B
+	CPL
+	LD	(HL),A
+	LD	C,A
+	IN	A,(032H)
+	OR	010H
+	OUT	(032H),A
+	LD	A,(HL)
+	LD	(HL),B
+	LD	L,'8'
+	SUB	C		;ひとつのRAMなら0、ふたつなら2B+1（0にならない）
+	RET	Z
+	IN	A,(032H)
+	OR	010H		;高速RAMアクセスモードOFF
+	OUT	(032H),A
+	RET
+
+;	コマンド送信
+PUTCOM:
+	PUSH	AF
+	LD	A,00FH
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+	POP	AF
+;	通常ハンドシェイク（ホストが送信）
+PUTDAT:
+	PUSH	AF
+PUTDAT1:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	AND	2		;RFD
+	JR	Z,PUTDAT1
+	LD	A,00EH		;ATN=0
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+	POP	AF
+	OUT	(0FDH),A	;標準状態ではサブシステムへのデータ送信ポート
+	PUSH	AF
+	LD	A,9		;DAV=1
+	OUT	(0FFH),A
+PUTDAT2:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	AND	4		;DAC
+	JR	Z,PUTDAT2
+
+	LD	A,8		;DAV=0
+	OUT	(0FFH),A
+PUTDAT3:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	AND	4		;DAC
+	JR	NZ,PUTDAT3
+	POP	AF
+	RET
+
+;	通常ハンドシェイク（ホストが受信）
+GETDAT:
+	LD	A,00BH		;RFD=1
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+GETDAT1:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	RRCA			;DAV
+	JR	NC,GETDAT1
+
+	LD	A,00AH		;RFD=0
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+
+	IN	A,(0FCH)	;標準状態ではサブシステムからのデータ受信ポート
+	PUSH	AF
+	LD	A,00DH		;DAC=1
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+
+GETDAT2:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	RRCA			;DAV
+	JR	C,GETDAT2
+
+	LD	A,00CH		;DAC=0
+	OUT	(0FFH),A
+	POP	AF
+	RET
+
+	DS	081FFH-$
 	DB	0

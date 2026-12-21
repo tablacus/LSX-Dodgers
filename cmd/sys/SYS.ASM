@@ -39,7 +39,7 @@ MSX_IPL	EQU	0C000H
 	ORG	00100H
 	JP	START
 TITLE:
-	DB	"systemcopy v1.08"
+	DB	"systemcopy v1.09"
 	DB	CR,LF,"$"
 USAGE:
 	DB	"usage:"
@@ -713,9 +713,7 @@ FNAME:
 SA:
 	DI
 	LD	IX,IPL
-	OUT	(C),A
-	LD	A,82H
-	OUT	(0),A
+	DS	6
 	LD	BC,3000H+36
 	IN	A,(C)
 INIT_DRV:

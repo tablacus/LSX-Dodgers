@@ -2,7 +2,7 @@
 ;	LSX-Dodgers FILE
 
 ;	パス解析（FILE）、ディレクトリ検索（SOPEN / NOPEN）などのファイルシステム下位ルーチン
-;	【注意】バイナリサイズを下位1バイトを0丁度に調整する必要あり(X1/88/M7)
+;	【注意】バイナリサイズを下位1バイトを0丁度に調整する必要あり(X1/88SR/M7)
 
 CHECK_FILE_SIZE	EQU	FILE_E-FILEC
 FILEC:
@@ -563,8 +563,8 @@ CLPAT2	EQU	$-1
 CAP4:
 	LD	A,0E5H
 	RET
-;	DS	0		;keep size/addresses up to DISKVE($F323) (X1/88/M7)
-					;for X1/88/M7 ワークエリア CHECK_F323
+;	DS	0		;keep size/addresses up to DISKVE($F323) (X1/88SR/M7)
+					;for X1/88SR/M7 ワークエリア CHECK_F323
 	DW	_DISKE+1		;DISKVE($F323)
 	DW	_BREAK+1		;BREAKV($F325)
 

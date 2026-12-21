@@ -1,7 +1,7 @@
 ;
 ; BPBINFO Gaku
 ;
-; BPB‚Ìî•ñ‚ð•\Ž¦‚·‚é
+; BPBã®æƒ…å ±ã‚’è¡¨ç¤ºã™ã‚‹
 ; LSX-Dodgers/MSX-DOS/MSX-DOS2
 ;
 SYSTEM	EQU	00005H
@@ -10,40 +10,40 @@ FCB2	EQU	0006CH
 DTA1	EQU	00080H
 
 	ORG 00100H
-	JP	START		;0C3H‚ÍZ80‚Å‚ÍJP‚¾‚ªAi8086‚Å‚ÍRET‚È‚Ì‚Å
-START:				;ŠÔˆá‚¦‚ÄMS-DOSŠÂ‹«‚ÅŽÀs‚µ‚Ä‚à‘¦I—¹‚Å‚«‚é
+	JP	START		;0C3Hã¯Z80ã§ã¯JPã ãŒã€i8086ã§ã¯RETãªã®ã§
+START:				;é–“é•ãˆã¦MS-DOSç’°å¢ƒã§å®Ÿè¡Œã—ã¦ã‚‚å³çµ‚äº†ã§ãã‚‹
 	LD	DE,MSG_TITLE
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB
-	LD	C,01AH		;SETDTA ƒfƒBƒXƒN“]‘—ƒAƒhƒŒƒX‚ÌÝ’è CP/M
+	LD	C,01AH		;SETDTA ãƒ‡ã‚£ã‚¹ã‚¯è»¢é€ã‚¢ãƒ‰ãƒ¬ã‚¹ã®è¨­å®š CP/M
 	CALL	SYSTEM
 
 	LD	A,(FCB1)
 	OR	A
 	JR	NZ,DRVOK
 	LD	DE,MSG_USAGE
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 	JP	0
 DRVOK:
 	LD	E,A
 	PUSH	DE
-	LD	C,01BH		;ALLOC ƒfƒBƒXƒNî•ñ‚ÌŠl“¾
+	LD	C,01BH		;ALLOC ãƒ‡ã‚£ã‚¹ã‚¯æƒ…å ±ã®ç²å¾—
 	CALL	SYSTEM
 	POP	HL
 	DEC	L
-	LD	H,1		;1ƒZƒNƒ^
+	LD	H,1		;1ã‚»ã‚¯ã‚¿
 	LD	DE,0
-	LD	C,02FH		;RDABS ˜_—ƒZƒNƒ^‚Ì“Ç‚Ýo‚µ
+	LD	C,02FH		;RDABS è«–ç†ã‚»ã‚¯ã‚¿ã®èª­ã¿å‡ºã—
 	PUSH	HL
 	CALL	SYSTEM
 	POP	HL
 	OR	A
 	JR	Z,READOK
 	PUSH	HL
-	LD	C,06FH		;MSX-DOS ‚Ìƒo[ƒWƒ‡ƒ“”Ô†‚ÌŠl“¾(_DOSVER)
+	LD	C,06FH		;MSX-DOS ã®ãƒãƒ¼ã‚¸ãƒ§ãƒ³ç•ªå·ã®ç²å¾—(_DOSVER)
 	CALL	SYSTEM
 	POP	HL
 	JR	C,ERROR		;CP/M
@@ -51,33 +51,44 @@ DRVOK:
 	CP	2
 	JR	C,ERROR		;MSX-DOS1
 	LD	A,L
-	LD	B,1		;1ƒZƒNƒ^
+	LD	B,1		;1ã‚»ã‚¯ã‚¿
 	LD	DE,0
 	LD	HL,0
-	LD	C,73H		;RDDRV ƒZƒNƒ^’¼Ú“Ç‚Ýo‚µ(Nextor)
+	LD	C,73H		;RDDRV ã‚»ã‚¯ã‚¿ç›´æŽ¥èª­ã¿å‡ºã—(Nextor)
 	CALL	SYSTEM
 	OR	A
 	JR	Z,READOK
 ERROR:
 	LD	DE,MSG_ERROR
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 	JP	0
 READOK:
 	LD	DE,BS_JmpBoot
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
+	LD	IY,BPB
+	CALL	CHECK_BPB
+	JR	NC,BPB_OK
+	LD	IY,BPB+64
+	CALL	CHECK_BPB
+	JP	C,0
+	LD	HL,BPB+64
+	LD	DE,BPB
+	LD	BC,64
+	LDIR
+BPB_OK:
 	LD	HL,BPB		;BS_JmpBoot
 	LD	B,3
 	CALL	PRHEXS
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BS_OEMName
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,BPB+3
@@ -85,22 +96,22 @@ READOK:
 	CALL	MSX
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_BytsPerSec
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+11)
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_SecPerClus
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+13)
@@ -108,22 +119,22 @@ READOK:
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_RsvdSecCnt
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+14)
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_NumFATs
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+16)
@@ -131,18 +142,18 @@ READOK:
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_RootEntCnt
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+17)
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+19)
@@ -151,7 +162,7 @@ READOK:
 	JR	Z,TotSec32
 
 	LD	DE,BPB_TotSec16
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+19)
@@ -160,7 +171,7 @@ READOK:
 	JR	TOTSECCRLF
 TotSec32:
 	LD	DE,BPB_TotSec32
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	A,(BPB+35)
@@ -180,51 +191,51 @@ TOTSECDEC:
 	CALL	PRDEC
 TOTSECCRLF:
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_Media
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	A,(BPB+21)
 	CALL	PRHEX
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_FATSz16
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+22)
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_SecPerTrk
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+24)
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BPB_NumHeads
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,(BPB+26)
 	CALL	PRDEC0
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	A,(BPB+38)	;BS_BootSig
@@ -232,7 +243,7 @@ TOTSECCRLF:
 	JP	NZ,0
 
 	LD	DE,BS_VolID
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,BPB+39
@@ -240,11 +251,11 @@ TOTSECCRLF:
 	CALL	PRHEXS
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BS_VolLab
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,BPB+43
@@ -252,11 +263,11 @@ TOTSECCRLF:
 	CALL	MSX
 
 	LD	DE,CRLF
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	DE,BS_FilSysType
-	LD	C,9		;STROUT •¶Žš—ño—Í CP/M
+	LD	C,9		;STROUT æ–‡å­—åˆ—å‡ºåŠ› CP/M
 	CALL	SYSTEM
 
 	LD	HL,BPB+54
@@ -265,9 +276,9 @@ TOTSECCRLF:
 
 	JP	0
 
-;•¶Žš—ñ‚ð•\Ž¦
+;æ–‡å­—åˆ—ã‚’è¡¨ç¤º
 ;in
-;HL : •¶Žš—ñ‚Ìæ“ªƒAƒhƒŒƒX
+;HL : æ–‡å­—åˆ—ã®å…ˆé ­ã‚¢ãƒ‰ãƒ¬ã‚¹
 MSX1:
 	CALL	CONOUT_A
 MSX:
@@ -278,10 +289,10 @@ MSX:
 	DJNZ	MSX1
 	RET
 
-;16i”‚ð•\Ž¦
+;16é€²æ•°ã‚’è¡¨ç¤º
 ;in
-;HL :•\Ž¦‚·‚é’l‚ÌƒAƒhƒŒƒX
-;B  :•\Ž¦ƒoƒCƒg
+;HL :è¡¨ç¤ºã™ã‚‹å€¤ã®ã‚¢ãƒ‰ãƒ¬ã‚¹
+;B  :è¡¨ç¤ºãƒã‚¤ãƒˆ
 PRHEXS:
 	LD	A,(HL)
 	INC	HL
@@ -292,9 +303,9 @@ PRHEXS:
 	POP	BC
 	DJNZ	PRHEXS
 	RET
-;16i”‚ð•\Ž¦
+;16é€²æ•°ã‚’è¡¨ç¤º
 ;in
-;A : •\Ž¦‚·‚é’l
+;A : è¡¨ç¤ºã™ã‚‹å€¤
 PRHEX:
 	LD	B,2
 	LD	(DECBF),A
@@ -311,15 +322,15 @@ PRHEX2:
 	DJNZ	PRHEX1
 	RET
 
-;10i”‚ð•\Ž¦
+;10é€²æ•°ã‚’è¡¨ç¤º
 ;in
-;HL : •\Ž¦‚·‚é’l
+;HL : è¡¨ç¤ºã™ã‚‹å€¤
 PRDEC0:
 	XOR	A
-;10i”‚ð•\Ž¦(24ƒrƒbƒg)
+;10é€²æ•°ã‚’è¡¨ç¤º(24ãƒ“ãƒƒãƒˆ)
 ;in
-;A  : •\Ž¦‚·‚é’l‚ÌãˆÊ8ƒrƒbƒg
-;HL : •\Ž¦‚·‚é’l‚Ì‰ºˆÊ16ƒrƒbƒg
+;A  : è¡¨ç¤ºã™ã‚‹å€¤ã®ä¸Šä½8ãƒ“ãƒƒãƒˆ
+;HL : è¡¨ç¤ºã™ã‚‹å€¤ã®ä¸‹ä½16ãƒ“ãƒƒãƒˆ
 PRDEC:
 	LD	E,A
 	LD	BC,0
@@ -363,25 +374,41 @@ DEC4:
 	JR	Z,DEC5
 	OR	030H
 DEC5:
-;ƒRƒ“ƒ\[ƒ‹o—Í
+;ã‚³ãƒ³ã‚½ãƒ¼ãƒ«å‡ºåŠ›
 ;in
-;A :•\Ž¦‚·‚é•¶Žš
+;A :è¡¨ç¤ºã™ã‚‹æ–‡å­—
 CONOUT_A:
 	PUSH	AF
 	PUSH	BC
 	PUSH	DE
 	PUSH	HL
 	LD	E,A
-	LD	C,2		;CONOUT ƒRƒ“ƒ\[ƒ‹o—Í CP/M
+	LD	C,2		;CONOUT ã‚³ãƒ³ã‚½ãƒ¼ãƒ«å‡ºåŠ› CP/M
 	CALL	SYSTEM
 	POP	HL
 	POP	DE
 	POP	BC
 	POP	AF
 	RET
+; BPBã®ç°¡æ˜“ç¢ºèª
+CHECK_BPB:
+	LD	A,(IY+11)	;BPB_BytsPerSec
+	OR	A
+	SCF
+	RET	NZ
+	LD	L,(IY+12)	;BPB_BytsPerSec
+	LD	A,4
+	CP	L
+	RET	Z		;1ã‚»ã‚¯ã‚¿1024ãƒã‚¤ãƒˆ
+	DEC	L		;ä»¥ä¸‹ã®ã‚»ã‚¯ã‚¿ã‚µã‚¤ã‚ºã«åˆè‡´ã—ãªã„å ´åˆã¯CF=1ã§ã‚¨ãƒ©ãƒ¼ã«ã™ã‚‹
+	RET	Z		;1ã‚»ã‚¯ã‚¿256ãƒã‚¤ãƒˆ
+	DEC	L
+	RET	Z		;1ã‚»ã‚¯ã‚¿512ãƒã‚¤ãƒˆ
+	SCF
+	RET
 
 MSG_TITLE:
-	DB	"bpbinfo v1.03",00DH,00AH
+	DB	"bpbinfo v1.04",00DH,00AH
 	DB	'$'
 CRLF:
 	DB	00DH,00AH

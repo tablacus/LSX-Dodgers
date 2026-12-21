@@ -18,7 +18,6 @@ START:
 	IM	2
 	LD	SP,START
 	CALL	INIT		;NZならAUTOEXECを実行
-	LD	SP,(SYSTEM+1)	;AUTOEXECの読み込みがTPAの終わりを越えないように（フラグは変わらない）
 	LD	HL,0
 	PUSH	HL
 	RET	Z
@@ -26,9 +25,24 @@ START:
 	JP	_COMANL
 
 INIT:
-	CALL	CHKFAST		;高速RAMの有無を調べ、高速RAMアクセスモード/高速RAM
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+	XOR	A
+	LD	(M88_FLG),A
 
-	CALL	TVTOP		;テキストをクリア
+	LD	HL,_DISKE+1
+	LD	(0F323H),HL	;DISKVE($F323)
+	LD	HL,_BREAK+1
+	LD	(0F325H),HL	;BREAKV
+#ELSE			;高速RAMがある
+	CALL	CHKFAST		;高速RAMの有無を調べる
+HALT1:
+	JR	Z,HALT1
+INIT_SET32:
+	IN	A,(032H)
+	AND	0EFH		;高速RAMアクセスモード/高速RAM
+	OUT	(032H),A
+#ENDIF
+	LD	HL,0F3C8H
 	CALL	TVATTR
 	LD	C,' '
 	LD	A,25
@@ -47,15 +61,16 @@ TVCL3:
 	DJNZ	TVCL3
 	DEC	A
 	JR	NZ,TVCL1
-
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+#ELSE			;高速RAMがある
 	LD	HL,AT_VRAM
 	LD	DE,VRAMORG
 	LD	BC,AT_VRAME-AT_VRAM
 	LDIR
-
 	IN	A,(032H)
 	OR	010H		;高速RAMアクセスモード/メインRAM
 	OUT	(032H),A
+#ENDIF
 INIT_CRTC:
 	CALL	MODE30		;80桁、カラー/白黒
 	LD	(WK30),A
@@ -84,7 +99,7 @@ INIT_CRTC:
 	OUT	(068H),A	;DMAC: Mode Set(Reset)
 	XOR	A
 	LD	(_WIDTH+1),A
-	CALL	TVTOP
+	LD	HL,0F3C8H
 	LD	(TVRAMTOP),HL
 	LD	C,064H
 	OUT	(C),L		;TVRAM LOW
@@ -220,7 +235,7 @@ SUBPG1:
 	LD	(00000H),A
 	LD	(00001H),HL	;IPL
 
-	CALL	BDOSTOP		;TPAの終わりに JP BDOS を置く
+	LD	HL,BDOS
 	LD	(00005H),A
 	LD	(00006H),HL	;BDOS
 
@@ -239,7 +254,11 @@ SUBPG1:
 	CALL	MSX
 INIT1:
 	DI
+#IF EXISTS NO_FASTRAM
+	LD	DE,0EF00H
+#ELSE
 	LD	DE,0FF00H
+#ENDIF
 	LD	B,SUBSYS%256
 	CALL	ZERO_MEMORY_DE
 
@@ -265,13 +284,91 @@ CALC_FATLN:	;FAT12のクラスタ数から必要なFATサイズを求める(セ�
 	SRL	A
 	RET
 
+;	PC-88VA/VA2 はポート30Hのbit1=1（白黒）で属性の読み方が変わり、
+;	E8H が赤いセミグラフィックになるので、高速RAMがあるときはカラー
+;	（30H=01H）にする。高速RAMがないときは白黒（30H=03H、CRTC 13H、
+;	属性00H）。PC-8801MA の V1S ではディスク起動からのカラーは表示されない。
+
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+TVATTR:				;DE=テキストクリアの属性
+	LD	DE,08000H
+	RET
+
+MODE30:				;A=ポート30Hの値
+	LD	A,3
+	OUT	(030H),A
+	RET
+
+CRTCATTR:			;CRTCリセットの5番目のパラメータ（属性モード）
+	LD	A,013H
+	OUT	(050H),A
+	RET
+
+#ELSE			;高速RAMがある
+CHKFAST:			;メインRAM F3C8H の値を高速RAM側から書き換えて、
+	IN	A,(032H)	;メインRAMが変わればひとつのRAM（FASTTV=0）
+	OR	010H
+	OUT	(032H),A
+	LD	HL,0F3C8H
+	LD	B,(HL)
+	AND	0EFH
+	OUT	(032H),A
+	LD	A,B
+	CPL
+	LD	(HL),A
+	LD	C,A
+	IN	A,(032H)
+	OR	010H
+	OUT	(032H),A
+	LD	A,(HL)
+	LD	(HL),B
+	SUB	C		;ひとつのRAMなら0、ふたつなら2B+1（0にならない）
+	ADD	A,0FFH
+	ADC	A,A
+	AND	1
+	LD	(M88_FLG),A
+	RET
+
+TVATTR:				;DE=テキストクリアの属性
+	LD	DE,080E8H
+	LD	A,(M88_FLG)
+	AND	1
+	RET	NZ
+	LD	E,0
+	RET
+
+MODE30:				;A=ポート30Hの値
+	LD	A,(M88_FLG)
+	AND	1
+	LD	A,1
+	JR	NZ,MODE30A
+	LD	A,3
+MODE30A:
+	OUT	(030H),A
+	RET
+
+CRTCATTR:			;CRTCリセットの5番目のパラメータ（属性モード）
+	LD	A,(M88_FLG)
+	AND	1
+	LD	A,053H
+	JR	NZ,CRTCAT1
+	LD	A,013H
+CRTCAT1:
+	OUT	(050H),A
+	RET
+#ENDIF
+
 AUTOD:	DB	"AUTOEXEC "
 AUTODV:	DB	"A:",0
 
+#IF EXISTS NO_FASTRAM
+INIMES:	DB	00CH,"LSX-Dodgers for PC-8801 v"
+#ELSE
 INIMES:	DB	00CH,"LSX-Dodgers for PC-8801mkIISR v"
+#ENDIF
 	DB	030H + VER_1, '.'
 	DB	030H + VER_2 ,030H + VER_3
-;	DB	''
+	DB	'a'
 	DB	" Gaku",0DH,0AH
 	DB	0
 

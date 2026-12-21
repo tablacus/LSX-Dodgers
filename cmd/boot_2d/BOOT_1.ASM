@@ -7,8 +7,6 @@ INCLUDE		"BOOT_10.EQU"
 
 ; PC-8801側でセクタ1が配置されるアドレス。X1用ブートヘッダもこの位置に置く。
 MAINADDR	EQU	0C000H
-; ディスクサブシステムがセクタ1を読み込んでおくサブシステム側メモリ上のアドレス。
-SUBADDR		EQU	05000H
 
 ; PC-8801のディスクサブシステム（サブCPU側）を操作するBIOSルーチン／ワークのアドレス。
 ;	ディスクサブシステム
@@ -20,9 +18,6 @@ SEEK_AND_WAIT	EQU	007D6H
 
 ; ディスクサブシステムの実行結果を確認するステータス格納位置。
 DSS_DATA	EQU	04000H
-
-; PC-8801メインCPU側へ転送するディスクサブシステム拡張ルーチンの配置先。
-DSS_TO		EQU	07000H
 
 ; ディスクコマンドの終了状態を通知するワーク。
 CMD_STATUS	EQU	07F14H
@@ -43,91 +38,85 @@ CMD_STATUS	EQU	07F14H
 	DB	"IPL     "
 	DB	"Sys"	;拡張子			※X1で起動するために"Sys"である必要がある
 	DB	020H	;パスワード(通常は20h)
-	DW	256	;データサイズ（下位,上位の順）
-	DW	EXEC	;読込アドレス（下位,上位の順）
+	DW	256	;データサイズ（下位,上位の順）1セクタという意味
+	DW	LOADER	;読込アドレス（下位,上位の順）
 	DW	EXEC	;実行アドレス（下位,上位の順）
 	DB	0	;年...西暦の下位2桁をBCD形式
 	DB	0	;月,曜日...上位4bitが月、下位が曜日
 	DB	0	;日...BCD形式
 	DB	0	;時...BCD形式
-	RST	0	;分...BCD形式
+	RET		;分...BCD形式
 	DB	0,9,0	;開始セクタ
 
-; PC-8801用：サブシステムから先読み済みのセクタ1内ルーチンをメインCPU側へコピーする。
-DISK_SUB_SYSTEM:
-; PC-8801のディスクサブシステム（サブCPU側）を操作するBIOSルーチン／ワークのアドレス。
-;	ディスクサブシステムの05000Hからセクタ1の内容が読み込まれているので転送する
-; 転送元ルーチンの、サブシステム側アドレスを表すオフセット定義。
-DSS	EQU	DISK_SUB_SYSTEM-07000H
+BIOS_PUTDAT_A_0:
+	CALL	BIOS_PUTDAT
+	XOR	A
+	JP	BIOS_PUTDAT
 
-	LD	HL,DSS_MAIN-MAINADDR+SUBADDR
-	LD	DE,DSS_TO
-	LD	BC,DSS_LAST-DSS_TO
-	LDIR
-	JP	MAIN
-				;88ブートプログラム
-; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを0FD00Hへ読み込む。
+;88ブートプログラム
+; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
 START:
 	DI
-	IN	A,(032H)
-	OR	010H		;高速RAMアクセスモードOFF
-	OUT	(032H),A
-
-	LD	SP,EXEC
+	LD	SP,STACK
 				;初期化
 	XOR	A		;イニシャライズ
-	CALL	PUTCOM
+	CALL	BIOS_PUTCOM
 	LD	A,017H		;セットサーフィスモード
-	CALL	PUTCOM
+	CALL	BIOS_PUTCOM
 	LD	A,7		;Bit3～Bit0 0:片面 1:両面
-	CALL	PUTDAT
-				;サブシステムの05000Hから読み込まれているDSSを実行しディスクサブシステムで1セクタ512バイトのデータを読めるようにする
+	CALL	BIOS_PUTDAT
+	JR	LOAD_LOADER
+BPB:
+	DS	040H-(BPB-MAINADDR)
+BPB_2D:
+	DB	0EBH,0FEH,090H	;BS_JmpBoot
+	DB	"LD      "	;BS_OEMName
+	DW	512		;BPB_BytsPerSec
+	DB	2		;BPB_SecPerClus
+	DW	1		;BPB_RsvdSecCnt
+	DB	2		;BPB_NumFATs
+	DW	112		;BPB_RootEntCnt
+	DW	720		;BPB_TotSec16
+	DB	0FDH		;BPB_Media
+	DW	2		;BPB_FATSz16
+	DW	9		;BPB_SecPerTrk
+	DW	2		;BPB_NumHeads
+	DW	0		;BPB_HiddSec(2バイト)
+	RET			;for MSX
+	DB	0,0,0
+LOAD_LOADER:			;LD88.BINを読み込むローダー(セクタ10)を読み込む
 	LD	A,0DH		;エグゼキュート
-	CALL	PUTCOM
-	LD	A,HIGH DSS
-	CALL	PUTDAT
-	LD	A,LOW DSS
-	CALL	PUTDAT
-				;LD88.BINを読み込むローダー(セクタ10)を読み込む
-	LD	A,02H		;リードデータ
-	CALL	PUTCOM
-	LD	A,1		;セクタ数
-	CALL	PUTDAT_A_0	;ドライブ番号
-	XOR	A		;トラック番号
-	CALL	PUTDAT
-	LD	A,10		;セクタ番号
-	CALL	PUTDAT
-				;読み込んだローダーを 0FD00H に移す
-	LD	A,03H		;センドデータ
-	CALL	PUTCOM
-	LD	HL,EXEC
-	LD	B,L		;L=0
-; セクタ10の256バイトを受信してメモリへ格納する。
-TRANS1:
-	CALL	GETDAT
-	LD	(HL),A
-	INC	HL
-	DJNZ	TRANS1
-				;PC-8801向けにローダーを調整する
-	LD	A,022H		;64K RAMモード
-	LD	(PC88RAM),A
-				;セクタ読み込みを88に差し替える
-	DB	03EH		;LD A,?
-	PUSH	AF
-	LD	(READ_DISK),A
-	DB	021H		;LD HL,??
-	LD	A,0DH		;エグゼキュート
-	LD	(PREAD_DISK1),HL
-				;ファイル名を LD88.BIN にする
-	DB	021H,"88"	;LD HL,"88"
-	LD	(PFNAME88),HL
+	CALL	BIOS_PUTCOM
+	LD	A,HIGH READDISKEX
+	CALL	BIOS_PUTDAT
+	LD	A,LOW READDISKEX
+	CALL	BIOS_PUTDAT
+	LD	A,9		;クラスタ番号
+	CALL	BIOS_PUTDAT_A_0
+	LD	A,1		;読み込みセクタ数
+	CALL	BIOS_PUTDAT
 
+	LD	A,0BH		;センドメモリ2
+	CALL	BIOS_PUTCOM
+	LD	A,HIGH DSS_BUF	;開始アドレスH
+	CALL	BIOS_PUTDAT_A_0
+	LD	BC,512
+	LD	A,B		;バイト数HL
+	CALL	BIOS_PUTDAT_A_0
+	LD	HL,LOADER
+; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
+TRANS1:
+	CALL	BIOS_GETDAT
+	LD	(HL),A
+	CPI			;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
+	JP	PE,TRANS1
 	JP	EXEC88
 
-; ここからはPC-8801のメインCPU上で動作する、512バイトセクタ読み込み用拡張ルーチン。
+MAINEND:
+	DS	256-98-(MAINEND-MAINADDR)
 DSS_MAIN:
-				;ディスクサブシステムで1セクタ512バイトのデータを読めるようにするルーチン
-	ORG	DSS_TO,DSS_MAIN-MAINADDR
+;ディスクサブシステムで1セクタ512バイトのデータを読めるようにするルーチン
+	ORG	DSS_BOOT+DSS_MAIN-MAINADDR,DSS_MAIN-MAINADDR
 ; PC-8801ディスクサブシステムから呼び出される拡張読み込みルーチン。要求値を受け取りFDCを操作する。
 READDISKEX:
 	RST	10H
@@ -172,7 +161,7 @@ FDCOMMAND:
 	POP	AF
 	ADD	A,A
 	LD	B,A		;バイト数H
-	LD	HL,05000H
+	LD	HL,DSS_BUF
 	LD	C,L
 ; FDCの割り込み／サービス要求を待ちながらデータを受信するループ。
 RDDISK1:
@@ -204,13 +193,4 @@ RDDISK4:
 	LD	(CMD_STATUS),A
 	JP	MAIN
 
-; 転送対象ルーチンの終端。ここより前がメインCPU側へコピーされる。
 DSS_LAST:
-
-ORG $$+0C000H,$$    ;$DEPHASE
-	DS	0C100H-$-3-1-3
-;BOOT10からも呼ばれる
-PUTDAT_A_0:
-	CALL	PUTDAT
-	XOR	A
-	JP	PUTDAT
