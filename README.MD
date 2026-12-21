@@ -17,7 +17,7 @@ MS-DOS互換のファイルフォーマットを持ちCP/M80やMSX-DOSと互換�
 https://github.com/tablacus/LSX-Dodgers/releases
 
 # X1/turbo/Z版の起動方法
-1. FD0に`ldsys.d88`をセット
+1. FD0に`ldsys.d88`をセット (`dsk`に対応しているエミュレーターでは`ldsys.dsk`でもOK)
 2. 起動デバイスを2Dにする(すでに2Dの場合はここは省略可)
 3. リセットする
 
@@ -28,16 +28,26 @@ https://github.com/ho-ogino/LD-hdd/tree/main/ld-hddboot
 
 
 # MZ-700/1500版の起動方法
-1. Lコマンドでテープ(やQD)から読み込む体勢にする
+1. Lコマンドでテープから読み込む体勢にする
 2. FD1に`ldsys.d88`をセット
 3. CMTに`LD.MZT`もしくは`LDI.MZT`をセットする
 
 ※`LD.MZT`は割り込み未使用で、`LDI.MZT`は先行キー入力あり版になります。
 
+# MZ-1500でQDからの起動方法
+1. QDに`LD.MZT`もしくは`LDI.MZT`をセットする
+2. ROMによっては`Q`キーを押す
+
+※`LD.MZT`は割り込み未使用で、`LDI.MZT`は先行キー入力あり版になります。
+
+※最初に`LD.MZT`もしくは`LDI.MZT`を連結したMZTを作成してもOKです。
+
 # PC-8801mkIISR版の起動方法
 1. N88-V2 modeにする(すでにV2モードの場合はここは省略可)
 2. FD1に`ldsys.d88`をセット
 3. 起動しない場合はリセットする
+
+※v1.67aから N88-V1(S)やN88-V1(H)でも起動するようになりました。但し、高速RAMが使えない環境ではTPAが4KB減少します。
 
 # MSX版の起動方法
 1. Windowsのコマンドラインで`msxcat.bat`を実行してシステムとディスクイメージ`ROM.DSK`を連結する
