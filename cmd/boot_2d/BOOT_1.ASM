@@ -8,6 +8,23 @@ INCLUDE		"BOOT_10.EQU"
 ; PC-8801側でセクタ1が配置されるアドレス。X1用ブートヘッダもこの位置に置く。
 MAINADDR	EQU	0C000H
 
+; PC-8801のディスクサブシステムとのコマンド／データ送受信に使用するBIOSエントリ。
+;	BIOS ROM(PC-8801)
+; ディスクサブシステムへコマンドを送るBIOSルーチン。
+N88_PUTCOM		EQU	037CCH
+; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
+N88_PUTDAT		EQU	037D2H
+; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
+N88_GETDAT		EQU	03847H
+
+;	BIOS ROM(PC-8801)
+; ディスクサブシステムへコマンドを送るBIOSルーチン。
+N_PUTCOM		EQU	0017CH
+; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
+N_PUTDAT		EQU	00183H
+; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
+N_GETDAT		EQU	001E9H
+
 ; PC-8801のディスクサブシステム（サブCPU側）を操作するBIOSルーチン／ワークのアドレス。
 ;	ディスクサブシステム
 MAIN		EQU	0002AH
@@ -42,33 +59,39 @@ CMD_STATUS	EQU	07F14H
 	DW	LOADER	;読込アドレス（下位,上位の順）
 	DW	EXEC	;実行アドレス（下位,上位の順）
 	DB	0	;年...西暦の下位2桁をBCD形式
-	DB	0	;月,曜日...上位4bitが月、下位が曜日
-	DB	0	;日...BCD形式
-	DB	0	;時...BCD形式
+;	DB	0	;月,曜日...上位4bitが月、下位が曜日
+;	DB	0	;日...BCD形式
+;	DB	0	;時...BCD形式
+_GETDAT:
+	JP	N88_GETDAT
 	RET		;分...BCD形式
 	DB	0,9,0	;開始セクタ
 
-BIOS_PUTDAT_A_0:
-	CALL	BIOS_PUTDAT
+_PUTCOM:
+	PUSH	AF
+	LD	A,00FH
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+	POP	AF
+_PUTDAT:
+	JP	N88_PUTDAT
+_PUTDAT_A_0:
+	CALL	_PUTDAT
 	XOR	A
-	JP	BIOS_PUTDAT
+	JR	_PUTDAT
 
 ;88ブートプログラム
 ; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
 START:
 	DI
-	LD	SP,STACK
-				;初期化
-	XOR	A		;イニシャライズ
-	CALL	BIOS_PUTCOM
-	LD	A,017H		;セットサーフィスモード
-	CALL	BIOS_PUTCOM
-	LD	A,7		;Bit3～Bit0 0:片面 1:両面
-	CALL	BIOS_PUTDAT
-	JR	LOAD_LOADER
-BPB:
-	DS	040H-(BPB-MAINADDR)
-BPB_2D:
+	LD	HL,(00002H)
+	LD	A,L
+	AND	H
+	INC	A
+	JR	NZ,N88
+	LD	HL,N_PUTDAT
+	LD	(_PUTDAT+1),HL
+	JR	SKIP
+BPB:						;0C040H
 	DB	0EBH,0FEH,090H	;BS_JmpBoot
 	DB	"LD      "	;BS_OEMName
 	DW	512		;BPB_BytsPerSec
@@ -81,59 +104,59 @@ BPB_2D:
 	DW	2		;BPB_FATSz16
 	DW	9		;BPB_SecPerTrk
 	DW	2		;BPB_NumHeads
-	DW	0		;BPB_HiddSec(2バイト)
-	RET			;for MSX
-	DB	0,0,0
+SKIP:
+	LD	L,LOW N_GETDAT
+	LD	(_GETDAT+1),HL
+N88:
+				;初期化
+	XOR	A		;イニシャライズ
+	CALL	_PUTCOM
+	LD	A,017H		;セットサーフィスモード
+	CALL	_PUTCOM
+	LD	A,7		;Bit3～Bit0 0:片面 1:両面
+	CALL	_PUTDAT
 LOAD_LOADER:			;LD88.BINを読み込むローダー(セクタ10)を読み込む
 	LD	A,0DH		;エグゼキュート
-	CALL	BIOS_PUTCOM
+	CALL	_PUTCOM
 	LD	A,HIGH READDISKEX
-	CALL	BIOS_PUTDAT
+	CALL	_PUTDAT
 	LD	A,LOW READDISKEX
-	CALL	BIOS_PUTDAT
-	LD	A,9		;クラスタ番号
-	CALL	BIOS_PUTDAT_A_0
+	CALL	_PUTDAT
+	LD	A,9		;セクタ番号-1 (TRACK 0: SECTOR 10)
+	CALL	_PUTDAT_A_0
 	LD	A,1		;読み込みセクタ数
-	CALL	BIOS_PUTDAT
+	CALL	_PUTDAT
 
 	LD	A,0BH		;センドメモリ2
-	CALL	BIOS_PUTCOM
+	CALL	_PUTCOM
 	LD	A,HIGH DSS_BUF	;開始アドレスH
-	CALL	BIOS_PUTDAT_A_0
-	LD	BC,512
-	LD	A,B		;バイト数HL
-	CALL	BIOS_PUTDAT_A_0
+	CALL	_PUTDAT_A_0
+	LD	A,2		;バイト数H
+	CALL	_PUTDAT_A_0
 	LD	HL,LOADER
 ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
 TRANS1:
-	CALL	BIOS_GETDAT
+	CALL	_GETDAT
 	LD	(HL),A
-	CPI			;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
-	JP	PE,TRANS1
+        INC     HL
+        BIT     1,H
+	JR	Z,TRANS1
 	JP	EXEC88
 
 MAINEND:
-	DS	256-98-(MAINEND-MAINADDR)
+	DS	256-89-(MAINEND-MAINADDR)
 DSS_MAIN:
 ;ディスクサブシステムで1セクタ512バイトのデータを読めるようにするルーチン
 	ORG	DSS_BOOT+DSS_MAIN-MAINADDR,DSS_MAIN-MAINADDR
 ; PC-8801ディスクサブシステムから呼び出される拡張読み込みルーチン。要求値を受け取りFDCを操作する。
 READDISKEX:
 	RST	10H
-	LD	L,A
+	INC	A
+	LD	E,A
 	RST	10H
-	LD	H,A
+	LD	D,A
 	RST	10H
 	PUSH	AF
-	LD	A,L
-	ADD	HL,HL
-	ADD	HL,HL
-	ADD	HL,HL
-	ADD	HL,HL
-	AND	00FH
-	INC	A
-	LD	L,A
-	EX	DE,HL
 ; μPD765AへREAD DATAコマンドとCHRN等のパラメータを送る。
 FDCOMMAND:
 	LD	C,0		;DRIVE A:

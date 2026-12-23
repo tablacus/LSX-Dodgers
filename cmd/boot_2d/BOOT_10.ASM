@@ -2,17 +2,8 @@
 ; 役割：セクタ10に置く共通ファイルローダー。X1とPC-8801でディスク読み込み部分を切り替える。
 ;	デュアルブート sector 10
 ;
-	ORG	LOADER
-; 検索する8.3形式ファイル名。PC-8801起動時は2文字が"88"にパッチされる。
-FNAME:
-	DB	"LD      BIN"
-PFNAME88	EQU	FNAME+2
-;	DB	"LD88    BIN"	;PC-8801高速RAMあり
-;	DB	"LD8X    BIN"	;PC-8801高速RAMなし
-	DB	0
-
 STACK	EQU	08240H
-READDISKEX	EQU	509EH
+READDISKEX	EQU	50A7H
 ; セクタ10に置く共通ファイルローダーのアドレス
 LOADER	EQU	08000H
 ; ディスクサブシステムがブートセクタを読み込んでいるエリア
@@ -24,15 +15,35 @@ DTBUF		EQU	08640H
 ; FATを格納するバッファの先頭アドレス。
 FATBF		EQU	08240H
 
-; PC-8801のディスクサブシステムとのコマンド／データ送受信に使用するBIOSエントリ。
-;	BIOS ROM(PC-8801)
+_PUTDAT		EQU	0C026H
+_GETDAT		EQU	0C019H
 
-; ディスクサブシステムへコマンドを送るBIOSルーチン。
-BIOS_PUTCOM		EQU	037CCH
-; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-BIOS_PUTDAT		EQU	037D2H
-; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-BIOS_GETDAT		EQU	03847H
+	ORG	LOADER
+; 検索する8.3形式ファイル名。PC-8801起動時は2文字が"88"にパッチされる。
+FNAME:
+	DB	"LD      BIN"
+PFNAME88	EQU	FNAME+2
+PFNAME8X	EQU	FNAME+3
+;	DB	"LD88    BIN"	;PC-8801高速RAMあり
+;	DB	"LD8X    BIN"	;PC-8801高速RAMなし
+	DB	0
+CYLINDER:
+	DB	0FFH		;0FF8AH
+
+;	コマンド送信
+PUTCOM:
+	PUSH	AF
+	LD	A,00FH
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+	POP	AF
+PUTDAT:
+	JP	0
+GETDAT:
+	JP	0
+PUTDAT_A_0:
+	CALL	PUTDAT
+	XOR	A
+	JR	PUTDAT
 
 ; X1起動入口。IPL ROMを有効にしてから共通ローダーへ進む。
 EXEC:				;Start X1
@@ -41,26 +52,27 @@ EXEC:				;Start X1
 	JR	EXEC_COMMON
 ; PC-8801起動入口。
 EXEC88:				;Start 88
+	LD	HL,(_GETDAT+1)
+	LD	(GETDAT+1),HL
+	LD	HL,(_PUTDAT+1)
+	LD	(PUTDAT+1),HL
 				;ファイル名を LD88.BIN にする
 	CALL	CHKFAST
-	LD	H,L		;高速ROMあり HL="88"
+	DB	021H,"88"	;高速ROMあり HL="88"
 	JR	NZ,EXEC88_FASTROM
 	LD	H,'X'		;高速ROMなし HL="8X"
 EXEC88_FASTROM:
 	LD	(PFNAME88),HL
 				;セクタ読み込みを88に差し替える
-	DB	03EH		;LD A,?
-	PUSH	AF
+	LD	A,1		;LD BC,?
 	LD	(READ_DISK),A
-	DB	021H		;LD HL,??
-	LD	A,0DH		;エグゼキュート
-	LD	(PREAD_DISK1),HL
 EXEC_COMMON:
+	LD	SP,STACK
 	LD	DE,1		;FATを読み込む
 	LD	HL,FATBF
 	LD	A,2
 	CALL	READ_DISK
-
+FIND:
 	LD	DE,5
 ; ディレクトリを1セクタずつ読み、目的のファイル名が見つかるまで検索する。
 DIR1:				;ディレクトリを読み込む
@@ -72,6 +84,9 @@ DIR1:				;ディレクトリを読み込む
 	LD	B,16		;1セクタのディレクトリの検索項目数(512/32)
 ; 1エントリ分のファイル名比較を開始する。
 FILE1:
+	LD	A,(HL)
+	OR	A		;ファイルの最後
+	JR	Z,DIREND
 	LD	DE,FNAME
 	PUSH	HL		;ディレクトリエントリから
 ; 検索名とディレクトリエントリのファイル名／拡張子を1文字ずつ比較する。
@@ -90,8 +105,30 @@ COMP1:
 	ADD	HL,DE
 	DJNZ	FILE1
 	POP	DE
-	INC	DE		;次のディレクトリに進む
-	JR	DIR1
+	BIT	3,E		;E=8 で ZF=0
+	INC	DE		;次のディレクトリに進む(ZFを壊さないためにINC DEを使っている)
+	JR	Z,SAME_TRACK
+	LD	E,0
+	INC	D
+SAME_TRACK:
+	BIT	2,D
+	JR	Z,DIR1
+	PUSH	DE		;ファイルは見つからなかった
+DIREND:
+	POP	DE
+	LD	A,(PFNAME8X)
+	CP	'8'
+	JR	NZ,ERROR
+	LD	A,'X'		;LD88.BINが見つからなかったらLD8X.BINを探す
+	LD	(PFNAME8X),A
+	IN	A,(032H)
+	AND	0EFH		;高速RAMアクセスモード/高速RAM
+	OUT	(032H),A
+	JR	FIND
+ERROR:
+	HALT
+	JR	ERROR
+
 ; ファイル名一致。ディレクトリエントリから先頭クラスタ番号を取得する。
 FILE2:
 	POP	HL
@@ -174,16 +211,8 @@ DRDC_2:
 	ADD	HL,BC
 	JR	C,DRDC_2
 	SBC	HL,BC		;HL=余り
-				;IPLのREADルーチン(320KB用で読み込みできるように調整)
-	LD	C,L		;0-8 (セクタ番号 - 1)
-	LD	B,H		;B=0
-	LD	L,A		;A=トラック
-	ADD	HL,HL		;*2
-	ADD	HL,HL		;*4
-	ADD	HL,HL		;*8
-	ADD	HL,HL		;*16
-	ADD	HL,BC
-	EX	DE,HL		;DE=トラック * 16 + セクタ番号 - 1
+	LD	H,A
+	EX	DE,HL
 	RET
 
 ; DEで指定したクラスタから1クラスタ（2セクタ）を読み込む。
@@ -197,29 +226,26 @@ MULTI_TRACK:		;トラックまたぎ
 	PUSH	DE
 	CALL	READ_DISK_1
 	POP	DE
-	EX	DE,HL
-	LD	BC,8
-	ADD	HL,BC
-	EX	DE,HL
+	LD	E,0
+	INC	D
 ; ディレクトリ1セクタ読み込み用の入口。セクタ数を1にして共通READへ入る。
 READ_DISK_1:
 	LD	A,1
-; 機種別ディスクREAD入口。X1ではIPLのREADルーチンへJPし、PC-8801では後続コードを実行するよう書き換える。
+; 機種別ディスクREAD入口。X1ではDISK READルーチンへJPし、PC-8801では後続コードを実行するよう書き換える。
 READ_DISK:
-	JP	0021AH		;IPL用ディスクREAD(X1)
-; PC-8801側READ処理でセクタ数を使うための退避命令（起動時のパッチ用コードとしてコメントアウト）。
-;	PUSH	AF		;PC-8801
-; PC-8801側ではサブシステムのEXECUTEコマンドを使用する。
-;	LD	A,0DH		;エグゼキュート
-PREAD_DISK1	EQU $-2
+	JP	READ_DISK_X1
+READ_DISK_88:
+	PUSH	AF		;PC-8801
+				; PC-8801側ではサブシステムのEXECUTEコマンドを使用する。
+	LD	A,0DH		;エグゼキュート
 	CALL	PUTCOM
 	LD	A,HIGH READDISKEX
 	CALL	PUTDAT
 	LD	A,LOW READDISKEX
 	CALL	PUTDAT
-	LD	A,E		;クラスタ番号
+	LD	A,E		;セクタ番号-1
 	CALL	PUTDAT
-	LD	A,D		;クラスタ番号
+	LD	A,D		;トラック番号
 	CALL	PUTDAT
 	POP	AF		;読み込みセクタ数
 	LD	B,A
@@ -242,96 +268,126 @@ TRANS10:
 	CPI			;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
 	RET	PO
 	JR	TRANS10
-
-PUTDAT_A_0:
-	CALL	PUTDAT
-	XOR	A
-	JP	PUTDAT
-
-CHKFAST:			;メインRAM F3C8H の値を高速RAM側から書き換えて、
-	IN	A,(032H)	;メインRAMが変わればひとつのRAM（FASTTV=0）
-	OR	010H
-	OUT	(032H),A
-	LD	HL,0F3C8H
+;
+;	88 高速RAM搭載されているか調べる ZF=0で搭載されている ZF=1で搭載されていない
+;
+CHKFAST:
+	IN	A,(30H)		;mkIIまではデコードされていないので (30H)=(32H)のはず
+	LD	C,A
+        IN	A,(32H)
+        CP	C
+    	RET	Z		; 同じ値 → ZF=1 高速RAM搭載されていない
+        			; 違う値 → SR以降
+	OR	010H		;高速RAMアクセスモード/メインRAM
+	OUT	(032H),A	;メインRAM F3C8H の値を高速RAM側から書き換えて、
+	LD	HL,0F3C7H	;メインRAMが変わればひとつのRAM（FASTTV=0）
 	LD	B,(HL)
-	AND	0EFH
+	AND	0EFH		;高速RAMアクセスモード/高速RAM
 	OUT	(032H),A
 	LD	A,B
 	CPL
 	LD	(HL),A
 	LD	C,A
 	IN	A,(032H)
-	OR	010H
+	OR	010H		;高速RAMアクセスモード/メインRAM
 	OUT	(032H),A
 	LD	A,(HL)
 	LD	(HL),B
-	LD	L,'8'
 	SUB	C		;ひとつのRAMなら0、ふたつなら2B+1（0にならない）
+	RET
+;
+;	X1  ディスクアクセス
+;
+READ_DISK_X1:
+	PUSH	AF
+	PUSH	DE
+	CALL	READ_DISK_X1_2D
+	POP	DE
+	INC	E
+	POP	AF
+	DEC	A
+	JR	NZ,READ_DISK_X1
+	RET
+READ_DISK_X1_2D:		;ディスクリード
+	PUSH	HL
+	CALL	SEEK
+	POP	HL
+	RET	C
+	LD	A,80H
+	LD	C,0FAH		;MB8877A セレクタレジスタ
+	OUT	(C),E
+	LD	C,0F8H		;MB8877A ステータス／コマンドレジスタ
+	OUT	(C),A
+	LD	A,26
+DELAY:
+	DEC	A
+	JR	NZ,DELAY
+
+	LD	C,0FBH
+DRD1:
+	LD	A,B
+	IN	A,(0F8H)	;MB8877A ステータス／コマンドレジスタ
+	RRCA
+	RET	NC
+	RRCA
+	JR	NC,DRD1
+	INI
+	INC	B
+	JR	DRD1
+
+SEEK:
+	INC	E
+	SRL	D
+	SBC	A,A
+	AND	10H		;SIDE
+	LD	HL,0FF87H	;DRIVE
+	OR	(HL)
+	LD	BC,0FFCH	;モーター制御、サイド選択、 ドライブ選択
+	OR	80H		;モーターオン
+	OUT	(C),A
+	LD	A,B
+	IN	A,(0FFH)
+	CALL	BUSY
+	RET	C
+	LD	HL,CYLINDER
+	LD	A,D
+	XOR	(HL)
+	LD	(HL),D
+	CPL
+	RET	Z		;シークの必要なし
+	LD	A,D
+	ADD	A,0FFH
+	SBC	A,A
+	AND	18H		;シーク(0)/リストア($18)
+	JR	Z,SET_CYL
+	LD	C,0FDH
+	IN	C,(C)
+SET_CYL:
+	LD	C,0FBH		;MB8877A データレジスタ
+	OUT	(C),D
+	LD	C,0F8H		;MB8877A ステータス／コマンドレジスタ
+	OUT	(C),A
+BUSY:
+	LD	A,26
+BUSY1:
+	DEC	A
+	JR	NZ,BUSY1
+
+	LD	C,0F8H		;MB8877A ステータス／コマンドレジスタ
+READY:
+	LD	H,C
+READY2:
+	IN	A,(C)
+	AND	081H
 	RET	Z
-	IN	A,(032H)
-	OR	010H		;高速RAMアクセスモードOFF
-	OUT	(032H),A
-	RET
-
-;	コマンド送信
-PUTCOM:
-	PUSH	AF
-	LD	A,00FH
-	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
-	POP	AF
-;	通常ハンドシェイク（ホストが送信）
-PUTDAT:
-	PUSH	AF
-PUTDAT1:
-	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
-	AND	2		;RFD
-	JR	Z,PUTDAT1
-	LD	A,00EH		;ATN=0
-	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
-	POP	AF
-	OUT	(0FDH),A	;標準状態ではサブシステムへのデータ送信ポート
-	PUSH	AF
-	LD	A,9		;DAV=1
-	OUT	(0FFH),A
-PUTDAT2:
-	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
-	AND	4		;DAC
-	JR	Z,PUTDAT2
-
-	LD	A,8		;DAV=0
-	OUT	(0FFH),A
-PUTDAT3:
-	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
-	AND	4		;DAC
-	JR	NZ,PUTDAT3
-	POP	AF
-	RET
-
-;	通常ハンドシェイク（ホストが受信）
-GETDAT:
-	LD	A,00BH		;RFD=1
-	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
-GETDAT1:
-	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
-	RRCA			;DAV
-	JR	NC,GETDAT1
-
-	LD	A,00AH		;RFD=0
-	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
-
-	IN	A,(0FCH)	;標準状態ではサブシステムからのデータ受信ポート
-	PUSH	AF
-	LD	A,00DH		;DAC=1
-	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
-
-GETDAT2:
-	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
-	RRCA			;DAV
-	JR	C,GETDAT2
-
-	LD	A,00CH		;DAC=0
-	OUT	(0FFH),A
-	POP	AF
+	LD	A,1AH
+	IN	A,(01H)		;8255 ポートB
+	RLCA
+	XOR	H
+	RRCA
+	JR	NC,READY2
+	DEC	H
+	JR	NZ,READY2
 	RET
 
 	DS	081FFH-$

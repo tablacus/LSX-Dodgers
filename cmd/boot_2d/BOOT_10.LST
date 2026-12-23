@@ -3,18 +3,8 @@
                                 ; 役割：セクタ10に置く共通ファイルローダー。X1とPC-8801でディスク読み込み部分を切り替える。
                                 ;   デュアルブート sector 10
                                 ;
-000000 8000                         ORG LOADER
-                                ; 検索する8.3形式ファイル名。PC-8801起動時は2文字が"88"にパッチされる。
-       8000                     FNAME:
-000000 8000 4C44202020202020        DB  "LD      BIN"
-            42494E              
-       8002                     PFNAME88    EQU FNAME+2
-                                ;   DB  "LD88    BIN"   ;PC-8801高速RAMあり
-                                ;   DB  "LD8X    BIN"   ;PC-8801高速RAMなし
-00000B 800B 00                      DB  0
-                                
        8240                     STACK   EQU 08240H
-       509E                     READDISKEX  EQU 509EH
+       50A7                     READDISKEX  EQU 50A7H
                                 ; セクタ10に置く共通ファイルローダーのアドレス
        8000                     LOADER  EQU 08000H
                                 ; ディスクサブシステムがブートセクタを読み込んでいるエリア
@@ -26,316 +16,382 @@
                                 ; FATを格納するバッファの先頭アドレス。
        8240                     FATBF       EQU 08240H
                                 
-                                ; PC-8801のディスクサブシステムとのコマンド／データ送受信に使用するBIOSエントリ。
-                                ;   BIOS ROM(PC-8801)
+       C026                     _PUTDAT     EQU 0C026H
+       C019                     _GETDAT     EQU 0C019H
                                 
-                                ; ディスクサブシステムへコマンドを送るBIOSルーチン。
-       37CC                     BIOS_PUTCOM     EQU 037CCH
-                                ; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-       37D2                     BIOS_PUTDAT     EQU 037D2H
-                                ; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-       3847                     BIOS_GETDAT     EQU 03847H
-                                
-                                ; X1起動入口。IPL ROMを有効にしてから共通ローダーへ進む。
-       800C                     EXEC:               ;Start X1
-00000C 800C 3E1D             7      LD  A,01DH
-00000E 800E D300            11      OUT (0),A       ;IPL ROM ON(X1)
-000010 8010 1816            12      JR  EXEC_COMMON
-                                ; PC-8801起動入口。
-       8012                     EXEC88:             ;Start 88
-                                                ;ファイル名を LD88.BIN にする
-000012 8012 CD2081          17      CALL    CHKFAST
-000015 8015 65               4      LD  H,L     ;高速ROMあり HL="88"
-000016 8016 2002            12      JR  NZ,EXEC88_FASTROM
-000018 8018 2658             7      LD  H,'X'       ;高速ROMなし HL="8X"
-       801A                     EXEC88_FASTROM:
-00001A 801A 220280          16      LD  (PFNAME88),HL
-                                                ;セクタ読み込みを88に差し替える
-00001D 801D 3E                      DB  03EH        ;LD A,?
-00001E 801E F5              11      PUSH    AF
-00001F 801F 32E180          13      LD  (READ_DISK),A
-000022 8022 21                      DB  021H        ;LD HL,??
-000023 8023 3E0D             7      LD  A,0DH       ;エグゼキュート
-000025 8025 22E280          16      LD  (PREAD_DISK1),HL
-       8028                     EXEC_COMMON:
-000028 8028 110100          10      LD  DE,1        ;FATを読み込む
-00002B 802B 214082          10      LD  HL,FATBF
-00002E 802E 3E02             7      LD  A,2
-000030 8030 CDE180          17      CALL    READ_DISK
-                                
-000033 8033 110500          10      LD  DE,5
-                                ; ディレクトリを1セクタずつ読み、目的のファイル名が見つかるまで検索する。
-       8036                     DIR1:               ;ディレクトリを読み込む
-000036 8036 D5              11      PUSH    DE
-000037 8037 214086          10      LD  HL,DTBUF
-00003A 803A CDDF80          17      CALL    READ_DISK_1
-                                
-00003D 803D 2686             7      LD  H,HIGH DTBUF    ;Lは変わらないはず
-00003F 803F 0610             7      LD  B,16        ;1セクタのディレクトリの検索項目数(512/32)
-                                ; 1エントリ分のファイル名比較を開始する。
-       8041                     FILE1:
-000041 8041 110080          10      LD  DE,FNAME
-000044 8044 E5              11      PUSH    HL      ;ディレクトリエントリから
-                                ; 検索名とディレクトリエントリのファイル名／拡張子を1文字ずつ比較する。
-       8045                     COMP:               ;LD.BIN / LD88.BIN を検索
-000045 8045 1A               7      LD  A,(DE)
-000046 8046 B7               4      OR  A
-000047 8047 2810            12      JR  Z,FILE2
-000049 8049 BE               7      CP  (HL)
-00004A 804A 13               6      INC DE
-00004B 804B 23               6      INC HL
-00004C 804C 28F7            12      JR  Z,COMP
-                                ; 不一致時。退避していたエントリ先頭へ戻り、次のエントリを調べる。
-       804E                     COMP1:
-00004E 804E E1              10      POP HL
-00004F 804F 112000          10      LD  DE,00020H   ;次のディレクトリエントリに進む
-000052 8052 19              11      ADD HL,DE
-000053 8053 10EC            13      DJNZ    FILE1
-000055 8055 D1              10      POP DE
-000056 8056 13               6      INC DE      ;次のディレクトリに進む
-000057 8057 18DD            12      JR  DIR1
-                                ; ファイル名一致。ディレクトリエントリから先頭クラスタ番号を取得する。
-       8059                     FILE2:
-000059 8059 E1              10      POP HL
-00005A 805A 111A00          10      LD  DE,0001AH
-00005D 805D 19              11      ADD HL,DE
-00005E 805E 5E               7      LD  E,(HL)
-00005F 805F 23               6      INC HL
-000060 8060 56               7      LD  D,(HL)  ;クラスタ番号
-000061 8061 214086          10      LD  HL,DTBUF
-                                ; クラスタチェーンをたどりながら、ファイルの各クラスタを順番に読み込む。
-       8064                     RDD1:
-000064 8064 D5              11      PUSH    DE
-                                            ;クラスタ番号→セクタ番号に変換
-000065 8065 EB               4      EX  DE,HL   ;セクタ番号 = クラスタ番号 * 2 + 8
-000066 8066 29              11      ADD HL,HL
-000067 8067 010800          10      LD  BC,8
-00006A 806A 09              11      ADD HL,BC
-00006B 806B EB               4      EX  DE,HL
-                                            ;1クラスタ分読み込む
-00006C 806C CDC980          17      CALL    DRDC
-                                
-00006F 806F D1              10      POP DE
-000070 8070 E5              11      PUSH    HL
-000071 8071 CD9480          17      CALL    GNCL    ;次のクラスタ番号を得る
-000074 8074 E1              10      POP HL
-000075 8075 7A               4      LD  A,D
-000076 8076 FE0F             7      CP  0FH
-000078 8078 38EA            12      JR  C,RDD1
-                                
-00007A 807A 3E1E             7      LD  A,01EH      ;IPL ROM OFF(X1)
-00007C 807C DB00            11      IN  A,(0)
-                                                ;BSAVE形式
-00007E 807E 2A4386          16      LD  HL,(DTBUF+3)    ;終了アドレス
-000081 8081 ED5B4186        20      LD  DE,(DTBUF+1)    ;開始アドレス
-000085 8085 B7               4      OR  A       ;念のためCFクリア
-000086 8086 ED52            15      SBC HL,DE       ;HL = 終了 - 開始
-000088 8088 44               4      LD  B,H
-000089 8089 4D               4      LD  C,L     ;BC = 転送バイト数
-00008A 808A 03               6      INC BC
-00008B 808B 214786          10      LD  HL,DTBUF+7  ;転送元（バイナリデータ先頭）
-00008E 808E EDB0                    LDIR            ;バッファから開始アドレスに転送
-000090 8090 2A4586          16      LD  HL,(DTBUF+5)    ;実行アドレス
-000093 8093 E9               4      JP  (HL)
-                                
-                                ; FAT12のエントリから、DEで指定されたクラスタの次クラスタ番号を取得する。
-       8094                     GNCL:
-000094 8094 6B               4      LD  L,E     ;GET NEXT CLUSTER
-000095 8095 62               4      LD  H,D
-000096 8096 CB3C             8      SRL H
-000098 8098 CB1D             8      RR  L       ; CF = 奇数なら1
-00009A 809A F5              11      PUSH    AF      ; CFを保存
-00009B 809B 19              11      ADD HL,DE
-00009C 809C 014082          10      LD  BC,FATBF
-00009F 809F 09              11      ADD HL,BC
-0000A0 80A0 5E               7      LD  E,(HL)
-0000A1 80A1 23               6      INC HL
-0000A2 80A2 56               7      LD  D,(HL)
-0000A3 80A3 F1              10      POP AF
-0000A4 80A4 3805            12      JR  C,GNC_ODD
-0000A6 80A6 7A               4      LD  A,D
-0000A7 80A7 E60F             7      AND 00FH
-0000A9 80A9 57               4      LD  D,A
-0000AA 80AA C9              10      RET
-       80AB                     GNC_ODD:
-0000AB 80AB 0604             7      LD  B,4
-       80AD                     GNC_LP:
-0000AD 80AD CB3A             8      SRL D
-0000AF 80AF CB1B             8      RR  E
-0000B1 80B1 10FA            13      DJNZ    GNC_LP
-0000B3 80B3 C9              10      RET
-                                
-                                ; クラスタ番号からセクタ番号へ変換する。
-       80B4                     DRDC_1:
-0000B4 80B4 EB               4      EX  DE,HL
-0000B5 80B5 01F7FF          10      LD  BC,-9
-0000B8 80B8 78               4      LD  A,B     ;A=-1(0FFH)
-                                ; 9セクタ単位で減算し、トラック番号を数える。
-       80B9                     DRDC_2:
-0000B9 80B9 3C               4      INC A
-0000BA 80BA 09              11      ADD HL,BC
-0000BB 80BB 38FC            12      JR  C,DRDC_2
-0000BD 80BD ED42            15      SBC HL,BC       ;HL=余り
-                                                ;IPLのREADルーチン(320KB用で読み込みできるように調整)
-0000BF 80BF 4D               4      LD  C,L     ;0-8 (セクタ番号 - 1)
-0000C0 80C0 44               4      LD  B,H     ;B=0
-0000C1 80C1 6F               4      LD  L,A     ;A=トラック
-0000C2 80C2 29              11      ADD HL,HL       ;*2
-0000C3 80C3 29              11      ADD HL,HL       ;*4
-0000C4 80C4 29              11      ADD HL,HL       ;*8
-0000C5 80C5 29              11      ADD HL,HL       ;*16
-0000C6 80C6 09              11      ADD HL,BC
-0000C7 80C7 EB               4      EX  DE,HL       ;DE=トラック * 16 + セクタ番号 - 1
-0000C8 80C8 C9              10      RET
-                                
-                                ; DEで指定したクラスタから1クラスタ（2セクタ）を読み込む。
-       80C9                     DRDC:
-0000C9 80C9 CDB480          17      CALL    DRDC_1
-0000CC 80CC CB5B             8      BIT 3,E
-0000CE 80CE 2004            12      JR  NZ,MULTI_TRACK
-0000D0 80D0 3E02             7      LD  A,2
-0000D2 80D2 180D            12      JR  READ_DISK
-       80D4                     MULTI_TRACK:        ;トラックまたぎ
-0000D4 80D4 D5              11      PUSH    DE
-0000D5 80D5 CDDF80          17      CALL    READ_DISK_1
-0000D8 80D8 D1              10      POP DE
-0000D9 80D9 EB               4      EX  DE,HL
-0000DA 80DA 010800          10      LD  BC,8
-0000DD 80DD 09              11      ADD HL,BC
-0000DE 80DE EB               4      EX  DE,HL
-                                ; ディレクトリ1セクタ読み込み用の入口。セクタ数を1にして共通READへ入る。
-       80DF                     READ_DISK_1:
-0000DF 80DF 3E01             7      LD  A,1
-                                ; 機種別ディスクREAD入口。X1ではIPLのREADルーチンへJPし、PC-8801では後続コードを実行するよう書き換える。
-       80E1                     READ_DISK:
-0000E1 80E1 C31A02          10      JP  0021AH      ;IPL用ディスクREAD(X1)
-                                ; PC-8801側READ処理でセクタ数を使うための退避命令（起動時のパッチ用コードとしてコメントアウト）。
-                                ;   PUSH    AF      ;PC-8801
-                                ; PC-8801側ではサブシステムのEXECUTEコマンドを使用する。
-                                ;   LD  A,0DH       ;エグゼキュート
-       80E2                     PREAD_DISK1 EQU $-2
-0000E4 80E4 CD4581          17      CALL    PUTCOM
-0000E7 80E7 3E50             7      LD  A,HIGH READDISKEX
-0000E9 80E9 CD4B81          17      CALL    PUTDAT
-0000EC 80EC 3E9E             7      LD  A,LOW READDISKEX
-0000EE 80EE CD4B81          17      CALL    PUTDAT
-0000F1 80F1 7B               4      LD  A,E     ;クラスタ番号
-0000F2 80F2 CD4B81          17      CALL    PUTDAT
-0000F5 80F5 7A               4      LD  A,D     ;クラスタ番号
-0000F6 80F6 CD4B81          17      CALL    PUTDAT
-0000F9 80F9 F1              10      POP AF      ;読み込みセクタ数
-0000FA 80FA 47               4      LD  B,A
-0000FB 80FB CD4B81          17      CALL    PUTDAT
-                                
-0000FE 80FE 3E0B             7      LD  A,0BH       ;センドメモリ2
-000100 8100 CD4581          17      CALL    PUTCOM
-000103 8103 3E51             7      LD  A,HIGH DSS_BUF  ;開始アドレスH
-000105 8105 CD1981          17      CALL    PUTDAT_A_0
-000108 8108 78               4      LD  A,B     ;バイト数H
-000109 8109 87               4      ADD A,A
-00010A 810A 47               4      LD  B,A
-00010B 810B CD1981          17      CALL    PUTDAT_A_0
-00010E 810E AF               4      XOR A       ;バイト数L
-00010F 810F 4F               4      LD  C,A
-                                ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
-       8110                     TRANS10:
-000110 8110 CD7081          17      CALL    GETDAT
-000113 8113 77               7      LD  (HL),A
-000114 8114 EDA1            16      CPI         ;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
-000116 8116 E0              11      RET PO
-000117 8117 18F7            12      JR  TRANS10
-                                
-       8119                     PUTDAT_A_0:
-000119 8119 CD4B81          17      CALL    PUTDAT
-00011C 811C AF               4      XOR A
-00011D 811D C34B81          10      JP  PUTDAT
-                                
-       8120                     CHKFAST:            ;メインRAM F3C8H の値を高速RAM側から書き換えて、
-000120 8120 DB32            11      IN  A,(032H)    ;メインRAMが変わればひとつのRAM（FASTTV=0）
-000122 8122 F610             7      OR  010H
-000124 8124 D332            11      OUT (032H),A
-000126 8126 21C8F3          10      LD  HL,0F3C8H
-000129 8129 46               7      LD  B,(HL)
-00012A 812A E6EF             7      AND 0EFH
-00012C 812C D332            11      OUT (032H),A
-00012E 812E 78               4      LD  A,B
-00012F 812F 2F               4      CPL
-000130 8130 77               7      LD  (HL),A
-000131 8131 4F               4      LD  C,A
-000132 8132 DB32            11      IN  A,(032H)
-000134 8134 F610             7      OR  010H
-000136 8136 D332            11      OUT (032H),A
-000138 8138 7E               7      LD  A,(HL)
-000139 8139 70               7      LD  (HL),B
-00013A 813A 2E38             7      LD  L,'8'
-00013C 813C 91               4      SUB C       ;ひとつのRAMなら0、ふたつなら2B+1（0にならない）
-00013D 813D C8              11      RET Z
-00013E 813E DB32            11      IN  A,(032H)
-000140 8140 F610             7      OR  010H        ;高速RAMアクセスモードOFF
-000142 8142 D332            11      OUT (032H),A
-000144 8144 C9              10      RET
+000000 8000                         ORG LOADER
+                                ; 検索する8.3形式ファイル名。PC-8801起動時は2文字が"88"にパッチされる。
+       8000                     FNAME:
+000000 8000 4C44202020202020        DB  "LD      BIN"
+            42494E              
+       8002                     PFNAME88    EQU FNAME+2
+       8003                     PFNAME8X    EQU FNAME+3
+                                ;   DB  "LD88    BIN"   ;PC-8801高速RAMあり
+                                ;   DB  "LD8X    BIN"   ;PC-8801高速RAMなし
+00000B 800B 00                      DB  0
+       800C                     CYLINDER:
+00000C 800C FF                      DB  0FFH        ;0FF8AH
                                 
                                 ;   コマンド送信
-       8145                     PUTCOM:
-000145 8145 F5              11      PUSH    AF
-000146 8146 3E0F             7      LD  A,00FH
-000148 8148 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-00014A 814A F1              10      POP AF
-                                ;   通常ハンドシェイク（ホストが送信）
-       814B                     PUTDAT:
-00014B 814B F5              11      PUSH    AF
-       814C                     PUTDAT1:
-00014C 814C DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-00014E 814E E602             7      AND 2       ;RFD
-000150 8150 28FA            12      JR  Z,PUTDAT1
-000152 8152 3E0E             7      LD  A,00EH      ;ATN=0
-000154 8154 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-000156 8156 F1              10      POP AF
-000157 8157 D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
-000159 8159 F5              11      PUSH    AF
-00015A 815A 3E09             7      LD  A,9     ;DAV=1
-00015C 815C D3FF            11      OUT (0FFH),A
-       815E                     PUTDAT2:
-00015E 815E DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-000160 8160 E604             7      AND 4       ;DAC
-000162 8162 28FA            12      JR  Z,PUTDAT2
+       800D                     PUTCOM:
+00000D 800D F5              11      PUSH    AF
+00000E 800E 3E0F             7      LD  A,00FH
+000010 8010 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+000012 8012 F1              10      POP AF
+       8013                     PUTDAT:
+000013 8013 C30000          10      JP  0
+       8016                     GETDAT:
+000016 8016 C30000          10      JP  0
+       8019                     PUTDAT_A_0:
+000019 8019 CD1380          17      CALL    PUTDAT
+00001C 801C AF               4      XOR A
+00001D 801D 18F4            12      JR  PUTDAT
                                 
-000164 8164 3E08             7      LD  A,8     ;DAV=0
-000166 8166 D3FF            11      OUT (0FFH),A
-       8168                     PUTDAT3:
-000168 8168 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-00016A 816A E604             7      AND 4       ;DAC
-00016C 816C 20FA            12      JR  NZ,PUTDAT3
-00016E 816E F1              10      POP AF
-00016F 816F C9              10      RET
+                                ; X1起動入口。IPL ROMを有効にしてから共通ローダーへ進む。
+       801F                     EXEC:               ;Start X1
+00001F 801F 3E1D             7      LD  A,01DH
+000021 8021 D300            11      OUT (0),A       ;IPL ROM ON(X1)
+000023 8023 181E            12      JR  EXEC_COMMON
+                                ; PC-8801起動入口。
+       8025                     EXEC88:             ;Start 88
+000025 8025 2A1AC0          16      LD  HL,(_GETDAT+1)
+000028 8028 221780          16      LD  (GETDAT+1),HL
+00002B 802B 2A27C0          16      LD  HL,(_PUTDAT+1)
+00002E 802E 221480          16      LD  (PUTDAT+1),HL
+                                                ;ファイル名を LD88.BIN にする
+000031 8031 CD5681          17      CALL    CHKFAST
+000034 8034 213838                  DB  021H,"88"   ;高速ROMあり HL="88"
+000037 8037 2002            12      JR  NZ,EXEC88_FASTROM
+000039 8039 2658             7      LD  H,'X'       ;高速ROMなし HL="8X"
+       803B                     EXEC88_FASTROM:
+00003B 803B 220280          16      LD  (PFNAME88),HL
+                                                ;セクタ読み込みを88に差し替える
+00003E 803E 3E01             7      LD  A,1     ;LD BC,?
+000040 8040 321B81          13      LD  (READ_DISK),A
+       8043                     EXEC_COMMON:
+000043 8043 314082          10      LD  SP,STACK
+000046 8046 110100          10      LD  DE,1        ;FATを読み込む
+000049 8049 214082          10      LD  HL,FATBF
+00004C 804C 3E02             7      LD  A,2
+00004E 804E CD1B81          17      CALL    READ_DISK
+       8051                     FIND:
+000051 8051 110500          10      LD  DE,5
+                                ; ディレクトリを1セクタずつ読み、目的のファイル名が見つかるまで検索する。
+       8054                     DIR1:               ;ディレクトリを読み込む
+000054 8054 D5              11      PUSH    DE
+000055 8055 214086          10      LD  HL,DTBUF
+000058 8058 CD1981          17      CALL    READ_DISK_1
                                 
-                                ;   通常ハンドシェイク（ホストが受信）
-       8170                     GETDAT:
-000170 8170 3E0B             7      LD  A,00BH      ;RFD=1
-000172 8172 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-       8174                     GETDAT1:
-000174 8174 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-000176 8176 0F               4      RRCA            ;DAV
-000177 8177 30FB            12      JR  NC,GETDAT1
+00005B 805B 2686             7      LD  H,HIGH DTBUF    ;Lは変わらないはず
+00005D 805D 0610             7      LD  B,16        ;1セクタのディレクトリの検索項目数(512/32)
+                                ; 1エントリ分のファイル名比較を開始する。
+       805F                     FILE1:
+00005F 805F 7E               7      LD  A,(HL)
+000060 8060 B7               4      OR  A       ;ファイルの最後
+000061 8061 2822            12      JR  Z,DIREND
+000063 8063 110080          10      LD  DE,FNAME
+000066 8066 E5              11      PUSH    HL      ;ディレクトリエントリから
+                                ; 検索名とディレクトリエントリのファイル名／拡張子を1文字ずつ比較する。
+       8067                     COMP:               ;LD.BIN / LD88.BIN を検索
+000067 8067 1A               7      LD  A,(DE)
+000068 8068 B7               4      OR  A
+000069 8069 2832            12      JR  Z,FILE2
+00006B 806B BE               7      CP  (HL)
+00006C 806C 13               6      INC DE
+00006D 806D 23               6      INC HL
+00006E 806E 28F7            12      JR  Z,COMP
+                                ; 不一致時。退避していたエントリ先頭へ戻り、次のエントリを調べる。
+       8070                     COMP1:
+000070 8070 E1              10      POP HL
+000071 8071 112000          10      LD  DE,00020H   ;次のディレクトリエントリに進む
+000074 8074 19              11      ADD HL,DE
+000075 8075 10E8            13      DJNZ    FILE1
+000077 8077 D1              10      POP DE
+000078 8078 CB5B             8      BIT 3,E     ;E=8 で ZF=0
+00007A 807A 13               6      INC DE      ;次のディレクトリに進む(ZFを壊さないためにINC DEを使っている)
+00007B 807B 2803            12      JR  Z,SAME_TRACK
+00007D 807D 1E00             7      LD  E,0
+00007F 807F 14               4      INC D
+       8080                     SAME_TRACK:
+000080 8080 CB52             8      BIT 2,D
+000082 8082 28D0            12      JR  Z,DIR1
+000084 8084 D5              11      PUSH    DE      ;ファイルは見つからなかった
+       8085                     DIREND:
+000085 8085 D1              10      POP DE
+000086 8086 3A0380          13      LD  A,(PFNAME8X)
+000089 8089 FE38             7      CP  '8'
+00008B 808B 200D            12      JR  NZ,ERROR
+00008D 808D 3E58             7      LD  A,'X'       ;LD88.BINが見つからなかったらLD8X.BINを探す
+00008F 808F 320380          13      LD  (PFNAME8X),A
+000092 8092 DB32            11      IN  A,(032H)
+000094 8094 E6EF             7      AND 0EFH        ;高速RAMアクセスモード/高速RAM
+000096 8096 D332            11      OUT (032H),A
+000098 8098 18B7            12      JR  FIND
+       809A                     ERROR:
+00009A 809A 76               4      HALT
+00009B 809B 18FD            12      JR  ERROR
                                 
-000179 8179 3E0A             7      LD  A,00AH      ;RFD=0
-00017B 817B D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+                                ; ファイル名一致。ディレクトリエントリから先頭クラスタ番号を取得する。
+       809D                     FILE2:
+00009D 809D E1              10      POP HL
+00009E 809E 111A00          10      LD  DE,0001AH
+0000A1 80A1 19              11      ADD HL,DE
+0000A2 80A2 5E               7      LD  E,(HL)
+0000A3 80A3 23               6      INC HL
+0000A4 80A4 56               7      LD  D,(HL)  ;クラスタ番号
+0000A5 80A5 214086          10      LD  HL,DTBUF
+                                ; クラスタチェーンをたどりながら、ファイルの各クラスタを順番に読み込む。
+       80A8                     RDD1:
+0000A8 80A8 D5              11      PUSH    DE
+                                            ;クラスタ番号→セクタ番号に変換
+0000A9 80A9 EB               4      EX  DE,HL   ;セクタ番号 = クラスタ番号 * 2 + 8
+0000AA 80AA 29              11      ADD HL,HL
+0000AB 80AB 010800          10      LD  BC,8
+0000AE 80AE 09              11      ADD HL,BC
+0000AF 80AF EB               4      EX  DE,HL
+                                            ;1クラスタ分読み込む
+0000B0 80B0 CD0681          17      CALL    DRDC
                                 
-00017D 817D DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
-00017F 817F F5              11      PUSH    AF
-000180 8180 3E0D             7      LD  A,00DH      ;DAC=1
-000182 8182 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+0000B3 80B3 D1              10      POP DE
+0000B4 80B4 E5              11      PUSH    HL
+0000B5 80B5 CDD880          17      CALL    GNCL    ;次のクラスタ番号を得る
+0000B8 80B8 E1              10      POP HL
+0000B9 80B9 7A               4      LD  A,D
+0000BA 80BA FE0F             7      CP  0FH
+0000BC 80BC 38EA            12      JR  C,RDD1
                                 
-       8184                     GETDAT2:
-000184 8184 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-000186 8186 0F               4      RRCA            ;DAV
-000187 8187 38FB            12      JR  C,GETDAT2
+0000BE 80BE 3E1E             7      LD  A,01EH      ;IPL ROM OFF(X1)
+0000C0 80C0 DB00            11      IN  A,(0)
+                                                ;BSAVE形式
+0000C2 80C2 2A4386          16      LD  HL,(DTBUF+3)    ;終了アドレス
+0000C5 80C5 ED5B4186        20      LD  DE,(DTBUF+1)    ;開始アドレス
+0000C9 80C9 B7               4      OR  A       ;念のためCFクリア
+0000CA 80CA ED52            15      SBC HL,DE       ;HL = 終了 - 開始
+0000CC 80CC 44               4      LD  B,H
+0000CD 80CD 4D               4      LD  C,L     ;BC = 転送バイト数
+0000CE 80CE 03               6      INC BC
+0000CF 80CF 214786          10      LD  HL,DTBUF+7  ;転送元（バイナリデータ先頭）
+0000D2 80D2 EDB0                    LDIR            ;バッファから開始アドレスに転送
+0000D4 80D4 2A4586          16      LD  HL,(DTBUF+5)    ;実行アドレス
+0000D7 80D7 E9               4      JP  (HL)
                                 
-000189 8189 3E0C             7      LD  A,00CH      ;DAC=0
-00018B 818B D3FF            11      OUT (0FFH),A
-00018D 818D F1              10      POP AF
-00018E 818E C9              10      RET
+                                ; FAT12のエントリから、DEで指定されたクラスタの次クラスタ番号を取得する。
+       80D8                     GNCL:
+0000D8 80D8 6B               4      LD  L,E     ;GET NEXT CLUSTER
+0000D9 80D9 62               4      LD  H,D
+0000DA 80DA CB3C             8      SRL H
+0000DC 80DC CB1D             8      RR  L       ; CF = 奇数なら1
+0000DE 80DE F5              11      PUSH    AF      ; CFを保存
+0000DF 80DF 19              11      ADD HL,DE
+0000E0 80E0 014082          10      LD  BC,FATBF
+0000E3 80E3 09              11      ADD HL,BC
+0000E4 80E4 5E               7      LD  E,(HL)
+0000E5 80E5 23               6      INC HL
+0000E6 80E6 56               7      LD  D,(HL)
+0000E7 80E7 F1              10      POP AF
+0000E8 80E8 3805            12      JR  C,GNC_ODD
+0000EA 80EA 7A               4      LD  A,D
+0000EB 80EB E60F             7      AND 00FH
+0000ED 80ED 57               4      LD  D,A
+0000EE 80EE C9              10      RET
+       80EF                     GNC_ODD:
+0000EF 80EF 0604             7      LD  B,4
+       80F1                     GNC_LP:
+0000F1 80F1 CB3A             8      SRL D
+0000F3 80F3 CB1B             8      RR  E
+0000F5 80F5 10FA            13      DJNZ    GNC_LP
+0000F7 80F7 C9              10      RET
                                 
-00018F 818F                         DS  081FFH-$
+                                ; クラスタ番号からセクタ番号へ変換する。
+       80F8                     DRDC_1:
+0000F8 80F8 EB               4      EX  DE,HL
+0000F9 80F9 01F7FF          10      LD  BC,-9
+0000FC 80FC 78               4      LD  A,B     ;A=-1(0FFH)
+                                ; 9セクタ単位で減算し、トラック番号を数える。
+       80FD                     DRDC_2:
+0000FD 80FD 3C               4      INC A
+0000FE 80FE 09              11      ADD HL,BC
+0000FF 80FF 38FC            12      JR  C,DRDC_2
+000101 8101 ED42            15      SBC HL,BC       ;HL=余り
+000103 8103 67               4      LD  H,A
+000104 8104 EB               4      EX  DE,HL
+000105 8105 C9              10      RET
+                                
+                                ; DEで指定したクラスタから1クラスタ（2セクタ）を読み込む。
+       8106                     DRDC:
+000106 8106 CDF880          17      CALL    DRDC_1
+000109 8109 CB5B             8      BIT 3,E
+00010B 810B 2004            12      JR  NZ,MULTI_TRACK
+00010D 810D 3E02             7      LD  A,2
+00010F 810F 180A            12      JR  READ_DISK
+       8111                     MULTI_TRACK:        ;トラックまたぎ
+000111 8111 D5              11      PUSH    DE
+000112 8112 CD1981          17      CALL    READ_DISK_1
+000115 8115 D1              10      POP DE
+000116 8116 1E00             7      LD  E,0
+000118 8118 14               4      INC D
+                                ; ディレクトリ1セクタ読み込み用の入口。セクタ数を1にして共通READへ入る。
+       8119                     READ_DISK_1:
+000119 8119 3E01             7      LD  A,1
+                                ; 機種別ディスクREAD入口。X1ではDISK READルーチンへJPし、PC-8801では後続コードを実行するよう書き換える。
+       811B                     READ_DISK:
+00011B 811B C37781          10      JP  READ_DISK_X1
+       811E                     READ_DISK_88:
+00011E 811E F5              11      PUSH    AF      ;PC-8801
+                                                ; PC-8801側ではサブシステムのEXECUTEコマンドを使用する。
+00011F 811F 3E0D             7      LD  A,0DH       ;エグゼキュート
+000121 8121 CD0D80          17      CALL    PUTCOM
+000124 8124 3E50             7      LD  A,HIGH READDISKEX
+000126 8126 CD1380          17      CALL    PUTDAT
+000129 8129 3EA7             7      LD  A,LOW READDISKEX
+00012B 812B CD1380          17      CALL    PUTDAT
+00012E 812E 7B               4      LD  A,E     ;セクタ番号-1
+00012F 812F CD1380          17      CALL    PUTDAT
+000132 8132 7A               4      LD  A,D     ;トラック番号
+000133 8133 CD1380          17      CALL    PUTDAT
+000136 8136 F1              10      POP AF      ;読み込みセクタ数
+000137 8137 47               4      LD  B,A
+000138 8138 CD1380          17      CALL    PUTDAT
+                                
+00013B 813B 3E0B             7      LD  A,0BH       ;センドメモリ2
+00013D 813D CD0D80          17      CALL    PUTCOM
+000140 8140 3E51             7      LD  A,HIGH DSS_BUF  ;開始アドレスH
+000142 8142 CD1980          17      CALL    PUTDAT_A_0
+000145 8145 78               4      LD  A,B     ;バイト数H
+000146 8146 87               4      ADD A,A
+000147 8147 47               4      LD  B,A
+000148 8148 CD1980          17      CALL    PUTDAT_A_0
+00014B 814B AF               4      XOR A       ;バイト数L
+00014C 814C 4F               4      LD  C,A
+                                ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
+       814D                     TRANS10:
+00014D 814D CD1680          17      CALL    GETDAT
+000150 8150 77               7      LD  (HL),A
+000151 8151 EDA1            16      CPI         ;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
+000153 8153 E0              11      RET PO
+000154 8154 18F7            12      JR  TRANS10
+                                ;
+                                ;   88 高速RAM搭載されているか調べる ZF=0で搭載されている ZF=1で搭載されていない
+                                ;
+       8156                     CHKFAST:
+000156 8156 DB30            11      IN  A,(30H)     ;mkIIまではデコードされていないので (30H)=(32H)のはず
+000158 8158 4F               4      LD  C,A
+000159 8159 DB32            11          IN  A,(32H)
+00015B 815B B9               4          CP  C
+00015C 815C C8              11          RET Z       ; 同じ値 → ZF=1 高速RAM搭載されていない
+                                                    ; 違う値 → SR以降
+00015D 815D F610             7      OR  010H        ;高速RAMアクセスモード/メインRAM
+00015F 815F D332            11      OUT (032H),A    ;メインRAM F3C8H の値を高速RAM側から書き換えて、
+000161 8161 21C7F3          10      LD  HL,0F3C7H   ;メインRAMが変わればひとつのRAM（FASTTV=0）
+000164 8164 46               7      LD  B,(HL)
+000165 8165 E6EF             7      AND 0EFH        ;高速RAMアクセスモード/高速RAM
+000167 8167 D332            11      OUT (032H),A
+000169 8169 78               4      LD  A,B
+00016A 816A 2F               4      CPL
+00016B 816B 77               7      LD  (HL),A
+00016C 816C 4F               4      LD  C,A
+00016D 816D DB32            11      IN  A,(032H)
+00016F 816F F610             7      OR  010H        ;高速RAMアクセスモード/メインRAM
+000171 8171 D332            11      OUT (032H),A
+000173 8173 7E               7      LD  A,(HL)
+000174 8174 70               7      LD  (HL),B
+000175 8175 91               4      SUB C       ;ひとつのRAMなら0、ふたつなら2B+1（0にならない）
+000176 8176 C9              10      RET
+                                ;
+                                ;   X1  ディスクアクセス
+                                ;
+       8177                     READ_DISK_X1:
+000177 8177 F5              11      PUSH    AF
+000178 8178 D5              11      PUSH    DE
+000179 8179 CD8381          17      CALL    READ_DISK_X1_2D
+00017C 817C D1              10      POP DE
+00017D 817D 1C               4      INC E
+00017E 817E F1              10      POP AF
+00017F 817F 3D               4      DEC A
+000180 8180 20F5            12      JR  NZ,READ_DISK_X1
+000182 8182 C9              10      RET
+       8183                     READ_DISK_X1_2D:        ;ディスクリード
+000183 8183 E5              11      PUSH    HL
+000184 8184 CDA781          17      CALL    SEEK
+000187 8187 E1              10      POP HL
+000188 8188 D8              11      RET C
+000189 8189 3E80             7      LD  A,80H
+00018B 818B 0EFA             7      LD  C,0FAH      ;MB8877A セレクタレジスタ
+00018D 818D ED59            12      OUT (C),E
+00018F 818F 0EF8             7      LD  C,0F8H      ;MB8877A ステータス／コマンドレジスタ
+000191 8191 ED79            12      OUT (C),A
+000193 8193 3E1A             7      LD  A,26
+       8195                     DELAY:
+000195 8195 3D               4      DEC A
+000196 8196 20FD            12      JR  NZ,DELAY
+                                
+000198 8198 0EFB             7      LD  C,0FBH
+       819A                     DRD1:
+00019A 819A 78               4      LD  A,B
+00019B 819B DBF8            11      IN  A,(0F8H)    ;MB8877A ステータス／コマンドレジスタ
+00019D 819D 0F               4      RRCA
+00019E 819E D0              11      RET NC
+00019F 819F 0F               4      RRCA
+0001A0 81A0 30F8            12      JR  NC,DRD1
+0001A2 81A2 EDA2            16      INI
+0001A4 81A4 04               4      INC B
+0001A5 81A5 18F3            12      JR  DRD1
+                                
+       81A7                     SEEK:
+0001A7 81A7 1C               4      INC E
+0001A8 81A8 CB3A             8      SRL D
+0001AA 81AA 9F               4      SBC A,A
+0001AB 81AB E610             7      AND 10H     ;SIDE
+0001AD 81AD 2187FF          10      LD  HL,0FF87H   ;DRIVE
+0001B0 81B0 B6               7      OR  (HL)
+0001B1 81B1 01FC0F          10      LD  BC,0FFCH    ;モーター制御、サイド選択、 ドライブ選択
+0001B4 81B4 F680             7      OR  80H     ;モーターオン
+0001B6 81B6 ED79            12      OUT (C),A
+0001B8 81B8 78               4      LD  A,B
+0001B9 81B9 DBFF            11      IN  A,(0FFH)
+0001BB 81BB CDDB81          17      CALL    BUSY
+0001BE 81BE D8              11      RET C
+0001BF 81BF 210C80          10      LD  HL,CYLINDER
+0001C2 81C2 7A               4      LD  A,D
+0001C3 81C3 AE               7      XOR (HL)
+0001C4 81C4 72               7      LD  (HL),D
+0001C5 81C5 2F               4      CPL
+0001C6 81C6 C8              11      RET Z       ;シークの必要なし
+0001C7 81C7 7A               4      LD  A,D
+0001C8 81C8 C6FF             7      ADD A,0FFH
+0001CA 81CA 9F               4      SBC A,A
+0001CB 81CB E618             7      AND 18H     ;シーク(0)/リストア($18)
+0001CD 81CD 2804            12      JR  Z,SET_CYL
+0001CF 81CF 0EFD             7      LD  C,0FDH
+0001D1 81D1 ED48            12      IN  C,(C)
+       81D3                     SET_CYL:
+0001D3 81D3 0EFB             7      LD  C,0FBH      ;MB8877A データレジスタ
+0001D5 81D5 ED51            12      OUT (C),D
+0001D7 81D7 0EF8             7      LD  C,0F8H      ;MB8877A ステータス／コマンドレジスタ
+0001D9 81D9 ED79            12      OUT (C),A
+       81DB                     BUSY:
+0001DB 81DB 3E1A             7      LD  A,26
+       81DD                     BUSY1:
+0001DD 81DD 3D               4      DEC A
+0001DE 81DE 20FD            12      JR  NZ,BUSY1
+                                
+0001E0 81E0 0EF8             7      LD  C,0F8H      ;MB8877A ステータス／コマンドレジスタ
+       81E2                     READY:
+0001E2 81E2 61               4      LD  H,C
+       81E3                     READY2:
+0001E3 81E3 ED78            12      IN  A,(C)
+0001E5 81E5 E681             7      AND 081H
+0001E7 81E7 C8              11      RET Z
+0001E8 81E8 3E1A             7      LD  A,1AH
+0001EA 81EA DB01            11      IN  A,(01H)     ;8255 ポートB
+0001EC 81EC 07               4      RLCA
+0001ED 81ED AC               4      XOR H
+0001EE 81EE 0F               4      RRCA
+0001EF 81EF 30F2            12      JR  NC,READY2
+0001F1 81F1 25               4      DEC H
+0001F2 81F2 20EF            12      JR  NZ,READY2
+0001F4 81F4 C9              10      RET
+                                
+0001F5 81F5                         DS  081FFH-$
 0001FF 81FF 00                      DB  0
 [EOF:BOOT_10.ASM:UTF_8]

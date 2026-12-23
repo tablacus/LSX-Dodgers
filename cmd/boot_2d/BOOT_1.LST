@@ -8,54 +8,81 @@
                                 ;*** AILZ80ASM *** Z-80 Assembler, version 1.0.31.0, EQU
                                 #pragma once
                                 
-       8000                     FNAME               equ $8000
-       8002                     PFNAME88            equ $8002
        8240                     STACK               equ 08240H
-       509E                     READDISKEX          equ 509EH
+       50A7                     READDISKEX          equ 50A7H
        8000                     LOADER              equ 08000H
        5000                     DSS_BOOT            equ 05000H
        5100                     DSS_BUF             equ 05100H
        8640                     DTBUF               equ 08640H
        8240                     FATBF               equ 08240H
-       37CC                     BIOS_PUTCOM         equ 037CCH
-       37D2                     BIOS_PUTDAT         equ 037D2H
-       3847                     BIOS_GETDAT         equ 03847H
-       800C                     EXEC                equ $800C
-       8012                     EXEC88              equ $8012
-       801A                     EXEC88_FASTROM      equ $801A
-       8028                     EXEC_COMMON         equ $8028
-       8036                     DIR1                equ $8036
-       8041                     FILE1               equ $8041
-       8045                     COMP                equ $8045
-       804E                     COMP1               equ $804E
-       8059                     FILE2               equ $8059
-       8064                     RDD1                equ $8064
-       8094                     GNCL                equ $8094
-       80AB                     GNC_ODD             equ $80AB
-       80AD                     GNC_LP              equ $80AD
-       80B4                     DRDC_1              equ $80B4
-       80B9                     DRDC_2              equ $80B9
-       80C9                     DRDC                equ $80C9
-       80D4                     MULTI_TRACK         equ $80D4
-       80DF                     READ_DISK_1         equ $80DF
-       80E1                     READ_DISK           equ $80E1
-       80E2                     PREAD_DISK1         equ $80E2
-       8110                     TRANS10             equ $8110
-       8119                     PUTDAT_A_0          equ $8119
-       8120                     CHKFAST             equ $8120
-       8145                     PUTCOM              equ $8145
-       814B                     PUTDAT              equ $814B
-       814C                     PUTDAT1             equ $814C
-       815E                     PUTDAT2             equ $815E
-       8168                     PUTDAT3             equ $8168
-       8170                     GETDAT              equ $8170
-       8174                     GETDAT1             equ $8174
-       8184                     GETDAT2             equ $8184
+       C026                     _PUTDAT             equ 0C026H
+       C019                     _GETDAT             equ 0C019H
+       8000                     FNAME               equ $8000
+       8002                     PFNAME88            equ $8002
+       8003                     PFNAME8X            equ $8003
+       800C                     CYLINDER            equ $800C
+       800D                     PUTCOM              equ $800D
+       8013                     PUTDAT              equ $8013
+       8016                     GETDAT              equ $8016
+       8019                     PUTDAT_A_0          equ $8019
+       801F                     EXEC                equ $801F
+       8025                     EXEC88              equ $8025
+       803B                     EXEC88_FASTROM      equ $803B
+       8043                     EXEC_COMMON         equ $8043
+       8051                     FIND                equ $8051
+       8054                     DIR1                equ $8054
+       805F                     FILE1               equ $805F
+       8067                     COMP                equ $8067
+       8070                     COMP1               equ $8070
+       8080                     SAME_TRACK          equ $8080
+       8085                     DIREND              equ $8085
+       809A                     ERROR               equ $809A
+       809D                     FILE2               equ $809D
+       80A8                     RDD1                equ $80A8
+       80D8                     GNCL                equ $80D8
+       80EF                     GNC_ODD             equ $80EF
+       80F1                     GNC_LP              equ $80F1
+       80F8                     DRDC_1              equ $80F8
+       80FD                     DRDC_2              equ $80FD
+       8106                     DRDC                equ $8106
+       8111                     MULTI_TRACK         equ $8111
+       8119                     READ_DISK_1         equ $8119
+       811B                     READ_DISK           equ $811B
+       811E                     READ_DISK_88        equ $811E
+       814D                     TRANS10             equ $814D
+       8156                     CHKFAST             equ $8156
+       8177                     READ_DISK_X1        equ $8177
+       8183                     READ_DISK_X1_2D     equ $8183
+       8195                     DELAY               equ $8195
+       819A                     DRD1                equ $819A
+       81A7                     SEEK                equ $81A7
+       81D3                     SET_CYL             equ $81D3
+       81DB                     BUSY                equ $81DB
+       81DD                     BUSY1               equ $81DD
+       81E2                     READY               equ $81E2
+       81E3                     READY2              equ $81E3
                                 
 [EOF:BOOT_10.EQU:UTF_8]
                                 
                                 ; PC-8801側でセクタ1が配置されるアドレス。X1用ブートヘッダもこの位置に置く。
        C000                     MAINADDR    EQU 0C000H
+                                
+                                ; PC-8801のディスクサブシステムとのコマンド／データ送受信に使用するBIOSエントリ。
+                                ;   BIOS ROM(PC-8801)
+                                ; ディスクサブシステムへコマンドを送るBIOSルーチン。
+       37CC                     N88_PUTCOM      EQU 037CCH
+                                ; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
+       37D2                     N88_PUTDAT      EQU 037D2H
+                                ; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
+       3847                     N88_GETDAT      EQU 03847H
+                                
+                                ;   BIOS ROM(PC-8801)
+                                ; ディスクサブシステムへコマンドを送るBIOSルーチン。
+       017C                     N_PUTCOM        EQU 0017CH
+                                ; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
+       0183                     N_PUTDAT        EQU 00183H
+                                ; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
+       01E9                     N_GETDAT        EQU 001E9H
                                 
                                 ; PC-8801のディスクサブシステム（サブCPU側）を操作するBIOSルーチン／ワークのアドレス。
                                 ;   ディスクサブシステム
@@ -83,41 +110,47 @@
 000000 C000                         ORG MAINADDR
 000000 C000 014C44          10      LD  BC,0444CH   ;01 4C 44   ※X1は先頭バイトが1である必要がある（ブートフラグ）
 000003 C003 37               4      SCF     ;37         ※X1で2～14バイト目はIPLで表示されるラベルになるので文字になるようにしておく
-000004 C004 3821            12      JR  C,START ;38 28          ※88でブートプログラムにジャンプさせる
+000004 C004 3829            12      JR  C,START ;38 28          ※88でブートプログラムにジャンプさせる
 000006 C006 49504C2020202020        DB  "IPL     "
 00000E C00E 537973                  DB  "Sys"   ;拡張子         ※X1で起動するために"Sys"である必要がある
 000011 C011 20                      DB  020H    ;パスワード(通常は20h)
 000012 C012 0001                    DW  256 ;データサイズ（下位,上位の順）1セクタという意味
 000014 C014 0080                    DW  LOADER  ;読込アドレス（下位,上位の順）
-000016 C016 0C80                    DW  EXEC    ;実行アドレス（下位,上位の順）
+000016 C016 1F80                    DW  EXEC    ;実行アドレス（下位,上位の順）
 000018 C018 00                      DB  0   ;年...西暦の下位2桁をBCD形式
-000019 C019 00                      DB  0   ;月,曜日...上位4bitが月、下位が曜日
-00001A C01A 00                      DB  0   ;日...BCD形式
-00001B C01B 00                      DB  0   ;時...BCD形式
+                                ;   DB  0   ;月,曜日...上位4bitが月、下位が曜日
+                                ;   DB  0   ;日...BCD形式
+                                ;   DB  0   ;時...BCD形式
+       C019                     _GETDAT:
+000019 C019 C34738          10      JP  N88_GETDAT
 00001C C01C C9              10      RET     ;分...BCD形式
 00001D C01D 000900                  DB  0,9,0   ;開始セクタ
                                 
-       C020                     BIOS_PUTDAT_A_0:
-000020 C020 CDD237          17      CALL    BIOS_PUTDAT
-000023 C023 AF               4      XOR A
-000024 C024 C3D237          10      JP  BIOS_PUTDAT
+       C020                     _PUTCOM:
+000020 C020 F5              11      PUSH    AF
+000021 C021 3E0F             7      LD  A,00FH
+000023 C023 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+000025 C025 F1              10      POP AF
+       C026                     _PUTDAT:
+000026 C026 C3D237          10      JP  N88_PUTDAT
+       C029                     _PUTDAT_A_0:
+000029 C029 CD26C0          17      CALL    _PUTDAT
+00002C C02C AF               4      XOR A
+00002D C02D 18F7            12      JR  _PUTDAT
                                 
                                 ;88ブートプログラム
                                 ; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
-       C027                     START:
-000027 C027 F3               4      DI
-000028 C028 314082          10      LD  SP,STACK
-                                                ;初期化
-00002B C02B AF               4      XOR A       ;イニシャライズ
-00002C C02C CDCC37          17      CALL    BIOS_PUTCOM
-00002F C02F 3E17             7      LD  A,017H      ;セットサーフィスモード
-000031 C031 CDCC37          17      CALL    BIOS_PUTCOM
-000034 C034 3E07             7      LD  A,7     ;Bit3～Bit0 0:片面 1:両面
-000036 C036 CDD237          17      CALL    BIOS_PUTDAT
-000039 C039 1827            12      JR  LOAD_LOADER
-       C03B                     BPB:
-00003B C03B                         DS  040H-(BPB-MAINADDR)
-       C040                     BPB_2D:
+       C02F                     START:
+00002F C02F F3               4      DI
+000030 C030 2A0200          16      LD  HL,(00002H)
+000033 C033 7D               4      LD  A,L
+000034 C034 A4               4      AND H
+000035 C035 3C               4      INC A
+000036 C036 2029            12      JR  NZ,N88
+000038 C038 218301          10      LD  HL,N_PUTDAT
+00003B C03B 2227C0          16      LD  (_PUTDAT+1),HL
+00003E C03E 181C            12      JR  SKIP
+       C040                     BPB:                        ;0C040H
 000040 C040 EBFE90                  DB  0EBH,0FEH,090H  ;BS_JmpBoot
 000043 C043 4C44202020202020        DB  "LD      "  ;BS_OEMName
 00004B C04B 0002                    DW  512     ;BPB_BytsPerSec
@@ -130,59 +163,59 @@
 000056 C056 0200                    DW  2       ;BPB_FATSz16
 000058 C058 0900                    DW  9       ;BPB_SecPerTrk
 00005A C05A 0200                    DW  2       ;BPB_NumHeads
-00005C C05C 0000                    DW  0       ;BPB_HiddSec(2バイト)
-00005E C05E C9              10      RET         ;for MSX
-00005F C05F 000000                  DB  0,0,0
-       C062                     LOAD_LOADER:            ;LD88.BINを読み込むローダー(セクタ10)を読み込む
-000062 C062 3E0D             7      LD  A,0DH       ;エグゼキュート
-000064 C064 CDCC37          17      CALL    BIOS_PUTCOM
-000067 C067 3E50             7      LD  A,HIGH READDISKEX
-000069 C069 CDD237          17      CALL    BIOS_PUTDAT
-00006C C06C 3E9E             7      LD  A,LOW READDISKEX
-00006E C06E CDD237          17      CALL    BIOS_PUTDAT
-000071 C071 3E09             7      LD  A,9     ;クラスタ番号
-000073 C073 CD20C0          17      CALL    BIOS_PUTDAT_A_0
-000076 C076 3E01             7      LD  A,1     ;読み込みセクタ数
-000078 C078 CDD237          17      CALL    BIOS_PUTDAT
+       C05C                     SKIP:
+00005C C05C 2EE9             7      LD  L,LOW N_GETDAT
+00005E C05E 221AC0          16      LD  (_GETDAT+1),HL
+       C061                     N88:
+                                                ;初期化
+000061 C061 AF               4      XOR A       ;イニシャライズ
+000062 C062 CD20C0          17      CALL    _PUTCOM
+000065 C065 3E17             7      LD  A,017H      ;セットサーフィスモード
+000067 C067 CD20C0          17      CALL    _PUTCOM
+00006A C06A 3E07             7      LD  A,7     ;Bit3～Bit0 0:片面 1:両面
+00006C C06C CD26C0          17      CALL    _PUTDAT
+       C06F                     LOAD_LOADER:            ;LD88.BINを読み込むローダー(セクタ10)を読み込む
+00006F C06F 3E0D             7      LD  A,0DH       ;エグゼキュート
+000071 C071 CD20C0          17      CALL    _PUTCOM
+000074 C074 3E50             7      LD  A,HIGH READDISKEX
+000076 C076 CD26C0          17      CALL    _PUTDAT
+000079 C079 3EA7             7      LD  A,LOW READDISKEX
+00007B C07B CD26C0          17      CALL    _PUTDAT
+00007E C07E 3E09             7      LD  A,9     ;セクタ番号-1 (TRACK 0: SECTOR 10)
+000080 C080 CD29C0          17      CALL    _PUTDAT_A_0
+000083 C083 3E01             7      LD  A,1     ;読み込みセクタ数
+000085 C085 CD26C0          17      CALL    _PUTDAT
                                 
-00007B C07B 3E0B             7      LD  A,0BH       ;センドメモリ2
-00007D C07D CDCC37          17      CALL    BIOS_PUTCOM
-000080 C080 3E51             7      LD  A,HIGH DSS_BUF  ;開始アドレスH
-000082 C082 CD20C0          17      CALL    BIOS_PUTDAT_A_0
-000085 C085 010002          10      LD  BC,512
-000088 C088 78               4      LD  A,B     ;バイト数HL
-000089 C089 CD20C0          17      CALL    BIOS_PUTDAT_A_0
-00008C C08C 210080          10      LD  HL,LOADER
+000088 C088 3E0B             7      LD  A,0BH       ;センドメモリ2
+00008A C08A CD20C0          17      CALL    _PUTCOM
+00008D C08D 3E51             7      LD  A,HIGH DSS_BUF  ;開始アドレスH
+00008F C08F CD29C0          17      CALL    _PUTDAT_A_0
+000092 C092 3E02             7      LD  A,2     ;バイト数H
+000094 C094 CD29C0          17      CALL    _PUTDAT_A_0
+000097 C097 210080          10      LD  HL,LOADER
                                 ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
-       C08F                     TRANS1:
-00008F C08F CD4738          17      CALL    BIOS_GETDAT
-000092 C092 77               7      LD  (HL),A
-000093 C093 EDA1            16      CPI         ;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
-000095 C095 EA8FC0          10      JP  PE,TRANS1
-000098 C098 C31280          10      JP  EXEC88
+       C09A                     TRANS1:
+00009A C09A CD19C0          17      CALL    _GETDAT
+00009D C09D 77               7      LD  (HL),A
+00009E C09E 23               6          INC     HL
+00009F C09F CB4C             8          BIT     1,H
+0000A1 C0A1 28F7            12      JR  Z,TRANS1
+0000A3 C0A3 C32580          10      JP  EXEC88
                                 
-       C09B                     MAINEND:
-00009B C09B                         DS  256-98-(MAINEND-MAINADDR)
-       C09E                     DSS_MAIN:
+       C0A6                     MAINEND:
+0000A6 C0A6                         DS  256-89-(MAINEND-MAINADDR)
+       C0A7                     DSS_MAIN:
                                 ;ディスクサブシステムで1セクタ512バイトのデータを読めるようにするルーチン
-00009E 509E                         ORG DSS_BOOT+DSS_MAIN-MAINADDR,DSS_MAIN-MAINADDR
+0000A7 50A7                         ORG DSS_BOOT+DSS_MAIN-MAINADDR,DSS_MAIN-MAINADDR
                                 ; PC-8801ディスクサブシステムから呼び出される拡張読み込みルーチン。要求値を受け取りFDCを操作する。
-       509E                     READDISKEX:
-00009E 509E D7              12      RST 10H
-00009F 509F 6F               4      LD  L,A
-0000A0 50A0 D7              12      RST 10H
-0000A1 50A1 67               4      LD  H,A
-0000A2 50A2 D7              12      RST 10H
-0000A3 50A3 F5              11      PUSH    AF
-0000A4 50A4 7D               4      LD  A,L
-0000A5 50A5 29              11      ADD HL,HL
-0000A6 50A6 29              11      ADD HL,HL
-0000A7 50A7 29              11      ADD HL,HL
-0000A8 50A8 29              11      ADD HL,HL
-0000A9 50A9 E60F             7      AND 00FH
-0000AB 50AB 3C               4      INC A
-0000AC 50AC 6F               4      LD  L,A
-0000AD 50AD EB               4      EX  DE,HL
+       50A7                     READDISKEX:
+0000A7 50A7 D7              12      RST 10H
+0000A8 50A8 3C               4      INC A
+0000A9 50A9 5F               4      LD  E,A
+0000AA 50AA D7              12      RST 10H
+0000AB 50AB 57               4      LD  D,A
+0000AC 50AC D7              12      RST 10H
+0000AD 50AD F5              11      PUSH    AF
                                 ; μPD765AへREAD DATAコマンドとCHRN等のパラメータを送る。
        50AE                     FDCOMMAND:
 0000AE 50AE 0E00             7      LD  C,0     ;DRIVE A:
