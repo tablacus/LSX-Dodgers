@@ -142,14 +142,14 @@
                                 ; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
        C02F                     START:
 00002F C02F F3               4      DI
-000030 C030 2A0200          16      LD  HL,(00002H)
-000033 C033 7D               4      LD  A,L
-000034 C034 A4               4      AND H
-000035 C035 3C               4      INC A
-000036 C036 2029            12      JR  NZ,N88
-000038 C038 218301          10      LD  HL,N_PUTDAT
-00003B C03B 2227C0          16      LD  (_PUTDAT+1),HL
-00003E C03E 181C            12      JR  SKIP
+000030 C030 218301          10      LD  HL,N_PUTDAT
+000033 C033 7E               7      LD  A,(HL)
+000034 C034 FEC5             7      CP  0C5H
+000036 C036 2027            12      JR  NZ,N88
+000038 C038 2227C0          16      LD  (_PUTDAT+1),HL
+00003B C03B 2EE9             7      LD  L,LOW N_GETDAT
+00003D C03D 181D            12      JR  SKIP
+00003F C03F                         DS  1
        C040                     BPB:                        ;0C040H
 000040 C040 EBFE90                  DB  0EBH,0FEH,090H  ;BS_JmpBoot
 000043 C043 4C44202020202020        DB  "LD      "  ;BS_OEMName
@@ -164,46 +164,45 @@
 000058 C058 0900                    DW  9       ;BPB_SecPerTrk
 00005A C05A 0200                    DW  2       ;BPB_NumHeads
        C05C                     SKIP:
-00005C C05C 2EE9             7      LD  L,LOW N_GETDAT
-00005E C05E 221AC0          16      LD  (_GETDAT+1),HL
-       C061                     N88:
+00005C C05C 221AC0          16      LD  (_GETDAT+1),HL
+       C05F                     N88:
                                                 ;初期化
-000061 C061 AF               4      XOR A       ;イニシャライズ
-000062 C062 CD20C0          17      CALL    _PUTCOM
-000065 C065 3E17             7      LD  A,017H      ;セットサーフィスモード
-000067 C067 CD20C0          17      CALL    _PUTCOM
-00006A C06A 3E07             7      LD  A,7     ;Bit3～Bit0 0:片面 1:両面
-00006C C06C CD26C0          17      CALL    _PUTDAT
-       C06F                     LOAD_LOADER:            ;LD88.BINを読み込むローダー(セクタ10)を読み込む
-00006F C06F 3E0D             7      LD  A,0DH       ;エグゼキュート
-000071 C071 CD20C0          17      CALL    _PUTCOM
-000074 C074 3E50             7      LD  A,HIGH READDISKEX
-000076 C076 CD26C0          17      CALL    _PUTDAT
-000079 C079 3EA7             7      LD  A,LOW READDISKEX
-00007B C07B CD26C0          17      CALL    _PUTDAT
-00007E C07E 3E09             7      LD  A,9     ;セクタ番号-1 (TRACK 0: SECTOR 10)
-000080 C080 CD29C0          17      CALL    _PUTDAT_A_0
-000083 C083 3E01             7      LD  A,1     ;読み込みセクタ数
-000085 C085 CD26C0          17      CALL    _PUTDAT
+00005F C05F AF               4      XOR A       ;イニシャライズ
+000060 C060 CD20C0          17      CALL    _PUTCOM
+000063 C063 3E17             7      LD  A,017H      ;セットサーフィスモード
+000065 C065 CD20C0          17      CALL    _PUTCOM
+000068 C068 3E07             7      LD  A,7     ;Bit3～Bit0 0:片面 1:両面
+00006A C06A CD26C0          17      CALL    _PUTDAT
+       C06D                     LOAD_LOADER:            ;LD88.BINを読み込むローダー(セクタ10)を読み込む
+00006D C06D 3E0D             7      LD  A,0DH       ;エグゼキュート
+00006F C06F CD20C0          17      CALL    _PUTCOM
+000072 C072 3E50             7      LD  A,HIGH READDISKEX
+000074 C074 CD26C0          17      CALL    _PUTDAT
+000077 C077 3EA7             7      LD  A,LOW READDISKEX
+000079 C079 CD26C0          17      CALL    _PUTDAT
+00007C C07C 3E09             7      LD  A,9     ;セクタ番号-1 (TRACK 0: SECTOR 10)
+00007E C07E CD29C0          17      CALL    _PUTDAT_A_0
+000081 C081 3E01             7      LD  A,1     ;読み込みセクタ数
+000083 C083 CD26C0          17      CALL    _PUTDAT
                                 
-000088 C088 3E0B             7      LD  A,0BH       ;センドメモリ2
-00008A C08A CD20C0          17      CALL    _PUTCOM
-00008D C08D 3E51             7      LD  A,HIGH DSS_BUF  ;開始アドレスH
-00008F C08F CD29C0          17      CALL    _PUTDAT_A_0
-000092 C092 3E02             7      LD  A,2     ;バイト数H
-000094 C094 CD29C0          17      CALL    _PUTDAT_A_0
-000097 C097 210080          10      LD  HL,LOADER
+000086 C086 3E0B             7      LD  A,0BH       ;センドメモリ2
+000088 C088 CD20C0          17      CALL    _PUTCOM
+00008B C08B 3E51             7      LD  A,HIGH DSS_BUF  ;開始アドレスH
+00008D C08D CD29C0          17      CALL    _PUTDAT_A_0
+000090 C090 3E02             7      LD  A,2     ;バイト数H
+000092 C092 CD29C0          17      CALL    _PUTDAT_A_0
+000095 C095 210080          10      LD  HL,LOADER
                                 ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
-       C09A                     TRANS1:
-00009A C09A CD19C0          17      CALL    _GETDAT
-00009D C09D 77               7      LD  (HL),A
-00009E C09E 23               6          INC     HL
-00009F C09F CB4C             8          BIT     1,H
-0000A1 C0A1 28F7            12      JR  Z,TRANS1
-0000A3 C0A3 C32580          10      JP  EXEC88
+       C098                     TRANS1:
+000098 C098 CD19C0          17      CALL    _GETDAT
+00009B C09B 77               7      LD  (HL),A
+00009C C09C 23               6          INC     HL
+00009D C09D CB4C             8          BIT     1,H
+00009F C09F 28F7            12      JR  Z,TRANS1
+0000A1 C0A1 C32580          10      JP  EXEC88
                                 
-       C0A6                     MAINEND:
-0000A6 C0A6                         DS  256-89-(MAINEND-MAINADDR)
+       C0A4                     MAINEND:
+0000A4 C0A4                         DS  256-89-(MAINEND-MAINADDR)
        C0A7                     DSS_MAIN:
                                 ;ディスクサブシステムで1セクタ512バイトのデータを読めるようにするルーチン
 0000A7 50A7                         ORG DSS_BOOT+DSS_MAIN-MAINADDR,DSS_MAIN-MAINADDR

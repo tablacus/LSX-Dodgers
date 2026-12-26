@@ -83,14 +83,14 @@ _PUTDAT_A_0:
 ; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
 START:
 	DI
-	LD	HL,(00002H)
-	LD	A,L
-	AND	H
-	INC	A
-	JR	NZ,N88
 	LD	HL,N_PUTDAT
+	LD	A,(HL)
+	CP	0C5H
+	JR	NZ,N88
 	LD	(_PUTDAT+1),HL
+	LD	L,LOW N_GETDAT
 	JR	SKIP
+	DS	1
 BPB:						;0C040H
 	DB	0EBH,0FEH,090H	;BS_JmpBoot
 	DB	"LD      "	;BS_OEMName
@@ -105,7 +105,6 @@ BPB:						;0C040H
 	DW	9		;BPB_SecPerTrk
 	DW	2		;BPB_NumHeads
 SKIP:
-	LD	L,LOW N_GETDAT
 	LD	(_GETDAT+1),HL
 N88:
 				;初期化
