@@ -1,70 +1,70 @@
 ;	UNZIPFIX
 
-SYSTEM	EQU	00005H		;ƒVƒXƒeƒ€ƒR[ƒ‹
-FCB1	EQU	0005CH		;1”Ô–Ú‚Ìˆø”‚ÌFCB
-FCB2	EQU	0006CH		;2”Ô–Ú‚Ìˆø”‚ÌFCB
+SYSTEM	EQU	00005H		;ã‚·ã‚¹ãƒ†ãƒ ã‚³ãƒ¼ãƒ«
+FCB1	EQU	0005CH		;1ç•ªç›®ã®å¼•æ•°ã®FCB
+FCB2	EQU	0006CH		;2ç•ªç›®ã®å¼•æ•°ã®FCB
 DTA1	EQU	00080H
 
 	ORG	00100H
 
-	JP	START		;0C3H‚ÍZ80‚Å‚ÍJP‚¾‚ªAi8086‚Å‚ÍRET‚È‚Ì‚Å
-START:				;ŠÔˆá‚¦‚ÄMS-DOSŠÂ‹«‚ÅŽÀs‚µ‚Ä‚à‘¦I—¹‚Å‚«‚é
+	JP	START		;0C3Hã¯Z80ã§ã¯JPã ãŒã€i8086ã§ã¯RETãªã®ã§
+START:				;é–“é•ãˆã¦MS-DOSç’°å¢ƒã§å®Ÿè¡Œã—ã¦ã‚‚å³çµ‚äº†ã§ãã‚‹
 	LD	HL,TITLE
 	CALL	MSX
 
 	LD	A,(0000BH)
 	CP	1
 	LD	A,3
-	JR	Z,CDOS2		;CDOS2+CP/MƒGƒ~ƒ…ƒŒ[ƒ^+MSXEmu
+	JR	Z,CDOS2		;CDOS2+CP/Mã‚¨ãƒŸãƒ¥ãƒ¬ãƒ¼ã‚¿+MSXEmu
 
-	LD	C,06FH	 	;(BDOS) MSX-DOS ‚Ìƒo[ƒWƒ‡ƒ“”Ô†‚ÌŠl“¾(_DOSVER) *1 MSX-DOS
+	LD	C,06FH	 	;(BDOS) MSX-DOS ã®ãƒãƒ¼ã‚¸ãƒ§ãƒ³ç•ªå·ã®ç²å¾—(_DOSVER) *1 MSX-DOS
 	CALL	SYSTEM
-	JP	C,SHOW_ERROR_OS	;CP/M“™‚ÍƒGƒ‰[
+	JP	C,SHOW_ERROR_OS	;CP/Mç­‰ã¯ã‚¨ãƒ©ãƒ¼
 	LD	A,C
 	SUB	01DH
 	JR	Z,LSX0
 	LD	A,B
-	AND	0FEH		;MSX-DOS‚Ìê‡‚Í 0 or 2 ‚É‚È‚é
+	AND	0FEH		;MSX-DOSã®å ´åˆã¯ 0 or 2 ã«ãªã‚‹
 	DEC	A
 LSX0:
-	INC	A		;LSX-Dodgers‚Ìê‡‚Í 1 ‚É‚·‚é
+	INC	A		;LSX-Dodgersã®å ´åˆã¯ 1 ã«ã™ã‚‹
 CDOS2:
 	LD	(OS_TYPE),A
 
 	LD	A,(FCB2)
 	CP	1
 	JR	NC,SET_OUT_DRIVE
-	LD	C,019H		;(BDOS) ƒJƒŒƒ“ƒgƒhƒ‰ƒCƒu”Ô†‚ÌŠl“¾(_CURDRV) CP/M MSX-DOS
+	LD	C,019H		;(BDOS) ã‚«ãƒ¬ãƒ³ãƒˆãƒ‰ãƒ©ã‚¤ãƒ–ç•ªå·ã®ç²å¾—(_CURDRV) CP/M MSX-DOS
 	CALL	SYSTEM
 	INC	A
 SET_OUT_DRIVE:
 	LD	(OUT_DRIVE),A
 
-	LD	DE,FCB1		;ˆø”‚ª1‚Â‚¾‚¯‚Ìê‡‚ÍFCB1‚ª‚»‚Ì‚Ü‚ÜŽg‚¦‚é
-	LD	C,00FH		;(BDOS) ƒtƒ@ƒCƒ‹‚ÌƒI[ƒvƒ“(_FOPEN) CP/M MSX-DOS
+	LD	DE,FCB1		;å¼•æ•°ãŒ1ã¤ã ã‘ã®å ´åˆã¯FCB1ãŒãã®ã¾ã¾ä½¿ãˆã‚‹
+	LD	C,00FH		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³(_FOPEN) CP/M MSX-DOS
 	CALL	SYSTEM
 	OR	A
 	JP	NZ,SHOW_USAGE
 
 	LD	HL,1
-	LD	(FCB1+14),HL	;ƒŒƒR[ƒhƒTƒCƒY‚ð1‚É‚·‚é
+	LD	(FCB1+14),HL	;ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚µã‚¤ã‚ºã‚’1ã«ã™ã‚‹
 
-	LD	HL,0		;FCB1‚ðŽg‚¤ê‡‚Íƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð‰Šú‰»‚·‚é
-	LD	(FCB1+33),HL	;ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð0‚É‚·‚é
+	LD	HL,0		;FCB1ã‚’ä½¿ã†å ´åˆã¯ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’åˆæœŸåŒ–ã™ã‚‹
+	LD	(FCB1+33),HL	;ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’0ã«ã™ã‚‹
 	LD	(FCB1+35),HL
 
 LOOP1:
-	LD	DE,HEADER	;ƒf[ƒ^‚Ì“Ç‚Ýo‚µæ
-	LD	C,01AH		;(BDOS) DTA‚ÌÝ’è(_SETDTA) CP/M MSX-DOS
+	LD	DE,HEADER	;ãƒ‡ãƒ¼ã‚¿ã®èª­ã¿å‡ºã—å…ˆ
+	LD	C,01AH		;(BDOS) DTAã®è¨­å®š(_SETDTA) CP/M MSX-DOS
 	CALL	SYSTEM
 	LD	DE,FCB1
-	LD	HL,4		;ZIP‚Ìƒwƒbƒ_[
-	LD	C,027H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýo‚µ(_RDBLK) MSX-DOS
+	LD	HL,4		;ZIPã®ãƒ˜ãƒƒãƒ€ãƒ¼
+	LD	C,027H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿å‡ºã—(_RDBLK) MSX-DOS
 	CALL	SYSTEM
 	CP	0FFH
-	JP	Z,EXIT1		;Ž¸”s‚µ‚½‚çI—¹
-				;ZIP‚Ìƒwƒbƒ_[PK 0x3 0x4‚©ƒ`ƒFƒbƒN
-	LD	A,H		;HL‚É“Ç‚Ýž‚ñ‚¾ƒTƒCƒY
+	JP	Z,EXIT1		;å¤±æ•—ã—ãŸã‚‰çµ‚äº†
+				;ZIPã®ãƒ˜ãƒƒãƒ€ãƒ¼PK 0x3 0x4ã‹ãƒã‚§ãƒƒã‚¯
+	LD	A,H		;HLã«èª­ã¿è¾¼ã‚“ã ã‚µã‚¤ã‚º
 	OR	L
 	JP	Z,EXIT1
 	LD	DE,HEADER_PK12
@@ -76,45 +76,45 @@ LOOP1:
 	JP	EXIT1
 PK12:
 	LD	DE,FCB1
-	LD	HL,42		;ZIP‚Ìƒwƒbƒ_[
-	LD	C,027H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýo‚µ(_RDBLK) MSX-DOS
+	LD	HL,42		;ZIPã®ãƒ˜ãƒƒãƒ€ãƒ¼
+	LD	C,027H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿å‡ºã—(_RDBLK) MSX-DOS
 	CALL	SYSTEM
 	CP	0FFH
-	JP	Z,EXIT1		;Ž¸”s‚µ‚½‚çI—¹
+	JP	Z,EXIT1		;å¤±æ•—ã—ãŸã‚‰çµ‚äº†
 
 	LD	DE,BUFAD
 
-	CALL	PRTTMS		;ƒ^ƒCƒ€ƒXƒ^ƒ“ƒv‚Ì•\Ž¦
+	CALL	PRTTMS		;ã‚¿ã‚¤ãƒ ã‚¹ã‚¿ãƒ³ãƒ—ã®è¡¨ç¤º
 
 	LD	A,020H
 	CALL	MSG_A
 
-	LD	HL,(HEADER+20)	;(ZIP12) ”ñˆ³kƒTƒCƒY
+	LD	HL,(HEADER+20)	;(ZIP12) éžåœ§ç¸®ã‚µã‚¤ã‚º
 	LD	DE,(HEADER+22)
 	CALL	PRDEC_DEHL
 
 	LD	A,020H
 	CALL	MSG_A
 
-	LD	DE,PATH		;ƒf[ƒ^‚Ì“Ç‚Ýo‚µæ
-	LD	C,01AH		;(BDOS) DTA‚ÌÝ’è(_SETDTA) CP/M MSX-DOS
+	LD	DE,PATH		;ãƒ‡ãƒ¼ã‚¿ã®èª­ã¿å‡ºã—å…ˆ
+	LD	C,01AH		;(BDOS) DTAã®è¨­å®š(_SETDTA) CP/M MSX-DOS
 	CALL	SYSTEM
 	LD	DE,FCB1
-	LD	HL,(HEADER+24)	;(ZIP12) ƒtƒ@ƒCƒ‹–¼‚Ì’·‚³
-	LD	C,027H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýo‚µ(_RDBLK) MSX-DOS
+	LD	HL,(HEADER+24)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«åã®é•·ã•
+	LD	C,027H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿å‡ºã—(_RDBLK) MSX-DOS
 	CALL	SYSTEM
 	INC	A
-	JP	Z,EXIT1		;Ž¸”s‚µ‚½‚çI—¹
+	JP	Z,EXIT1		;å¤±æ•—ã—ãŸã‚‰çµ‚äº†
 
-	LD	HL,(HEADER+24)	;(ZIP12) ƒtƒ@ƒCƒ‹–¼‚Ì’·‚³
+	LD	HL,(HEADER+24)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«åã®é•·ã•
 	LD	DE,PATH
 	ADD	HL,DE
 	LD	(HL),0
 
-	LD	HL,PATH		;ƒtƒ@ƒCƒ‹–¼‚ð•\Ž¦‚·‚é
+	LD	HL,PATH		;ãƒ•ã‚¡ã‚¤ãƒ«åã‚’è¡¨ç¤ºã™ã‚‹
 	CALL	MSX
 
-	LD	DE,PATH-1	;ƒpƒX‹æØ‚è‚ªu/v‚Ìê‡‚Íu\v‚É’u‚«Š·‚¦‚é
+	LD	DE,PATH-1	;ãƒ‘ã‚¹åŒºåˆ‡ã‚ŠãŒã€Œ/ã€ã®å ´åˆã¯ã€Œ\ã€ã«ç½®ãæ›ãˆã‚‹
 	LD	(PATH_A),DE
 FIXPATH1:
 	INC	DE
@@ -128,12 +128,12 @@ FIXPATH1:
 	LD	(PATH_A),DE
 	JR	FIXPATH1
 FIXPATH3:
-	LD	HL,PATH		;ƒtƒ‹ƒpƒX‚ðì¬
+	LD	HL,PATH		;ãƒ•ãƒ«ãƒ‘ã‚¹ã‚’ä½œæˆ
 	LD	DE,FULLPATH+2
-	LD	BC,(HEADER+24)	;(ZIP12) ƒtƒ@ƒCƒ‹–¼‚Ì’·‚³
+	LD	BC,(HEADER+24)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«åã®é•·ã•
 	INC	BC
 	LDIR
-				;(LSX-Dodgers/MSX-DOS) ƒ^ƒCƒ€ƒXƒ^ƒ“ƒv‚Æƒtƒ@ƒCƒ‹ƒTƒCƒY‚ðÝ’è‚·‚é
+				;(LSX-Dodgers/MSX-DOS) ã‚¿ã‚¤ãƒ ã‚¹ã‚¿ãƒ³ãƒ—ã¨ãƒ•ã‚¡ã‚¤ãƒ«ã‚µã‚¤ã‚ºã‚’è¨­å®šã™ã‚‹
 	LD	HL,FDRV
 	LD	B,37
 	XOR	A
@@ -154,75 +154,71 @@ FIXPATH3:
 FOPEN:
 	LD	DE,FDRV
 	LD	A,(OUT_DRIVE)
-	LD	(DE),A		;o—Íæ‚Ìƒhƒ‰ƒCƒu‚ÉØ‚è‘Ö‚¦‚é
+	LD	(DE),A		;å‡ºåŠ›å…ˆã®ãƒ‰ãƒ©ã‚¤ãƒ–ã«åˆ‡ã‚Šæ›¿ãˆã‚‹
 
-	LD	C,00FH		;(BDOS) ƒtƒ@ƒCƒ‹‚ÌƒI[ƒvƒ“(_FOPEN) CP/M MSX-DOS
+	LD	C,00FH		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³(_FOPEN) CP/M MSX-DOS
 	CALL	SYSTEM
 	INC	A
 	JP	Z,MSXDOS2SUBDIR
 SET_SIZE:
 	LD	HL,1
-	LD	(FDRV+14),HL	;(FCB) ƒŒƒR[ƒhƒTƒCƒY‚ð1‚É‚·‚é
+	LD	(FDRV+14),HL	;(FCB) ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚µã‚¤ã‚ºã‚’1ã«ã™ã‚‹
 
 	LD	HL,0
-	LD	(FDRV+33),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð0‚É‚·‚é
+	LD	(FDRV+33),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’0ã«ã™ã‚‹
 	LD	(FDRV+35),HL
 
-	LD	DE,BUFAD	;ƒf[ƒ^‚Ì“Ç‚Ýo‚µæ
-	LD	C,01AH		;(BDOS) DTA‚ÌÝ’è(_SETDTA) CP/M MSX-DOS
+	LD	DE,BUFAD	;ãƒ‡ãƒ¼ã‚¿ã®èª­ã¿å‡ºã—å…ˆ
+	LD	C,01AH		;(BDOS) DTAã®è¨­å®š(_SETDTA) CP/M MSX-DOS
 	CALL	SYSTEM
 	LD	DE,FDRV
 
 	LD	A,(OS_TYPE)
-	CP	1
-	LD	HL,0		;LSX-Dodgers‚Ìê‡‚Í0ƒoƒCƒg‘‚«ž‚Þ
-	JR	Z,LSX2
-
 	CP	3		;CDOS2
 	JR	Z,CDOS2_SETFCB
 
-	LD	HL,1		;(MSX-DOS1/2) 1ƒoƒCƒg“Ç‚Ýž‚ñ‚Å‘‚«–ß‚·
-	LD	C,027H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýo‚µ(_RDBLK) MSX-DOS
+	LD	HL,1		;(MSX-DOS1/2/LSX-Dodgers) 1ãƒã‚¤ãƒˆèª­ã¿è¾¼ã‚“ã§æ›¸ãæˆ»ã™
+	LD	C,027H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿å‡ºã—(_RDBLK) MSX-DOS
 	CALL	SYSTEM
 	XOR	A
-	LD	(FDRV+33),A	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ð0‚É–ß‚·
-LSX2:
+	LD	(FDRV+33),A	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’0ã«æˆ»ã™
+
 	LD	DE,FDRV
-	LD	C,026H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN‘‚«ž‚Ý(_WRBLK)
+	LD	C,026H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯æ›¸ãè¾¼ã¿(_WRBLK)
 	CALL	SYSTEM
 	INC	A
 	JP	Z,SKIP12
-				;(MSX-DOS/MSX-DOS2/LSX-Dodgers) ƒtƒ@ƒCƒ‹ƒTƒCƒY‚Ì•â³‚ðs‚¤
-	LD	HL,(HEADER+20)	;(ZIP12) ”ñˆ³kƒTƒCƒY
-	LD	(FDRV+16),HL	;(FCB) ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
-	LD	HL,(HEADER+22)	;(ZIP12) ”ñˆ³kƒTƒCƒY
-	LD	(FDRV+18),HL	;(FCB) ƒtƒ@ƒCƒ‹‚ÌƒTƒCƒY(ƒoƒCƒg’PˆÊ)
+				;(MSX-DOS/MSX-DOS2/LSX-Dodgers) ãƒ•ã‚¡ã‚¤ãƒ«ã‚µã‚¤ã‚ºã®è£œæ­£ã‚’è¡Œã†
+	LD	HL,(HEADER+20)	;(ZIP12) éžåœ§ç¸®ã‚µã‚¤ã‚º
+	LD	(FDRV+16),HL	;(FCB) ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½)
+	LD	HL,(HEADER+22)	;(ZIP12) éžåœ§ç¸®ã‚µã‚¤ã‚º
+	LD	(FDRV+18),HL	;(FCB) ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚µã‚¤ã‚º(ãƒã‚¤ãƒˆå˜ä½)
 
 	LD	A,(OS_TYPE)
 	CP	2		;MSX-DOS2
 	JP	Z,FCLOSE
-				;(MSX-DOS/LSX-Dodgers) ƒ^ƒCƒ€ƒXƒ^ƒ“ƒv‚ðÝ’è‚·‚é
-	LD	HL,(HEADER+10)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏX“ú•t
-	LD	(FDRV+20),HL	;(FCB) XV”NŒŽ“ú
-	LD	HL,(HEADER+8)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏXŽžŠÔ
-	LD	(FDRV+22),HL	;(FCB) XVŽž
+				;(MSX-DOS/LSX-Dodgers) ã‚¿ã‚¤ãƒ ã‚¹ã‚¿ãƒ³ãƒ—ã‚’è¨­å®šã™ã‚‹
+	LD	HL,(HEADER+10)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ—¥ä»˜
+	LD	(FDRV+20),HL	;(FCB) æ›´æ–°å¹´æœˆæ—¥
+	LD	HL,(HEADER+8)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ™‚é–“
+	LD	(FDRV+22),HL	;(FCB) æ›´æ–°æ™‚åˆ»
 
-;	LD	A,(OS_TYPE)	;‚·‚Å‚ÉA‚É‚ÍOS_TYPE‚ª“ü‚Á‚Ä‚¢‚é
+;	LD	A,(OS_TYPE)	;ã™ã§ã«Aã«ã¯OS_TYPEãŒå…¥ã£ã¦ã„ã‚‹
 	DEC	A
 	JR	NZ,FCLOSE
-				;(LSX-Dodgers) ‘®«‚ðÝ’è‚·‚é
+				;(LSX-Dodgers) å±žæ€§ã‚’è¨­å®šã™ã‚‹
 	CALL	GET_ATTR
 	JR	C,FCLOSE
-	LD	(FDRV+13),A	;(FCB) ‘®«(ƒAƒgƒŠƒrƒ…[ƒg)
+	LD	(FDRV+13),A	;(FCB) å±žæ€§(ã‚¢ãƒˆãƒªãƒ“ãƒ¥ãƒ¼ãƒˆ)
 	JR	FCLOSE
 
 CDOS2_SETFCB:			;(CDOS2)
 	LD	BC,0
-	LD	HL,(HEADER+20)	;(ZIP12) ”ñˆ³kƒTƒCƒY
+	LD	HL,(HEADER+20)	;(ZIP12) éžåœ§ç¸®ã‚µã‚¤ã‚º
 	SCF
 	SBC	HL,BC
 	LD	(DECBF),HL
-	LD	HL,(HEADER+22)	;(ZIP12) ”ñˆ³kƒTƒCƒY
+	LD	HL,(HEADER+22)	;(ZIP12) éžåœ§ç¸®ã‚µã‚¤ã‚º
 	SBC	HL,BC
 	LD	(DECBF+2),HL
 	JR	C,CDOS2_1
@@ -233,27 +229,27 @@ CDOS2_SETFCB:			;(CDOS2)
 	LD	HL,(DECBF+2)
 	ADC	HL,HL
 	LD	A,D
-	LD	(FDRV+33),A	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
-	LD	(FDRV+34),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FDRV+33),A	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
+	LD	(FDRV+34),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 CDOS2_1:
 	LD	DE,FDRV
-	LD	C,021H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€‚È“Ç‚Ýo‚µ(_RDRND) CP/M MSX-DOS
+	LD	C,021H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãªèª­ã¿å‡ºã—(_RDRND) CP/M MSX-DOS
 	CALL	SYSTEM
 	OR	A
 	JR	NZ,FCLOSE
 
 	LD	DE,FDRV
-	LD	C,022H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€‚È‘‚«ž‚Ý(_WRRND) CP/M MSX-DOS
+	LD	C,022H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãªæ›¸ãè¾¼ã¿(_WRRND) CP/M MSX-DOS
 	CALL	SYSTEM
 	OR	A
 	JR	NZ,FCLOSE
 
-	LD	HL,(HEADER+20)	;(ZIP12) ”ñˆ³kƒTƒCƒY
+	LD	HL,(HEADER+20)	;(ZIP12) éžåœ§ç¸®ã‚µã‚¤ã‚º
 	LD	A,H
 	AND	3
 	LD	H,A
-	LD	(FDRV+20),HL	;(FCB) ÅIƒNƒ‰ƒXƒ^‚ÌŽg—pƒoƒCƒg”
-	LD	(FDRV+24),HL	;(FCB) ÅIƒNƒ‰ƒXƒ^‚ÌŽg—pƒoƒCƒg”
+	LD	(FDRV+20),HL	;(FCB) æœ€çµ‚ã‚¯ãƒ©ã‚¹ã‚¿ã®ä½¿ç”¨ãƒã‚¤ãƒˆæ•°
+	LD	(FDRV+24),HL	;(FCB) æœ€çµ‚ã‚¯ãƒ©ã‚¹ã‚¿ã®ä½¿ç”¨ãƒã‚¤ãƒˆæ•°
 	OR	L
 	LD	HL,(DECBF+1)
 	SRL	H
@@ -263,15 +259,15 @@ CDOS2_1:
 	LD	BC,0
 	ADD	A,0FFH
 	ADC	HL,BC
-	LD	(FDRV+22),HL	;(FCB) Žg—pƒNƒ‰ƒXƒ^”
+	LD	(FDRV+22),HL	;(FCB) ä½¿ç”¨ã‚¯ãƒ©ã‚¹ã‚¿æ•°
 
-	LD	HL,(HEADER+10)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏX“ú•t
-	LD	(FDRV+29),HL	;(FCB) XV”NŒŽ“ú
-	LD	HL,(HEADER+8)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏXŽžŠÔ
-	LD	(FDRV+27),HL	;(FCB) XVŽž
+	LD	HL,(HEADER+10)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ—¥ä»˜
+	LD	(FDRV+29),HL	;(FCB) æ›´æ–°å¹´æœˆæ—¥
+	LD	HL,(HEADER+8)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ™‚é–“
+	LD	(FDRV+27),HL	;(FCB) æ›´æ–°æ™‚åˆ»
 FCLOSE:
 	LD	DE,FDRV
-	LD	C,010H		;(BDOS) ƒtƒ@ƒCƒ‹‚ÌƒNƒ[ƒY(_FCLOSE) CP/M MSX-DOS
+	LD	C,010H		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º(_FCLOSE) CP/M MSX-DOS
 	CALL	SYSTEM
 	INC	A
 	JR	Z,SKIP12
@@ -279,17 +275,17 @@ FCLOSE:
 	LD	A,(OS_TYPE)
 	CP	2
 	JR	NZ,SKIP12
-				;(MSX-DOS2) ƒ^ƒCƒ€ƒXƒ^ƒ“ƒv‚ðÝ’è‚·‚é
+				;(MSX-DOS2) ã‚¿ã‚¤ãƒ ã‚¹ã‚¿ãƒ³ãƒ—ã‚’è¨­å®šã™ã‚‹
 	LD	DE,(PATH_A)
 	DEC	DE
-	LD	HL,(HEADER+10)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏX“ú•t
-	LD	IX,(HEADER+8)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏXŽžŠÔ
-	LD	C,051H		;(BDOS) ƒtƒ@ƒCƒ‹‚Ì“ú•t‚¨‚æ‚ÑŽž‚ÌŠl“¾EƒZƒbƒg(_FTIME) MSX-DOS2
+	LD	HL,(HEADER+10)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ—¥ä»˜
+	LD	IX,(HEADER+8)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ™‚é–“
+	LD	C,051H		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ã®æ—¥ä»˜ãŠã‚ˆã³æ™‚åˆ»ã®ç²å¾—ãƒ»ã‚»ãƒƒãƒˆ(_FTIME) MSX-DOS2
 	LD	A,1
 	CALL	SYSTEM
 	OR	A
 	JR	NZ,MSXDOS2SUBDIR
-				;(MSX-DOS2) ‘®«‚ðÝ’è‚·‚é
+				;(MSX-DOS2) å±žæ€§ã‚’è¨­å®šã™ã‚‹
 	LD	DE,(PATH_A)
 	DEC	DE
 	CALL	MSXDOS2
@@ -299,22 +295,22 @@ MSXDOS2SUBDIR:
 	JR	NZ,SKIP12
 	LD	DE,FULLPATH
 	CALL	MSXDOS2
-				;ŽŸ‚Ìƒwƒbƒ_[‚Ü‚Åƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh‚ðˆÚ“®‚·‚é
+				;æ¬¡ã®ãƒ˜ãƒƒãƒ€ãƒ¼ã¾ã§ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰ã‚’ç§»å‹•ã™ã‚‹
 SKIP12:
 	XOR	A
-	LD	HL,(FCB1+33)	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
-	LD	DE,(HEADER+26)	;(ZIP34) Šg’£ƒtƒB[ƒ‹ƒh‚Ì’·‚³
+	LD	HL,(FCB1+33)	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
+	LD	DE,(HEADER+26)	;(ZIP34) æ‹¡å¼µãƒ•ã‚£ãƒ¼ãƒ«ãƒ‰ã®é•·ã•
 	ADD	HL,DE
 	ADC	A,A
-	LD	DE,(HEADER+28)	;(ZIP34) ƒRƒƒ“ƒg‚Ì’·‚³
+	LD	DE,(HEADER+28)	;(ZIP34) ã‚³ãƒ¡ãƒ³ãƒˆã®é•·ã•
 	ADD	HL,DE
-	LD	(FCB1+33),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FCB1+33),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 
-	LD	HL,(FCB1+35)	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	HL,(FCB1+35)	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 	LD	E,A
 	LD	D,0
 	ADC	HL,DE
-	LD	(FCB1+35),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FCB1+35),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 
 	LD	A,00DH
 	CALL	MSG_A
@@ -323,76 +319,76 @@ SKIP12:
 	JP	LOOP1
 
 SKIP34:
-	LD	DE,HEADER	;ƒf[ƒ^‚Ì“Ç‚Ýo‚µæ
-	LD	C,01AH		;(BDOS) DTA‚ÌÝ’è(_SETDTA) CP/M MSX-DOS
+	LD	DE,HEADER	;ãƒ‡ãƒ¼ã‚¿ã®èª­ã¿å‡ºã—å…ˆ
+	LD	C,01AH		;(BDOS) DTAã®è¨­å®š(_SETDTA) CP/M MSX-DOS
 	CALL	SYSTEM
 	LD	DE,FCB1
-	LD	HL,26		;ZIP‚Ìƒwƒbƒ_[
-	LD	C,027H		;(BDOS) ƒ‰ƒ“ƒ_ƒ€ƒuƒƒbƒN“Ç‚Ýo‚µ(_RDBLK) MSX-DOS
+	LD	HL,26		;ZIPã®ãƒ˜ãƒƒãƒ€ãƒ¼
+	LD	C,027H		;(BDOS) ãƒ©ãƒ³ãƒ€ãƒ ãƒ–ãƒ­ãƒƒã‚¯èª­ã¿å‡ºã—(_RDBLK) MSX-DOS
 	CALL	SYSTEM
 	CP	0FFH
-	JP	Z,EXIT1		;Ž¸”s‚µ‚½‚çI—¹
+	JP	Z,EXIT1		;å¤±æ•—ã—ãŸã‚‰çµ‚äº†
 
 	XOR	A
-	LD	HL,(FCB1+33)	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
-	LD	DE,(HEADER+22)	;(ZIP34) ƒtƒ@ƒCƒ‹–¼‚Ì’·‚³
+	LD	HL,(FCB1+33)	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
+	LD	DE,(HEADER+22)	;(ZIP34) ãƒ•ã‚¡ã‚¤ãƒ«åã®é•·ã•
 	ADD	HL,DE
 	ADC	A,A
-	LD	DE,(HEADER+24)	;(ZIP34) Šg’£ƒtƒB[ƒ‹ƒh‚Ì’·‚³
+	LD	DE,(HEADER+24)	;(ZIP34) æ‹¡å¼µãƒ•ã‚£ãƒ¼ãƒ«ãƒ‰ã®é•·ã•
 	ADD	HL,DE
-	LD	(FCB1+33),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FCB1+33),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 
-	LD	HL,(FCB1+35)	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	HL,(FCB1+35)	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 	LD	E,A
 	LD	D,0
 	ADC	HL,DE
-	LD	(FCB1+35),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FCB1+35),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 
-	LD	DE,(HEADER+14)	;(ZIP34) ˆ³kƒTƒCƒY
-	LD	HL,(FCB1+33)	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	DE,(HEADER+14)	;(ZIP34) åœ§ç¸®ã‚µã‚¤ã‚º
+	LD	HL,(FCB1+33)	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 	ADD	HL,DE
-	LD	(FCB1+33),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FCB1+33),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 
-	LD	DE,(HEADER+16)	;(ZIP34) ˆ³kƒTƒCƒY
-	LD	HL,(FCB1+35)	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	DE,(HEADER+16)	;(ZIP34) åœ§ç¸®ã‚µã‚¤ã‚º
+	LD	HL,(FCB1+35)	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 	ADC	HL,DE
-	LD	(FCB1+35),HL	;(FCB) ƒ‰ƒ“ƒ_ƒ€ƒŒƒR[ƒh
+	LD	(FCB1+35),HL	;(FCB) ãƒ©ãƒ³ãƒ€ãƒ ãƒ¬ã‚³ãƒ¼ãƒ‰
 
 	JP	LOOP1
 EXIT1:
 	LD	DE,FCB1
-	LD	C,010H		;(BDOS) ƒtƒ@ƒCƒ‹‚ÌƒNƒ[ƒY(_FCLOSE) CP/M MSX-DOS
+	LD	C,010H		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º(_FCLOSE) CP/M MSX-DOS
 	CALL	SYSTEM
-	JP	0		;ƒvƒƒOƒ‰ƒ€I—¹
+	JP	0		;ãƒ—ãƒ­ã‚°ãƒ©ãƒ çµ‚äº†
 
-				;(MSX-DOS2) ‘®«‚ðÝ’è‚·‚é
+				;(MSX-DOS2) å±žæ€§ã‚’è¨­å®šã™ã‚‹
 MSXDOS2:
-	XOR	A		;ƒI[ƒvƒ“ƒ‚[ƒh
-	LD	C,043H 		;(BDOS) ƒtƒ@ƒCƒ‹ƒnƒ“ƒhƒ‹‚ÌƒI[ƒvƒ“(_OPEN) MSX-DOS2
+	XOR	A		;ã‚ªãƒ¼ãƒ—ãƒ³ãƒ¢ãƒ¼ãƒ‰
+	LD	C,043H 		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ãƒãƒ³ãƒ‰ãƒ«ã®ã‚ªãƒ¼ãƒ—ãƒ³(_OPEN) MSX-DOS2
 	CALL	SYSTEM
 	OR	A
 	RET	NZ
 
-	LD	HL,(HEADER+10)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏX“ú•t
-	LD	IX,(HEADER+8)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏXŽžŠÔ
+	LD	HL,(HEADER+10)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ—¥ä»˜
+	LD	IX,(HEADER+8)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ™‚é–“
 	LD	A,1
 	PUSH	BC
-	LD	C,056H		;(BDOS) ƒtƒ@ƒCƒ‹ƒnƒ“ƒhƒ‹‚Ì“ú•t‚¨‚æ‚ÑŽž‚ÌŠl“¾EƒZƒbƒg(_HFTIME ) MSX-DOS2
+	LD	C,056H		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ãƒãƒ³ãƒ‰ãƒ«ã®æ—¥ä»˜ãŠã‚ˆã³æ™‚åˆ»ã®ç²å¾—ãƒ»ã‚»ãƒƒãƒˆ(_HFTIME ) MSX-DOS2
 	CALL	SYSTEM
 	POP	BC
 	OR	A
 	JR	NZ,MSXDDOS2CLOSE
-				;(MSX-DOS2) ‘®«‚ðÝ’è‚·‚é
+				;(MSX-DOS2) å±žæ€§ã‚’è¨­å®šã™ã‚‹
 	CALL	GET_ATTR
 	JR	C,MSXDDOS2CLOSE
 	LD	L,A
 	LD	A,1
 	PUSH	BC
-	LD	C,055H		;(BDOS) ƒtƒ@ƒCƒ‹ƒnƒ“ƒhƒ‹‚Ì‘®«‚ÌŠl“¾EƒZƒbƒg(_HATTR) MSX-DOS2
+	LD	C,055H		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ãƒãƒ³ãƒ‰ãƒ«ã®å±žæ€§ã®ç²å¾—ãƒ»ã‚»ãƒƒãƒˆ(_HATTR) MSX-DOS2
 	CALL	SYSTEM
 	POP	BC
 MSXDDOS2CLOSE:
-	LD	C,045H		;(BDOS) ƒtƒ@ƒCƒ‹ƒnƒ“ƒhƒ‹‚ÌƒNƒ[ƒY(_CLOSE) MSX-DOS2
+	LD	C,045H		;(BDOS) ãƒ•ã‚¡ã‚¤ãƒ«ãƒãƒ³ãƒ‰ãƒ«ã®ã‚¯ãƒ­ãƒ¼ã‚º(_CLOSE) MSX-DOS2
 	JP	SYSTEM
 
 PRDEC_DEHL:
@@ -505,13 +501,13 @@ FILE4L:
 FILE10:
 	LD	A,'?'
 
-FILL_MEMORY:				;HL‚©‚çBƒoƒCƒgA‚Å–„‚ß‚é
+FILL_MEMORY:				;HLã‹ã‚‰Bãƒã‚¤ãƒˆAã§åŸ‹ã‚ã‚‹
 	LD	(HL),A
 	INC	HL
 	DJNZ	FILL_MEMORY
 	RET
 
-FILEI:				;–¼‘O{Šg’£Žq‚ðƒXƒy[ƒX‚Å‰Šú‰»
+FILEI:				;åå‰ï¼‹æ‹¡å¼µå­ã‚’ã‚¹ãƒšãƒ¼ã‚¹ã§åˆæœŸåŒ–
 	LD	A,020H
 	LD	BC,11*256
 	LD	HL,FNAME
@@ -530,7 +526,7 @@ CCHK2:
 	INC	C
 	DEC	C
 	RET	NZ
-CCHK3:				;ZF=1 ‚ÅŽg‚¦‚È‚¢•¶Žš
+CCHK3:				;ZF=1 ã§ä½¿ãˆãªã„æ–‡å­—
 	CP	'+'
 	RET	Z
 	CP	','
@@ -572,7 +568,7 @@ CAP:
 	SUB	020H
 	RET
 
-FKAN:			;Š¿Žšƒ`ƒFƒbƒN
+FKAN:			;æ¼¢å­—ãƒã‚§ãƒƒã‚¯
 	BIT	0,C
 	CALL	Z,CAP
 
@@ -593,7 +589,7 @@ FKAN1:
 	RET
 
 PRTTMS:
-	LD	HL,(HEADER+10)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏX“ú•t
+	LD	HL,(HEADER+10)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ—¥ä»˜
 	LD	A,L
 	SRL	H
 	RLA
@@ -615,7 +611,7 @@ PRTTMS:
 	AND	01FH
 	CALL	PRDEC_A
 
-	LD	HL,(HEADER+8)	;(ZIP12) ƒtƒ@ƒCƒ‹‚ÌÅI•ÏXŽžŠÔ
+	LD	HL,(HEADER+8)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®æœ€çµ‚å¤‰æ›´æ™‚é–“
 	LD	A,020H
 	CALL	MSG_A
 	LD	A,H
@@ -698,7 +694,7 @@ IS_SPLITTER:
 	RET
 
 GET_ATTR:
-	LD	A,(HEADER+2)	;(ZIP12)ZIPƒtƒ@ƒCƒ‹»ì‚ðs‚Á‚½OS
+	LD	A,(HEADER+2)	;(ZIP12)ZIPãƒ•ã‚¡ã‚¤ãƒ«è£½ä½œã‚’è¡Œã£ãŸOS
 	CP	14		;VFAT
 	JR	Z,ATTR
 	CP	10		;Windows NTFS
@@ -707,12 +703,12 @@ GET_ATTR:
 	SCF
 	RET	NZ
 ATTR:
-	LD	A,(HEADER+34)	;(ZIP12) ƒtƒ@ƒCƒ‹‚Ì‘®«
+	LD	A,(HEADER+34)	;(ZIP12) ãƒ•ã‚¡ã‚¤ãƒ«ã®å±žæ€§
 	AND	027H		;A--SHR
 	RET
 
 TITLE:
-	DB	"UNZIPFIX v1.22", 00DH, 00AH, 0
+	DB	"UNZIPFIX v1.23", 00DH, 00AH, 0
 ERROR_OS:
 	DB	"LSX-Dodgers or MSX-DOS required.", 00DH, 00AH, 0
 USAGE:
