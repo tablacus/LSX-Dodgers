@@ -25,6 +25,12 @@ N_PUTDAT		EQU	00183H
 ; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
 N_GETDAT		EQU	001E9H
 
+;	BIOS ROM(PC-8001mkIISR N80SR-BASIC)
+; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
+N80SR_PUTDAT		EQU	006E8H
+; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
+N80SR_GETDAT		EQU	00737H
+
 ; PC-8801のディスクサブシステム（サブCPU側）を操作するBIOSルーチン／ワークのアドレス。
 ;	ディスクサブシステム
 MAIN		EQU	0002AH
@@ -74,23 +80,20 @@ _PUTCOM:
 	POP	AF
 _PUTDAT:
 	JP	N88_PUTDAT
-_PUTDAT_A_0:
-	CALL	_PUTDAT
-	XOR	A
-	JR	_PUTDAT
 
 ;88ブートプログラム
 ; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
 START:
 	DI
-	LD	HL,N_PUTDAT
-	LD	A,(HL)
-	CP	0C5H
+	LD	HL,N_PUTDAT	;PUTDATの先頭(PUSH BC)の有無でROMを見分ける
+	LD	A,0C5H
+	CP	(HL)
+	JR	Z,N80
+	LD	HL,N80SR_PUTDAT
+	CP	(HL)
 	JR	NZ,N88
-	LD	(_PUTDAT+1),HL
-	LD	L,LOW N_GETDAT
-	JR	SKIP
-	DS	1
+	JR	N80SR
+	DS	6
 BPB:						;0C040H
 	DB	0EBH,0FEH,090H	;BS_JmpBoot
 	DB	"LD      "	;BS_OEMName
@@ -104,34 +107,29 @@ BPB:						;0C040H
 	DW	2		;BPB_FATSz16
 	DW	9		;BPB_SecPerTrk
 	DW	2		;BPB_NumHeads
+N80:				;N-BASIC / N80-BASIC
+	LD	(_PUTDAT+1),HL
+	LD	L,LOW N_GETDAT
+	JR	SKIP
+N80SR:				;N80SR-BASIC
+	LD	(_PUTDAT+1),HL
+	LD	HL,N80SR_GETDAT
 SKIP:
 	LD	(_GETDAT+1),HL
 N88:
-				;初期化
-	XOR	A		;イニシャライズ
-	CALL	_PUTCOM
-	LD	A,017H		;セットサーフィスモード
-	CALL	_PUTCOM
-	LD	A,7		;Bit3～Bit0 0:片面 1:両面
-	CALL	_PUTDAT
-LOAD_LOADER:			;LD88.BINを読み込むローダー(セクタ10)を読み込む
-	LD	A,0DH		;エグゼキュート
-	CALL	_PUTCOM
-	LD	A,HIGH READDISKEX
-	CALL	_PUTDAT
-	LD	A,LOW READDISKEX
-	CALL	_PUTDAT
-	LD	A,9		;セクタ番号-1 (TRACK 0: SECTOR 10)
-	CALL	_PUTDAT_A_0
-	LD	A,1		;読み込みセクタ数
-	CALL	_PUTDAT
-
-	LD	A,0BH		;センドメモリ2
-	CALL	_PUTCOM
-	LD	A,HIGH DSS_BUF	;開始アドレスH
-	CALL	_PUTDAT_A_0
-	LD	A,2		;バイト数H
-	CALL	_PUTDAT_A_0
+	LD	HL,DSS_CMD	;DSS_CMDの内容を順に送る
+	LD	DE,DSS_CMD_MASK
+SEND1:
+	LD	A,(HL)
+	INC	HL
+	EX	DE,HL
+	ADD	HL,HL		;CF=1:コマンド CF=0:パラメータ
+	EX	DE,HL
+	CALL	C,_PUTCOM	;AFは保存される
+	CALL	NC,_PUTDAT
+	LD	A,L
+	CP	LOW DSS_CMD_END
+	JR	NZ,SEND1
 	LD	HL,LOADER
 ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
 TRANS1:
@@ -141,6 +139,27 @@ TRANS1:
         BIT     1,H
 	JR	Z,TRANS1
 	JP	EXEC88
+
+; ディスクサブシステムへ送るコマンドとパラメータ
+DSS_CMD:
+	DB	000H		;イニシャライズ
+	DB	017H		;セットサーフィスモード
+	DB	7		;Bit3～Bit0 0:片面 1:両面
+				;LD88.BINを読み込むローダー(セクタ10)を読み込む
+	DB	00DH		;エグゼキュート
+	DB	HIGH READDISKEX
+	DB	LOW READDISKEX
+	DB	9		;セクタ番号-1 (TRACK 0: SECTOR 10)
+	DB	0		;トラック番号
+	DB	1		;読み込みセクタ数
+	DB	00BH		;センドメモリ2
+	DB	HIGH DSS_BUF	;開始アドレスH
+	DB	0		;開始アドレスL
+	DB	2		;バイト数H
+	DB	0		;バイト数L
+DSS_CMD_END:
+; DSS_CMDの各バイトの種類(最上位ビットから順に 1:コマンド 0:パラメータ)
+DSS_CMD_MASK	EQU	0D040H
 
 MAINEND:
 	DS	256-89-(MAINEND-MAINADDR)
