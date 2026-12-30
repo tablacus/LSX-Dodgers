@@ -1,11 +1,11 @@
-LSX-Dodgers for X1/turbo/Z, MZ-700/1500, PC-8801mkIISR and MSX Gaku
+LSX-Dodgers for X1/turbo/Z, MZ-700/1500, PC-8001/8801/8801mkIISR and MSX Gaku
 
 A>■
 
 
 # 機能概略
 
- このソフトはX1/turbo/ZやMZ-700/1500やPC-8801mkIISRやMSXでCP/M80やMSX-DOSのソフトを実行するためのOSです。  
+ このソフトはX1/turbo/ZやMZ-700/1500やPC-8001/8801/8801mkIISRやMSXでCP/M80やMSX-DOSのソフトを実行するためのOSです。  
 MS-DOS互換のファイルフォーマットを持ちCP/M80やMSX-DOSと互換のシステムコールを持っています。  
 また、階層ディレクトリにも対応しています。  
 
@@ -42,10 +42,9 @@ https://github.com/ho-ogino/LD-hdd/tree/main/ld-hddboot
 
 ※最初に`LD.MZT`もしくは`LDI.MZT`を連結したMZTを作成してもOKです。
 
-# PC-8801mkIISR版の起動方法
-1. N88-V2 modeにする(すでにV2モードの場合はここは省略可)
-2. FD1に`ldsys.d88`をセット
-3. 起動しない場合はリセットする
+# PC-8001/8801/8801mkIISR版の起動方法
+1. FD1に`ldsys.d88`をセット
+2. 起動しない場合はリセットする
 
 ※v1.67aから N88-V1(S)やN88-V1(H)でも起動するようになりました。但し、高速RAMが使えない環境ではTPAが4KB減少します。
 
@@ -108,7 +107,7 @@ MIT License のオープンソースです。
 
 # エミュレータ
 
-X1/turbo/Z、MZ-700/1500、PC-8801mkIISR、MSXどれも互換BIOS(ROM)及び互換フォントが存在するために実機を持っていなくてもエミュレータで楽しめます。
+X1/turbo/Z、MZ-700/1500、PC-8001/8801/8801mkIISR版、MSXどれも互換BIOS(ROM)及び互換フォントが存在するために実機を持っていなくてもエミュレータで楽しめます。
 
 最近はウェブブラウザで動作しBIOSやフォントを内蔵してすぐに楽しめるものが出ています。
 
