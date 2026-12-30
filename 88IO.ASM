@@ -6,10 +6,14 @@
 ;	μPD1990AC RTCからの日付・時刻取得（_SYS2A / _SYS2C）
 ;	高速RAM切り替えを伴う文字出力（PRINT）
 ;	行入力（GETL）
-;	キー割り込み（INTVRTC）
+;	キー入力（割り込みを使わないポーリング版）
 ;	BCD変換（BCD）
-
+;	キー割り込み（INTVRTC）
 ;	割り込み処理はVRAMバンク切り替えの影響が無い0F000Hより前にする
+;	or VRTC割り込みを使わない（初代PC-8001対策）
+;	  INKEY/CONSTX を呼ぶたびにキーを走査する
+;	  文字出力中(BREAK)は1フレームに1回だけ走査する
+;	  キーリピートの時間はポート40H bit5(VRTC)の立ち上がりで数える
 
 _SYS04	EQU	_ERROR		;(BDOS)外部出力
 _SYS05	EQU	_ERROR		;(BDOS)プリンタ出力
@@ -333,7 +337,11 @@ GETL3:
 	RET
 
 INKEY:
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+	CALL	KEYPOLL
+#ELSE			;高速RAMがある
 	EI
+#ENDIF
 	PUSH	HL
 	LD	HL,(_KEYPS)
 	LD	A,H
@@ -369,15 +377,18 @@ CHKEY:
 	RES	6,C
 CHKEYRSHIFT:
 	LD	A,C
+	AND	0C0H		;SHIFT,CTRLの状態だけを比較する
+	LD	C,A
 	LD	A,(_KEYST)
 	CP	C
+	LD	A,C
 	LD	(_KEYST),A
 	JR	Z,KEYST1
-	LD	A,(_KEYD)
+	LD	A,(_KEYD)	;キーを押したままSHIFT,CTRLが変化した
 	OR	A
 	JR	Z,KEYST0
-	LD	A,020H		;JR NZ,?
-	LD	(SETKEY1_SWC),A
+	LD	A,1		;全部離すまで入力しない
+	LD	(KEYLCK),A
 KEYST0:
 	LD	A,C
 KEYST1:
@@ -456,49 +467,91 @@ VBLANK1:
 	POP	AF
 	RET
 
-INTVRTC:
-	DI
-	PUSH	AF
-	CALL	CHKEY
-	CP	0
-KEYDT	EQU	$-1
-	JR	NZ,SETKEY1
-	LD	A,03EH		;LD A,?
-	LD	(SETKEY1_SWC),A
+;------------------------
+;割り込みを使わないキー入力
+;	BC,DE,HLは保存、AFは破壊
+;------------------------
+BRKPOLL:			;新しいフレームのときだけ走査する
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+	PUSH	BC
+	CALL	VRTCEDGE
+	JR	NZ,KEYPOLL1
+#ENDIF
+	POP	BC
+	RET
+KEYPOLL:			;毎回走査する
+	PUSH	BC
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+	CALL	VRTCEDGE
+KEYPOLL1:
+	LD	C,A		;C≠0なら新しいフレーム
 	PUSH	HL
+	CALL	CHKEY
+	LD	HL,KEYDT
+	JR	NZ,KEYPOLL2
+#ENDIF
+	LD	(HL),A		;A=0  何も押されていない
+	LD	(KEYLCK),A
+	JR	KEYPOLLE
+KEYPOLL2:
+	LD	B,A
+	LD	A,(KEYLCK)
+	OR	A
+	JR	NZ,KEYPOLLE
+	LD	A,B
+	CP	(HL)
+	JR	Z,KEYPOLL3
+	LD	(HL),A		;新しく押されたキー
+	LD	A,(_KEYSP_H)
+	LD	(KEYAR),A
+	LD	A,B
+	JR	KEYPOLL4
+KEYPOLL3:			;押し続けている：キーリピート
+	LD	A,C
+	OR	A
+	JR	Z,KEYPOLLE
 	LD	HL,(_KEYPS)
 	LD	A,H
 	XOR	L
-	POP	HL
-	JR	NZ,ENDKEY
-	LD	A,0
-KEYAR	EQU	$-1
+	JR	NZ,KEYPOLLE	;未読のキーがある間はリピートしない
+	LD	HL,KEYAR
+	LD	A,(HL)
 	OR	A
-	JR	NZ,ARWKEY
-SETKEY:
-	LD	(KEYAR),A
-	LD	A,(_KEYD)
-	LD	(KEYDT),A
+	LD	A,B
+	JR	Z,KEYPOLL4
+	DEC	(HL)
+	JR	KEYPOLLE
+KEYPOLL4:
 	CALL	KEYSET
-	DB	03EH		;LD A,?
+KEYPOLLE:
+	POP	HL
+	POP	BC
+	RET
+
+VRTCEDGE:			;VRTCが0→1になったら A≠0(NZ)  Cは破壊
+	IN	A,(040H)
+	AND	020H
+	LD	C,A
+	LD	A,(VRSTS)
+	CPL
+	AND	C
+	PUSH	AF
+	LD	A,C
+	LD	(VRSTS),A
+	POP	AF
+	RET
+KEYPOLL_E:
+
 INTE88:
 	PUSH	AF
-ENDKEY:
+	XOR	A
+	OUT	(0E6H),A	;割り込みマスク
+	LD	(WKE6),A
 	LD	A,(WKE4)
-	OUT	(0E4H),A
+	OUT	(0E4H),A	;割り込みレベル設定
 	POP	AF
 	EI
 	RET
-ARWKEY:
-	DEC	A
-	LD	(KEYAR),A
-	JR	ENDKEY
-SETKEY1:
-	OR	A
-SETKEY1_SWC:
-	JR	NZ,ENDKEY
-	LD	A,(_KEYSP_H)
-	JR	SETKEY
 
 KEYSET:
 KEYBS:
@@ -564,7 +617,11 @@ _SYS08:		;(BDOS)エコーなしコンソール入力
 	CALL	_SYS07
 	JR	BREAK1
 BREAK:
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+	CALL	BRKPOLL
+#ELSE			;高速RAMがある
 	EI
+#ENDIF
 	LD	A,(_KEYD)
 BREAK1:
 	CP	3		;CTRL+C
@@ -593,6 +650,11 @@ _SYS0B:		;(BDOS)コンソール状態のチェック
 	OR	A
 	RET	Z
 CONSTX:
+#IF EXISTS NO_FASTRAM	;高速RAMがない
+	CALL	KEYPOLL
+#ELSE			;高速RAMがある
+	EI
+#ENDIF
 	CALL	_FFLUSH
 	PUSH	HL
 	LD	HL,(_KEYPS)
@@ -621,12 +683,3 @@ BCD:
 	SUB	B		;A = -10X - Y
 	NEG			;A = 10X + Y
 	RET
-
-#IF EXISTS NO_FASTRAM	;高速RAMがない
-#ELSE			;高速RAMがある
-TRAP38:
-	IN	A,(032H)
-	OR	010H		;高速RAMアクセスモード/メインRAM
-	OUT	(032H),A
-	JP	TRAP38_
-#ENDIF

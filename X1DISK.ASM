@@ -26,9 +26,13 @@ DIV2:
 	INC	A	;最小のセクタは１固定
 	LD	D,L	;TRACK
 	LD	E,A	;SECTOR
+	XOR	A
+	BIT	7,(IX+DPB_FDMODE)	;フロッピーディスクのモード
+	JR	Z,SINGLE_SIDE
 	SRL	D	;CYLINDER
 	SBC	A,A
 	AND	010H	;SIDE
+SINGLE_SIDE:
 	LD	C,A
 
 	LD	A,(_DRIVE)
@@ -60,7 +64,7 @@ DIV2:
 
 	CP	C
 	JR	C,SETM2		;2D
-	BIT	0,(IX+DPB_FDMODE)
+	BIT	0,(IX+DPB_FDMODE)	;フロッピーディスクのモード
 	JR	Z,SETM2		;2HD
 	LD	A,B		;2DD
 	IN	A,(0FEH)	;1.6M(2HD) タイプ指定 (turbo/Z/CZ-8BF1のみ)
@@ -93,6 +97,7 @@ SST1:
 	CALL	READY
 SETMODE:
 	LD	C,(IX+DPB_FDMODE)	;フロッピーディスクのモード
+	SET	7,C
 	IN	A,(C)
 
 	LD	A,B

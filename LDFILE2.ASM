@@ -18,7 +18,7 @@ _SYS26:		;(BDOS)ランダムブロック書き込み
 	JP	C,RBWERR
 	LD	A,H
 	OR	L
-	JP	Z,RBW1
+	JP	Z,RBW0
 
 	DEC	HL
 
@@ -70,6 +70,7 @@ RBWEND:
 
 	CALL	RBX1
 	JR	NC,RBW1		;ランダムレコードの方が大きい場合はサイズを合わせる
+RBWSZ:
 	CALL	GET_RR_BCDE	;BCDE=Random record
 	LD	(IY+16),E	;ファイルのサイズ(バイト単位)
 	LD	(IY+17),D	;
@@ -105,24 +106,6 @@ RBRERR2:
 RBRERR:
 	LD	A,0FFH
 	JR	RBRERR2
-
-RBRFL:
-RBRFLP:	LD	A,000H
-	CP	00DH
-	JR	NZ,RBRFL1
-	PUSH	DE
-	LD	E,00AH
-	JR	RBRFL2
-RBRFL1:
-	PUSH	DE
-	CALL	_SYS07
-	LD	E,A
-RBRFL2:
-	CALL	_PRINT
-	LD	A,E
-	POP	DE
-	LD	(RBRFLP+1),A
-	RET
 
 				;Read random block
 _SYS27:		;(BDOS)ランダムブロック読み込み
@@ -199,6 +182,48 @@ RBREND0:
 RBRA_SWC	EQU	$-1
 	RET
 
+; HL=0: ファイルサイズをランダムレコード位置にする
+RBW0:
+	CALL	GET_RR_BCDE	;BCDE=新サイズ
+	LD		A,B
+	OR	C
+	OR	D
+	OR	E
+	JR	Z,RBW0_ALL
+	EX	DE,HL		;BCHL=新サイズ-1
+	LD	A,H
+	OR	L
+	DEC	HL
+	JR	NZ,RBW0_1
+	DEC	BC
+RBW0_1:
+	CALL	RWXR		;最終バイトのクラスタへ
+	JR	NC,RBW0_CUT
+	CALL	WRDFX		;足りない分を確保
+	JP	C,RBWERR
+	JR	RBW0_SIZE
+RBW0_CUT:			;後ろのクラスタを解放
+	LD	DE,(_CLPS)
+	CALL	_GNCL
+	JP	C,RBWERR
+	CALL	ENDCL
+	JR	NC,RBW0_SIZE	;後ろがない
+	PUSH	DE
+	CALL	WRDF6		;終端を書く
+	POP	DE
+	JP	C,RBWERR
+	JR	RBW0_FREE
+RBW0_ALL:			;サイズ0 (ここではA=0)
+	LD	E,(IY+26)	;(FCB)ファイルの先頭クラスタ
+	LD	D,(IY+27)
+	LD	(IY+26),A	;(FCB)ファイルの先頭クラスタ
+	LD	(IY+27),A
+RBW0_FREE:
+	CALL	KILLS1
+	JP	C,RBWERR
+RBW0_SIZE:
+	JP	RBWSZ
+
 RBRDIR:
 	LD	L,(IY+26)	;(FCB)ファイルの先頭クラスタ
 	LD	H,(IY+27)
@@ -209,13 +234,15 @@ RBRDIR:
 	INC	A
 	LD	(RBRA_SWC),A
 	JR	RBREND0
-;@15
-RBX0:
-	LD	HL,(_DTA)
-	LD	(DTAX),HL
-	LD	HL,(LEFTX)
-	LD	A,(IY+28)	;(FCB)オープンモード
-	SUB	0FDH
+;@18
+INIT_RND:
+	LD	A,0CDH		;CALL ????
+	LD	HL,POPRR
+	CALL	PUSHRR
+GET_RR_AHL:
+	LD	L,(IY+33)	;(FCB)Random record
+	LD	H,(IY+34)	;
+	LD	A,(IY+35)	;
 	RET
 
 RBX1:				;ファイルサイズとランダムレコードを比べる
@@ -315,15 +342,6 @@ RBXB2:
 	LD	A,B
 	OR	A
 	RET
-;@12
-RBXC:
-	LD	BC,(LEFTX)
-	LD	A,(SECSZ_H)	;1024=4 / 512=2 / 256=1
-	DEC	A
-	AND	B
-	LD	B,A		;1セクタ以下の端数がない場合はZ
-	OR	C
-	RET
 
 ;	ランダムブロックアクセスの連続したセクタをまとめる
 
@@ -332,11 +350,15 @@ DRDC2:
 DRDC3:
 	CALL	DRW_FLUSH
 	POP	HL
-	JR	SAVE_DRWC
-
+	JR	NC,SAVE_DRWC
+	POP	DE
+	POP	BC
+	RET
 RBRWB:
 	LD	(P_DRWF),A
 	CALL	FLUSH_AND_DISABLE_DBF
+	XOR	A
+	LD	(DRWF_B),A
 RBRWB1:
 	PUSH	BC
 	PUSH	DE
@@ -392,7 +414,7 @@ INC_HL_DRWC:
 	POP	HL
 	JR	Z,DRW_FLUSH	;まとめた分をフラッシュして終了
 INC_HL_DRWC1:
-	CALL	GNCLX
+	CALL	NC,GNCLX
 	RET	C
 	DJNZ	RBRWB1
 
@@ -411,8 +433,7 @@ DRWF_E	EQU	$-2
 DRWF_D	EQU	$-1
 	LD	HL,0
 DRWF_HL	EQU	$-2
-	XOR	A
-	LD	(DRWF_B),A
+
 P_DRWF:	AND	A		;自己書き換え (AND A/SCF)
 	CALL	DRW24B		;CF=0でREAD CF=1でWRITE
 DRDF1:

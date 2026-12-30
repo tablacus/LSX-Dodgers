@@ -419,7 +419,7 @@ SETFDMODE:
 	INC	DE
 	INC	DE
 	INC	DE
-	LD	BC,12
+	LD	BC,M2D_E-M2D_S
 	LDIR
 GETBPBOK:
 	CALL	CHGDRV2
@@ -452,13 +452,8 @@ BPB2DPB1:
 	OR	A
 	SCF
 	RET	NZ
-	LD	A,(IY+13)	;BPB_SecPerClus
-	LD	(IX+DPB_SECPCL),A
-
-	LD	A,(IY+22)	;BPB_FATSz16
-	LD	(IX+DPB_FATLN),A
-	LD	A,(IY+23)	;BPB_FATSz16
-	LD	(IX+DPB_FATLN+1),A
+	CALL	CHK_SECSZ
+	RET	C
 
 	LD	L,(IY+14)	;BPB_RsvdSecCnt
 	LD	H,(IY+15)
@@ -477,8 +472,6 @@ BPBDP2:
 	LD	L,(IY+17)	;BPB_RootEntCnt
 	LD	H,(IY+18)
 	LD	A,(IY+12)	;BPB_BytsPerSec
-	OR	A
-	JR	Z,POP_HL_SCF_RET
 	LD	B,6
 BPBBPS1:
 	DEC	B
@@ -497,9 +490,10 @@ BPBDE1:
 	ADD	HL,DE		;MAXDIR
 	PUSH	HL
 	LD	C,(IY+13)	;BPB_SecPerClus
-	SLA	C		;*2
 	XOR	A
 	LD	B,A
+	SLA	C		;*2
+	RL B
 	SBC	HL,BC
 	LD	(IX+DPB_ADDCL),L
 	LD	(IX+DPB_ADDCL+1),H
@@ -515,9 +509,18 @@ BPBDE1:
 	PUSH	HL
 	LD	C,(IY+24)	;BPB_SecPerTr
 	LD	(IX+DPB_MAXSEC),C
-	XOR	A
-	SLA	C		;両面なのでセクタ数を２倍
+	LD	A,(IY+26)		;BPB_NumHeads
+	RL	(IX+DPB_FDMODE)		;フロッピーディスクのモード
+	RRCA
+	CCF				;CFを反転
+	SBC	A,A			;片面:0  両面:0FFH
+	RR	(IX+DPB_FDMODE)		;フロッピーディスクのモード
+	OR	A
+	JR	Z,SINGLE_SIDE1
+	SLA	C		;両面ではセクタ数を２倍
+SINGLE_SIDE1:
 	LD	B,16
+	XOR	A
 DIVSEC:				;MAXCYL = BPB_TotSec16 / (BPB_SecPerTr * 2)
 	ADD	HL,HL
 	RLA
@@ -544,7 +547,7 @@ BPB16BIT:
 	SBC	HL,DE		;DE=DPB_MAXDIR
 	SBC	A,0
 	LD	B,(IY+13)	;BPB_SecPerClus
-BPBTC1:				;総クラスタ数(AHL) = 総セクタ数(AHL) / セクタサイズ(B)
+BPBTC1:				;総クラスタ数(AHL) = 総セクタ数(AHL) / 1クラスタのセクタ数(B)
 	RR	B		;->CY
 	JR	C,BPBTC2
 	SRL	A
@@ -562,6 +565,14 @@ BPBTC2:
 	LD	A,(IY+21)	;BPB_Media
 	LD	(IX+DPB_FATID),A
 
+	LD	A,(IY+13)	;BPB_SecPerClus
+	LD	(IX+DPB_SECPCL),A
+
+	LD	A,(IY+22)	;BPB_FATSz16
+	LD	(IX+DPB_FATLN),A
+	LD	A,(IY+23)	;BPB_FATSz16
+	LD	(IX+DPB_FATLN+1),A
+CHK_SECSZ:
 	LD	A,(IY+16)	;BPB_NumFATs
 	ADD	A,0-2		;>2:CF=1
 	LD	A,(IY+12)	;BPB_BytsPerSec

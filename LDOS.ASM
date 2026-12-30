@@ -146,6 +146,10 @@ FEND0F:
 
 _SYS10:		;(BDOS)ファイルのクローズ
 	CALL	SETDRV
+	PUSH	HL
+	LD	HL,0
+	LD	(OFCB_SWC),HL
+	POP	HL
 	LD	A,(IY+28)	;(FCB)オープンモード
 	SUB	0FEH
 	SCF
@@ -245,6 +249,12 @@ S16K1:
 	INC	HL
 	DJNZ	S16K1
 
+	LD	A,(HL)		;相手の先頭クラスタが0か
+	INC	HL
+	OR	(HL)
+	JR	Z,S16K2		;0なら削除へ
+	DEC	HL
+
 	LD	A,(DE)
 	CP	(HL)
 	JR	NZ,S16K2
@@ -280,6 +290,11 @@ _SYS14:		;(BDOS)シーケンシャルな読み出し
 	CALL	SETDRV
 	CALL	INIT_SEQ
 SREAD:
+	PUSH	AF		;AHLはレコード番号なのでAを保存
+	LD	DE,(_DTA)
+	LD	B,128
+	CALL	ZERO_MEMORY_DE
+	POP	AF
 	CALL	RB_READ
 
 	ADD	A,001H
@@ -331,7 +346,7 @@ _S16X1:
 
 	CALL	SETTMSX
 	LD	(IY+13),0FFH	;(FCB)Attribute
-	CALL	SOPENX
+	CALL	SOPEN
 	CCF
 	CALL	Z,_S16K
 	CALL	NC,COPEN
@@ -457,7 +472,7 @@ S29X1:
 	RET
 
 _SYS30:		;(BDOS)論理セクタを用いた書き込み
-	DB	03EH    ;LD A,??
+	DB	03EH	  ;LD A,??
 	SCF
 	JR	S2FX
 _SYS2F:		;(BDOS)論理セクタを用いた読み出し
@@ -496,6 +511,10 @@ _SYS5A:		;(BDOS)カレントディレクトリの変更
 	INC	A		;FILEC: A=0FFH if the directory could not be opened
 	SCF
 	RET	Z
+	LD	HL,(FDRV+14)    ;パス指定が無ければ0
+	LD	A,H
+	OR	L
+	RET	Z               ;CF=0: 何も変えず正常終了
 	LD	DE,FDRV
 	LD	HL,(STABLE+2*027H)	;(BDOS)ランダムブロック読み込み
 JPHL:

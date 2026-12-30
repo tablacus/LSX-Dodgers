@@ -2,8 +2,11 @@
 ; 役割：セクタ10に置く共通ファイルローダー。X1とPC-8801でディスク読み込み部分を切り替える。
 ;	デュアルブート sector 10
 ;
+
+INCLUDE		"BOOT_1.EQU"
+
 STACK	EQU	08240H
-READDISKEX	EQU	50A7H
+
 ; セクタ10に置く共通ファイルローダーのアドレス
 LOADER	EQU	08000H
 ; ディスクサブシステムがブートセクタを読み込んでいるエリア
@@ -14,9 +17,6 @@ DSS_BUF		EQU	05100H
 DTBUF		EQU	08640H
 ; FATを格納するバッファの先頭アドレス。
 FATBF		EQU	08240H
-
-_PUTDAT		EQU	0C026H
-_GETDAT		EQU	0C019H
 
 	ORG	LOADER
 ; 検索する8.3形式ファイル名。PC-8801起動時は2文字が"88"にパッチされる。
@@ -30,32 +30,13 @@ PFNAME8X	EQU	FNAME+3
 CYLINDER:
 	DB	0FFH		;0FF8AH
 
-;	コマンド送信
-PUTCOM:
-	PUSH	AF
-	LD	A,00FH
-	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
-	POP	AF
-PUTDAT:
-	JP	0
-GETDAT:
-	JP	0
-PUTDAT_A_0:
-	CALL	PUTDAT
-	XOR	A
-	JR	PUTDAT
-
 ; X1起動入口。IPL ROMを有効にしてから共通ローダーへ進む。
-EXEC:				;Start X1
+EXECX1:				;Start X1
 	LD	A,01DH
 	OUT	(0),A		;IPL ROM ON(X1)
 	JR	EXEC_COMMON
 ; PC-8801起動入口。
 EXEC88:				;Start 88
-	LD	HL,(_GETDAT+1)
-	LD	(GETDAT+1),HL
-	LD	HL,(_PUTDAT+1)
-	LD	(PUTDAT+1),HL
 				;ファイル名を LD88.BIN にする
 	CALL	CHKFAST
 	DB	021H,"88"	;高速ROMあり HL="88"
@@ -235,32 +216,25 @@ READ_DISK_1:
 READ_DISK:
 	JP	READ_DISK_X1
 READ_DISK_88:
-	PUSH	AF		;PC-8801
-				; PC-8801側ではサブシステムのEXECUTEコマンドを使用する。
-	LD	A,0DH		;エグゼキュート
-	CALL	PUTCOM
-	LD	A,HIGH READDISKEX
-	CALL	PUTDAT
-	LD	A,LOW READDISKEX
-	CALL	PUTDAT
-	LD	A,E		;セクタ番号-1
-	CALL	PUTDAT
-	LD	A,D		;トラック番号
-	CALL	PUTDAT
-	POP	AF		;読み込みセクタ数
-	LD	B,A
-	CALL	PUTDAT
-
-	LD	A,0BH		;センドメモリ2
-	CALL	PUTCOM
-	LD	A,HIGH DSS_BUF	;開始アドレスH
-	CALL	PUTDAT_A_0
-	LD	A,B		;バイト数H
+				;PC-8801側ではサブシステムのEXECUTEコマンドを使用する。
+	LD	(SECTORS_88),A	;読み込みセクタ数
 	ADD	A,A
 	LD	B,A
-	CALL	PUTDAT_A_0
-	XOR	A		;バイト数L
-	LD	C,A
+	LD	(SIZE_88),A		;バイト数H
+	LD	(SECTOR_88),DE
+	PUSH	HL
+	LD	HL,DSS_CMD_10	;DSS_CMDの内容を順に送る
+	LD	D,DSS_CMD_MASK_10
+SEND10:
+	LD	A,(HL)
+	INC	HL
+	SLA	D		;CF=1:コマンド CF=0:パラメータ
+	CALL	PUTX		;AFは保存される
+	LD	A,L
+	CP	LOW DSS_CMD_END_10
+	JR	NZ,SEND10
+	POP	HL
+	LD	C,0		;バイト数L
 ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
 TRANS10:
 	CALL	GETDAT
@@ -268,6 +242,27 @@ TRANS10:
 	CPI			;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
 	RET	PO
 	JR	TRANS10
+
+DSS_CMD_10:
+	DB	0DH			;エグゼキュート(COM)
+	DB	HIGH READDISKEX
+	DB	LOW READDISKEX
+SECTOR_88:
+	DB	0			;セクタ番号-1
+TRACK_88:
+	DB	0			;トラック番号
+SECTORS_88:
+	DB	1			;読み込みセクタ数
+	DB	00BH			;センドメモリ2(COM)
+	DB	HIGH DSS_BUF		;開始アドレスH
+	DB	LOW DSS_BUF		;開始アドレスL
+SIZE_88:
+	DB	2			;バイト数H
+	DB	0			;バイト数L
+DSS_CMD_END_10:
+
+DSS_CMD_MASK_10	EQU	082H		;1000 0010
+
 ;
 ;	88 高速RAM搭載されているか調べる ZF=0で搭載されている ZF=1で搭載されていない
 ;
@@ -276,10 +271,10 @@ CHKFAST:
 	LD	C,A
         IN	A,(32H)
         CP	C
-    	RET	Z		; 同じ値 → ZF=1 高速RAM搭載されていない
+    	RET	Z		; 同じ値 → ZF=1 高速RAMは搭載されていない
         			; 違う値 → SR以降
 	OR	010H		;高速RAMアクセスモード/メインRAM
-	OUT	(032H),A	;メインRAM F3C8H の値を高速RAM側から書き換えて、
+	OUT	(032H),A	;メインRAM F3C7H の値を高速RAM側から書き換えて、
 	LD	HL,0F3C7H	;メインRAMが変わればひとつのRAM（FASTTV=0）
 	LD	B,(HL)
 	AND	0EFH		;高速RAMアクセスモード/高速RAM

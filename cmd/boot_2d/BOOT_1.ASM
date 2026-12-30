@@ -3,33 +3,21 @@
 ;	デュアルブート sector 1
 ;
 
-INCLUDE		"BOOT_10.EQU"
+; ディスクサブシステムがブートセクタを読み込んでいるエリア
+DSS_BOOT	EQU	05000H
+; ディレクトリエントリを読み込む作業バッファ。(ディスクサブシステム)
+DSS_BUF		EQU	05100H
+; セクタ10に置く共通ファイルローダーのアドレス
+LOADER	EQU	08000H
+
+;X1の起動アドレス
+EXECX1	EQU	0800DH
+
+;88の起動アドレス
+EXEC88	EQU	08013H
 
 ; PC-8801側でセクタ1が配置されるアドレス。X1用ブートヘッダもこの位置に置く。
 MAINADDR	EQU	0C000H
-
-; PC-8801のディスクサブシステムとのコマンド／データ送受信に使用するBIOSエントリ。
-;	BIOS ROM(PC-8801)
-; ディスクサブシステムへコマンドを送るBIOSルーチン。
-N88_PUTCOM		EQU	037CCH
-; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-N88_PUTDAT		EQU	037D2H
-; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-N88_GETDAT		EQU	03847H
-
-;	BIOS ROM(PC-8801)
-; ディスクサブシステムへコマンドを送るBIOSルーチン。
-N_PUTCOM		EQU	0017CH
-; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-N_PUTDAT		EQU	00183H
-; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-N_GETDAT		EQU	001E9H
-
-;	BIOS ROM(PC-8001mkIISR N80SR-BASIC)
-; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-N80SR_PUTDAT		EQU	006E8H
-; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-N80SR_GETDAT		EQU	00737H
 
 ; PC-8801のディスクサブシステム（サブCPU側）を操作するBIOSルーチン／ワークのアドレス。
 ;	ディスクサブシステム
@@ -63,77 +51,95 @@ CMD_STATUS	EQU	07F14H
 	DB	020H	;パスワード(通常は20h)
 	DW	256	;データサイズ（下位,上位の順）1セクタという意味
 	DW	LOADER	;読込アドレス（下位,上位の順）
-	DW	EXEC	;実行アドレス（下位,上位の順）
+	DW	EXECX1	;実行アドレス（下位,上位の順）
 	DB	0	;年...西暦の下位2桁をBCD形式
-;	DB	0	;月,曜日...上位4bitが月、下位が曜日
-;	DB	0	;日...BCD形式
-;	DB	0	;時...BCD形式
-_GETDAT:
-	JP	N88_GETDAT
+	DB	0	;月,曜日...上位4bitが月、下位が曜日
+	DB	0	;日...BCD形式
+	DB	0	;時...BCD形式
 	RET		;分...BCD形式
 	DB	0,9,0	;開始セクタ
 
-_PUTCOM:
+PUTX:
+	JR	NC,PUTDAT
+PUTCOM:
 	PUSH	AF
 	LD	A,00FH
 	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
 	POP	AF
-_PUTDAT:
-	JP	N88_PUTDAT
+;	通常ハンドシェイク（ホストが送信）
+PUTDAT:
+	PUSH	AF
+PUTDAT1:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	AND	2		;RFD
+	JR	Z,PUTDAT1
+	LD	A,00EH		;ATN=0
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+	POP	AF
+	OUT	(0FDH),A	;標準状態ではサブシステムへのデータ送信ポート
+	PUSH	AF
+	LD	A,9		;DAV=1
+	OUT	(0FFH),A
+PUTDAT2:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	AND	4		;DAC
+	JR	Z,PUTDAT2
+
+	LD	A,8		;DAV=0
+	OUT	(0FFH),A
+PUTDAT3:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	AND	4		;DAC
+	JR	NZ,PUTDAT3
+	POP	AF
+	RET
+
+;	通常ハンドシェイク（ホストが受信）
+GETDAT:
+	LD	A,00BH		;RFD=1
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+GETDAT1:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	RRCA			;DAV
+	JR	NC,GETDAT1
+
+	LD	A,00AH		;RFD=0
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+
+	IN	A,(0FCH)	;標準状態ではサブシステムからのデータ受信ポート
+	PUSH	AF
+	LD	A,00DH		;DAC=1
+	OUT	(0FFH),A	;ディスクサブシステムI/F 8255 コントロール
+
+GETDAT2:
+	IN	A,(0FEH)	;ディスクサブシステムI/F 8255 ポートC
+	RRCA			;DAV
+	JR	C,GETDAT2
+
+	LD	A,00CH		;DAC=0
+	OUT	(0FFH),A
+	POP	AF
+	RET
 
 ;88ブートプログラム
 ; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
 START:
 	DI
-	LD	HL,N_PUTDAT	;PUTDATの先頭(PUSH BC)の有無でROMを見分ける
-	LD	A,0C5H
-	CP	(HL)
-	JR	Z,N80
-	LD	HL,N80SR_PUTDAT
-	CP	(HL)
-	JR	NZ,N88
-	JR	N80SR
-	DS	6
-BPB:						;0C040H
-	DB	0EBH,0FEH,090H	;BS_JmpBoot
-	DB	"LD      "	;BS_OEMName
-	DW	512		;BPB_BytsPerSec
-	DB	2		;BPB_SecPerClus
-	DW	1		;BPB_RsvdSecCnt
-	DB	2		;BPB_NumFATs
-	DW	112		;BPB_RootEntCnt
-	DW	720		;BPB_TotSec16
-	DB	0FDH		;BPB_Media
-	DW	2		;BPB_FATSz16
-	DW	9		;BPB_SecPerTrk
-	DW	2		;BPB_NumHeads
-N80:				;N-BASIC / N80-BASIC
-	LD	(_PUTDAT+1),HL
-	LD	L,LOW N_GETDAT
-	JR	SKIP
-N80SR:				;N80SR-BASIC
-	LD	(_PUTDAT+1),HL
-	LD	HL,N80SR_GETDAT
-SKIP:
-	LD	(_GETDAT+1),HL
-N88:
 	LD	HL,DSS_CMD	;DSS_CMDの内容を順に送る
 	LD	DE,DSS_CMD_MASK
+	LD	B,DSS_CMD_END-DSS_CMD
 SEND1:
 	LD	A,(HL)
 	INC	HL
 	EX	DE,HL
 	ADD	HL,HL		;CF=1:コマンド CF=0:パラメータ
 	EX	DE,HL
-	CALL	C,_PUTCOM	;AFは保存される
-	CALL	NC,_PUTDAT
-	LD	A,L
-	CP	LOW DSS_CMD_END
-	JR	NZ,SEND1
+	CALL	PUTX		;AFは保存される
+	DJNZ	SEND1
 	LD	HL,LOADER
 ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
 TRANS1:
-	CALL	_GETDAT
+	CALL	GETDAT
 	LD	(HL),A
         INC     HL
         BIT     1,H

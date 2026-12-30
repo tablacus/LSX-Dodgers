@@ -171,16 +171,6 @@ SPCUT:				;スペースをカット
 	JR	Z,SS1
 	RET
 
-SETDRVF:
-	LD	DE,FDRV
-SETDRV0:
-	CALL	SETDRV
-	POP	IY
-	POP	BC
-	POP	DE
-	POP	HL
-	RET
-
 SETDRV:
 	EX	(SP),HL		;HL=RETURN ADDRESS
 	PUSH	DE		;PUSH HL/DE/BC/IY
@@ -212,8 +202,8 @@ IS_SAME_DRV_A_DE:
 	RET
 GETDRV1:
 	AND	07FH
-	SUB	001H
-	RET	NC
+	DEC	A
+	RET	P
 	LD	A,(_DVSW)	;Current Drive
 	RET
 
@@ -549,6 +539,34 @@ CLSPAT	EQU	$-2
 	EX	DE,HL
 	POP	HL
 	RET
+;@9
+CAP:
+	CP	'a'
+	RET	C
+	CP	'z'+1
+	RET	NC
+	SUB	020H
+	RET
+;@3
+CAP4:
+	LD	A,0E5H
+	RET
+
+;@12
+RBXC:
+	LD	BC,(LEFTX)
+	LD	A,(SECSZ_H)	;1024=4 / 512=2 / 256=1
+	DEC	A
+	AND	B
+	LD	B,A		;1セクタ以下の端数がない場合はZ
+	OR	C
+	RET
+
+;	DS	0		;keep size/addresses up to DISKVE($F323) (X1/88SR/M7)
+					;for X1/88SR/M7 ワークエリア CHECK_F323
+	DW	_DISKE+1		;DISKVE($F323)
+	DW	_BREAK+1		;BREAKV($F325)
+
 ;@8
 ENDCL:
 	LD	A,D	;END CLUSTER
@@ -558,23 +576,6 @@ CLPAT1	EQU	$-1
 	LD	A,E
 	CP	064H	;		(self-modifying code)
 CLPAT2	EQU	$-1
-	RET
-;@3
-CAP4:
-	LD	A,0E5H
-	RET
-;	DS	0		;keep size/addresses up to DISKVE($F323) (X1/88SR/M7)
-					;for X1/88SR/M7 ワークエリア CHECK_F323
-	DW	_DISKE+1		;DISKVE($F323)
-	DW	_BREAK+1		;BREAKV($F325)
-
-;@9
-CAP:
-	CP	'a'
-	RET	C
-	CP	'z'+1
-	RET	NC
-	SUB	020H
 	RET
 ;@10
 CAP2:
@@ -625,7 +626,7 @@ LDDIRS:
 KILL:
 	CALL	CHKWILDX
 	JR	C,KILLW
-	CALL	SOPENX
+	CALL	SOPEN
 KILLS:
 	LD	A,01FH
 	CALL	NC,CHKATT
@@ -656,6 +657,7 @@ KILLS1:
 
 KILLW:
 	CALL	SOPEN
+	RET	C
 KILLW1:
 	JR	C,KILLW2
 	CALL	SOPENE2
@@ -865,6 +867,7 @@ WRDF3:
 	LD	A,B
 	OR	C
 	JR	NZ,WRDF5	;ここでループカウンタチェック
+WRDF6:
 	LD	DE,(_CLPS)
 	LD	HL,0FFFFH	;FATエントリ終了(EOCマーク)
 	JP	_SNCL
@@ -876,6 +879,7 @@ WRDF5:
 	INC	DE
 	CALL	ENDCL
 	JR	C,WRDF1
+	CALL	WRDF6		;確保済みの末尾に終端を書く
 	SCF
 	RET
 
@@ -992,15 +996,13 @@ PUSHRR:
 	LD	(RR_BUF_HL),HL
 	LD	(RR_BUF_A),A
 	RET
-;@18
-INIT_RND:
-	LD	A,0CDH		;CALL ????
-	LD	HL,POPRR
-	CALL	PUSHRR
-GET_RR_AHL:
-	LD	L,(IY+33)	;(FCB)Random record
-	LD	H,(IY+34)	;
-	LD	A,(IY+35)	;
+;@15
+RBX0:
+	LD	HL,(_DTA)
+	LD	(DTAX),HL
+	LD	HL,(LEFTX)
+	LD	A,(IY+28)	;(FCB)オープンモード
+	SUB	0FDH
 	RET
 ;@10
 SET_RR_AHL:

@@ -29,9 +29,12 @@ DIV2:
 	RET	C
 	OR	084H		;Motor on + ドライブセレクト有効
 	OUT	(0DCH),A	;モータ/ドライブセレクト制御レジスタ
+	BIT	7,(IX+DPB_FDMODE)	;フロッピーディスクのモード
+	JR	Z,SINGLE_SIDE
 	SRL	D		;CYLINDER
+SINGLE_SIDE:
 	SBC	A,A
-	OUT	(0DDH),A	;ヘッドセレクト制御レジスタ
+	OUT	(0DDH),A	;ヘッドセレクト制御レジスタ  bit0でヘッド選択
 
 	CALL	SETMODE
 	RET	C

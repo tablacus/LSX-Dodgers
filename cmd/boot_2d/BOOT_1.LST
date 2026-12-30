@@ -4,85 +4,21 @@
                                 ;   デュアルブート sector 1
                                 ;
                                 
-                                INCLUDE     "BOOT_10.EQU"
-                                ;*** AILZ80ASM *** Z-80 Assembler, version 1.0.31.0, EQU
-                                #pragma once
+                                ; ディスクサブシステムがブートセクタを読み込んでいるエリア
+       5000                     DSS_BOOT    EQU 05000H
+                                ; ディレクトリエントリを読み込む作業バッファ。(ディスクサブシステム)
+       5100                     DSS_BUF     EQU 05100H
+                                ; セクタ10に置く共通ファイルローダーのアドレス
+       8000                     LOADER  EQU 08000H
                                 
-       8240                     STACK               equ 08240H
-       50A7                     READDISKEX          equ 50A7H
-       8000                     LOADER              equ 08000H
-       5000                     DSS_BOOT            equ 05000H
-       5100                     DSS_BUF             equ 05100H
-       8640                     DTBUF               equ 08640H
-       8240                     FATBF               equ 08240H
-       C026                     _PUTDAT             equ 0C026H
-       C019                     _GETDAT             equ 0C019H
-       8000                     FNAME               equ $8000
-       8002                     PFNAME88            equ $8002
-       8003                     PFNAME8X            equ $8003
-       800C                     CYLINDER            equ $800C
-       800D                     PUTCOM              equ $800D
-       8013                     PUTDAT              equ $8013
-       8016                     GETDAT              equ $8016
-       8019                     PUTDAT_A_0          equ $8019
-       801F                     EXEC                equ $801F
-       8025                     EXEC88              equ $8025
-       803B                     EXEC88_FASTROM      equ $803B
-       8043                     EXEC_COMMON         equ $8043
-       8051                     FIND                equ $8051
-       8054                     DIR1                equ $8054
-       805F                     FILE1               equ $805F
-       8067                     COMP                equ $8067
-       8070                     COMP1               equ $8070
-       8080                     SAME_TRACK          equ $8080
-       8085                     DIREND              equ $8085
-       809A                     ERROR               equ $809A
-       809D                     FILE2               equ $809D
-       80A8                     RDD1                equ $80A8
-       80D8                     GNCL                equ $80D8
-       80EF                     GNC_ODD             equ $80EF
-       80F1                     GNC_LP              equ $80F1
-       80F8                     DRDC_1              equ $80F8
-       80FD                     DRDC_2              equ $80FD
-       8106                     DRDC                equ $8106
-       8111                     MULTI_TRACK         equ $8111
-       8119                     READ_DISK_1         equ $8119
-       811B                     READ_DISK           equ $811B
-       811E                     READ_DISK_88        equ $811E
-       814D                     TRANS10             equ $814D
-       8156                     CHKFAST             equ $8156
-       8177                     READ_DISK_X1        equ $8177
-       8183                     READ_DISK_X1_2D     equ $8183
-       8195                     DELAY               equ $8195
-       819A                     DRD1                equ $819A
-       81A7                     SEEK                equ $81A7
-       81D3                     SET_CYL             equ $81D3
-       81DB                     BUSY                equ $81DB
-       81DD                     BUSY1               equ $81DD
-       81E2                     READY               equ $81E2
-       81E3                     READY2              equ $81E3
+                                ;X1の起動アドレス
+       800D                     EXECX1  EQU 0800DH
                                 
-[EOF:BOOT_10.EQU:UTF_8]
+                                ;88の起動アドレス
+       8013                     EXEC88  EQU 08013H
                                 
                                 ; PC-8801側でセクタ1が配置されるアドレス。X1用ブートヘッダもこの位置に置く。
        C000                     MAINADDR    EQU 0C000H
-                                
-                                ; PC-8801のディスクサブシステムとのコマンド／データ送受信に使用するBIOSエントリ。
-                                ;   BIOS ROM(PC-8801)
-                                ; ディスクサブシステムへコマンドを送るBIOSルーチン。
-       37CC                     N88_PUTCOM      EQU 037CCH
-                                ; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-       37D2                     N88_PUTDAT      EQU 037D2H
-                                ; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-       3847                     N88_GETDAT      EQU 03847H
-                                
-                                ;   BIOS ROM(PC-8801)
-                                ; ディスクサブシステムへコマンドを送るBIOSルーチン。
-       017C                     N_PUTCOM        EQU 0017CH
-                                ; ディスクサブシステムへパラメータ／データを送るBIOSルーチン。
-       0183                     N_PUTDAT        EQU 00183H
-                                ; ディスクサブシステムからデータを1バイト受信するBIOSルーチン。
-       01E9                     N_GETDAT        EQU 001E9H
                                 
                                 ; PC-8801のディスクサブシステム（サブCPU側）を操作するBIOSルーチン／ワークのアドレス。
                                 ;   ディスクサブシステム
@@ -110,99 +46,130 @@
 000000 C000                         ORG MAINADDR
 000000 C000 014C44          10      LD  BC,0444CH   ;01 4C 44   ※X1は先頭バイトが1である必要がある（ブートフラグ）
 000003 C003 37               4      SCF     ;37         ※X1で2～14バイト目はIPLで表示されるラベルになるので文字になるようにしておく
-000004 C004 3829            12      JR  C,START ;38 28          ※88でブートプログラムにジャンプさせる
+000004 C004 3866            12      JR  C,START ;38 28          ※88でブートプログラムにジャンプさせる
 000006 C006 49504C2020202020        DB  "IPL     "
 00000E C00E 537973                  DB  "Sys"   ;拡張子         ※X1で起動するために"Sys"である必要がある
 000011 C011 20                      DB  020H    ;パスワード(通常は20h)
 000012 C012 0001                    DW  256 ;データサイズ（下位,上位の順）1セクタという意味
 000014 C014 0080                    DW  LOADER  ;読込アドレス（下位,上位の順）
-000016 C016 1F80                    DW  EXEC    ;実行アドレス（下位,上位の順）
+000016 C016 0D80                    DW  EXECX1  ;実行アドレス（下位,上位の順）
 000018 C018 00                      DB  0   ;年...西暦の下位2桁をBCD形式
-                                ;   DB  0   ;月,曜日...上位4bitが月、下位が曜日
-                                ;   DB  0   ;日...BCD形式
-                                ;   DB  0   ;時...BCD形式
-       C019                     _GETDAT:
-000019 C019 C34738          10      JP  N88_GETDAT
+000019 C019 00                      DB  0   ;月,曜日...上位4bitが月、下位が曜日
+00001A C01A 00                      DB  0   ;日...BCD形式
+00001B C01B 00                      DB  0   ;時...BCD形式
 00001C C01C C9              10      RET     ;分...BCD形式
 00001D C01D 000900                  DB  0,9,0   ;開始セクタ
                                 
-       C020                     _PUTCOM:
-000020 C020 F5              11      PUSH    AF
-000021 C021 3E0F             7      LD  A,00FH
-000023 C023 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-000025 C025 F1              10      POP AF
-       C026                     _PUTDAT:
-000026 C026 C3D237          10      JP  N88_PUTDAT
-       C029                     _PUTDAT_A_0:
-000029 C029 CD26C0          17      CALL    _PUTDAT
-00002C C02C AF               4      XOR A
-00002D C02D 18F7            12      JR  _PUTDAT
+       C020                     PUTX:
+000020 C020 3006            12      JR  NC,PUTDAT
+       C022                     PUTCOM:
+000022 C022 F5              11      PUSH    AF
+000023 C023 3E0F             7      LD  A,00FH
+000025 C025 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+000027 C027 F1              10      POP AF
+                                ;   通常ハンドシェイク（ホストが送信）
+       C028                     PUTDAT:
+000028 C028 F5              11      PUSH    AF
+       C029                     PUTDAT1:
+000029 C029 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+00002B C02B E602             7      AND 2       ;RFD
+00002D C02D 28FA            12      JR  Z,PUTDAT1
+00002F C02F 3E0E             7      LD  A,00EH      ;ATN=0
+000031 C031 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+000033 C033 F1              10      POP AF
+000034 C034 D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
+000036 C036 F5              11      PUSH    AF
+000037 C037 3E09             7      LD  A,9     ;DAV=1
+000039 C039 D3FF            11      OUT (0FFH),A
+       C03B                     PUTDAT2:
+00003B C03B DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+00003D C03D E604             7      AND 4       ;DAC
+00003F C03F 28FA            12      JR  Z,PUTDAT2
+                                
+000041 C041 3E08             7      LD  A,8     ;DAV=0
+000043 C043 D3FF            11      OUT (0FFH),A
+       C045                     PUTDAT3:
+000045 C045 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+000047 C047 E604             7      AND 4       ;DAC
+000049 C049 20FA            12      JR  NZ,PUTDAT3
+00004B C04B F1              10      POP AF
+00004C C04C C9              10      RET
+                                
+                                ;   通常ハンドシェイク（ホストが受信）
+       C04D                     GETDAT:
+00004D C04D 3E0B             7      LD  A,00BH      ;RFD=1
+00004F C04F D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+       C051                     GETDAT1:
+000051 C051 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+000053 C053 0F               4      RRCA            ;DAV
+000054 C054 30FB            12      JR  NC,GETDAT1
+                                
+000056 C056 3E0A             7      LD  A,00AH      ;RFD=0
+000058 C058 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+                                
+00005A C05A DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
+00005C C05C F5              11      PUSH    AF
+00005D C05D 3E0D             7      LD  A,00DH      ;DAC=1
+00005F C05F D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+                                
+       C061                     GETDAT2:
+000061 C061 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+000063 C063 0F               4      RRCA            ;DAV
+000064 C064 38FB            12      JR  C,GETDAT2
+                                
+000066 C066 3E0C             7      LD  A,00CH      ;DAC=0
+000068 C068 D3FF            11      OUT (0FFH),A
+00006A C06A F1              10      POP AF
+00006B C06B C9              10      RET
                                 
                                 ;88ブートプログラム
                                 ; PC-8801起動経路。ディスクサブシステムを初期化し、セクタ10のローダーを読み込む。
-       C02F                     START:
-00002F C02F F3               4      DI
-000030 C030 218301          10      LD  HL,N_PUTDAT
-000033 C033 7E               7      LD  A,(HL)
-000034 C034 FEC5             7      CP  0C5H
-000036 C036 2027            12      JR  NZ,N88
-000038 C038 2227C0          16      LD  (_PUTDAT+1),HL
-00003B C03B 2EE9             7      LD  L,LOW N_GETDAT
-00003D C03D 181D            12      JR  SKIP
-00003F C03F                         DS  1
-       C040                     BPB:                        ;0C040H
-000040 C040 EBFE90                  DB  0EBH,0FEH,090H  ;BS_JmpBoot
-000043 C043 4C44202020202020        DB  "LD      "  ;BS_OEMName
-00004B C04B 0002                    DW  512     ;BPB_BytsPerSec
-00004D C04D 02                      DB  2       ;BPB_SecPerClus
-00004E C04E 0100                    DW  1       ;BPB_RsvdSecCnt
-000050 C050 02                      DB  2       ;BPB_NumFATs
-000051 C051 7000                    DW  112     ;BPB_RootEntCnt
-000053 C053 D002                    DW  720     ;BPB_TotSec16
-000055 C055 FD                      DB  0FDH        ;BPB_Media
-000056 C056 0200                    DW  2       ;BPB_FATSz16
-000058 C058 0900                    DW  9       ;BPB_SecPerTrk
-00005A C05A 0200                    DW  2       ;BPB_NumHeads
-       C05C                     SKIP:
-00005C C05C 221AC0          16      LD  (_GETDAT+1),HL
-       C05F                     N88:
-                                                ;初期化
-00005F C05F AF               4      XOR A       ;イニシャライズ
-000060 C060 CD20C0          17      CALL    _PUTCOM
-000063 C063 3E17             7      LD  A,017H      ;セットサーフィスモード
-000065 C065 CD20C0          17      CALL    _PUTCOM
-000068 C068 3E07             7      LD  A,7     ;Bit3～Bit0 0:片面 1:両面
-00006A C06A CD26C0          17      CALL    _PUTDAT
-       C06D                     LOAD_LOADER:            ;LD88.BINを読み込むローダー(セクタ10)を読み込む
-00006D C06D 3E0D             7      LD  A,0DH       ;エグゼキュート
-00006F C06F CD20C0          17      CALL    _PUTCOM
-000072 C072 3E50             7      LD  A,HIGH READDISKEX
-000074 C074 CD26C0          17      CALL    _PUTDAT
-000077 C077 3EA7             7      LD  A,LOW READDISKEX
-000079 C079 CD26C0          17      CALL    _PUTDAT
-00007C C07C 3E09             7      LD  A,9     ;セクタ番号-1 (TRACK 0: SECTOR 10)
-00007E C07E CD29C0          17      CALL    _PUTDAT_A_0
-000081 C081 3E01             7      LD  A,1     ;読み込みセクタ数
-000083 C083 CD26C0          17      CALL    _PUTDAT
-                                
-000086 C086 3E0B             7      LD  A,0BH       ;センドメモリ2
-000088 C088 CD20C0          17      CALL    _PUTCOM
-00008B C08B 3E51             7      LD  A,HIGH DSS_BUF  ;開始アドレスH
-00008D C08D CD29C0          17      CALL    _PUTDAT_A_0
-000090 C090 3E02             7      LD  A,2     ;バイト数H
-000092 C092 CD29C0          17      CALL    _PUTDAT_A_0
-000095 C095 210080          10      LD  HL,LOADER
+       C06C                     START:
+00006C C06C F3               4      DI
+00006D C06D 218EC0          10      LD  HL,DSS_CMD  ;DSS_CMDの内容を順に送る
+000070 C070 1140D0          10      LD  DE,DSS_CMD_MASK
+000073 C073 060E             7      LD  B,DSS_CMD_END-DSS_CMD
+       C075                     SEND1:
+000075 C075 7E               7      LD  A,(HL)
+000076 C076 23               6      INC HL
+000077 C077 EB               4      EX  DE,HL
+000078 C078 29              11      ADD HL,HL       ;CF=1:コマンド CF=0:パラメータ
+000079 C079 EB               4      EX  DE,HL
+00007A C07A CD20C0          17      CALL    PUTX        ;AFは保存される
+00007D C07D 10F6            13      DJNZ    SEND1
+00007F C07F 210080          10      LD  HL,LOADER
                                 ; PC-8801：指定されたバイト数をサブシステムから受信し、HLの指す領域へ格納する。
-       C098                     TRANS1:
-000098 C098 CD19C0          17      CALL    _GETDAT
-00009B C09B 77               7      LD  (HL),A
-00009C C09C 23               6          INC     HL
-00009D C09D CB4C             8          BIT     1,H
-00009F C09F 28F7            12      JR  Z,TRANS1
-0000A1 C0A1 C32580          10      JP  EXEC88
+       C082                     TRANS1:
+000082 C082 CD4DC0          17      CALL    GETDAT
+000085 C085 77               7      LD  (HL),A
+000086 C086 23               6          INC     HL
+000087 C087 CB4C             8          BIT     1,H
+000089 C089 28F7            12      JR  Z,TRANS1
+00008B C08B C31380          10      JP  EXEC88
                                 
-       C0A4                     MAINEND:
-0000A4 C0A4                         DS  256-89-(MAINEND-MAINADDR)
+                                ; ディスクサブシステムへ送るコマンドとパラメータ
+       C08E                     DSS_CMD:
+00008E C08E 00                      DB  000H        ;イニシャライズ
+00008F C08F 17                      DB  017H        ;セットサーフィスモード
+000090 C090 07                      DB  7       ;Bit3～Bit0 0:片面 1:両面
+                                                ;LD88.BINを読み込むローダー(セクタ10)を読み込む
+000091 C091 0D                      DB  00DH        ;エグゼキュート
+000092 C092 50                      DB  HIGH READDISKEX
+000093 C093 A7                      DB  LOW READDISKEX
+000094 C094 09                      DB  9       ;セクタ番号-1 (TRACK 0: SECTOR 10)
+000095 C095 00                      DB  0       ;トラック番号
+000096 C096 01                      DB  1       ;読み込みセクタ数
+000097 C097 0B                      DB  00BH        ;センドメモリ2
+000098 C098 51                      DB  HIGH DSS_BUF    ;開始アドレスH
+000099 C099 00                      DB  0       ;開始アドレスL
+00009A C09A 02                      DB  2       ;バイト数H
+00009B C09B 00                      DB  0       ;バイト数L
+       C09C                     DSS_CMD_END:
+                                ; DSS_CMDの各バイトの種類(最上位ビットから順に 1:コマンド 0:パラメータ)
+       D040                     DSS_CMD_MASK    EQU 0D040H
+                                
+       C09C                     MAINEND:
+00009C C09C                         DS  256-89-(MAINEND-MAINADDR)
        C0A7                     DSS_MAIN:
                                 ;ディスクサブシステムで1セクタ512バイトのデータを読めるようにするルーチン
 0000A7 50A7                         ORG DSS_BOOT+DSS_MAIN-MAINADDR,DSS_MAIN-MAINADDR

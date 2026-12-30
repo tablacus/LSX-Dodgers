@@ -1,0 +1,620 @@
+﻿                                ;*** AILZ80ASM *** Z-80 Assembler, version 1.0.31.0, LST:Full:4
+                                ;
+                                ;   LSX-Dodgers用 バンクRAMディスクドライバ (X1turbo / 0B00Hポート)
+                                ;
+       0005                     SYSTEM  EQU 00005H      ;BDOS / システムコールエントリ
+       005C                     FCB1    EQU 0005CH      ;第1 FCB (ドライブ指定に使用)
+       0080                     DTA EQU 00080H      ;デフォルトDTA
+                                
+       FFCA                     EXTSP   EQU     0FFCAH      ;ドライバ処理中の退避用スタックポインタ
+                                
+                                ;DPB (Disk Parameter Block) オフセット定義
+       0000                     DPB_FATLN   EQU 000H    ;FAT領域サイズ(セクタ数)
+       0006                     DPB_FATID   EQU 006H    ;メディアバイト
+       000B                     DPB_DIRSCNT     EQU 00BH    ;ルートディレクトリセクタ数
+       000E                     DPB_FATPS   EQU 00EH    ;FAT開始論理セクタ
+       000F                     DPB_BPS     EQU 00FH    ;セクタサイズ係数
+       0010                     DPB_DIRPS   EQU 010H    ;ルートディレクトリ開始論理セクタ
+       0012                     DPB_DEVICE  EQU 012H    ;デバイス種別
+       000C                     DPB_MAXCYL      EQU     00CH    ;開始バンクオフセット
+                                
+                                
+000000 0100                         ORG 00100H
+000000 0100 C30301          10      JP  START
+       0103                     START:
+000003 0103 113704          10      LD  DE,TITLE
+000006 0106 0E09             7      LD  C,9     ;文字列出力(_STROUT)
+000008 0108 CD0500          17      CALL    SYSTEM
+       010B                     MAIN:
+00000B 010B 0E6F             7      LD  C,06FH      ;MSX-DOS のバージョン番号の獲得(_DOSVER)
+00000D 010D CD0500          17      CALL    SYSTEM
+000010 0110 DA2B02          10      JP  C,NOT_SUPPORTED
+000013 0113 7D               4      LD  A,L     ;機種フラグ
+000014 0114 FE00             7      CP  0       ;0 = X1系
+000016 0116 C22B02          10      JP  NZ,NOT_SUPPORTED
+000019 0119 79               4      LD  A,C     ;OS識別子
+00001A 011A FE1D             7      CP  01DH        ;LSX-Dodgers
+00001C 011C C22B02          10      JP  NZ,NOT_SUPPORTED
+00001F 011F 216801          10      LD  HL,00168H   ;要求バージョン閾値
+000022 0122 37               4      SCF
+000023 0123 ED52            15      SBC HL,DE       ;バージョンチェック
+000025 0125 D22B02          10      JP  NC,NOT_SUPPORTED
+                                ;               既存ドライバ(デバイス種別 0BH)の二重常駐チェック
+000028 0128 110008          10      LD  DE,00800H
+       012B                     CHK_DPB:
+00002B 012B D5              11      PUSH    DE
+00002C 012C 0E1F             7      LD  C,01FH      ;ディスク装置のパラメータの読み出し
+00002E 012E CD0500          17      CALL    SYSTEM
+000031 0131 D1              10      POP DE
+000032 0132 DD7E12          19      LD  A,(IX+DPB_DEVICE)
+000035 0135 E60F             7      AND 00FH
+000037 0137 FE0B             7      CP  00BH        ;既にインストール済みか
+000039 0139 CA3002          10      JP  Z,EXISTS
+       013C                     CHK_DPB1:
+00003C 013C 1C               4      INC E
+00003D 013D 15               4      DEC D
+00003E 013E 20EB            12      JR  NZ,CHK_DPB
+                                                ;バンク検出ルーチンを 08000H へ転送して実行
+000040 0140 214F03          10      LD  HL,BANK
+000043 0143 110080          10      LD  DE,08000H
+000046 0146 015100          10      LD  BC,CHK_BANK_E-BANK
+000049 0149 EDB0                    LDIR
+                                
+00004B 014B CD0080          17      CALL    08000H      ;CHK_BANK 実行
+00004E 014E FB               4      EI
+00004F 014F 32B203          13      LD  (BANKDV),A
+000052 0152 7C               4      LD  A,H
+000053 0153 B5               4      OR  L
+000054 0154 CA2B02          10      JP  Z,NOT_SUPPORTED
+                                            ;クラスタ数算出
+000057 0157 29              11      ADD HL,HL   ;*2
+000058 0158 29              11      ADD HL,HL   ;*4
+000059 0159 29              11      ADD HL,HL   ;*8
+00005A 015A 29              11      ADD HL,HL   ;*16
+00005B 015B 29              11      ADD HL,HL   ;*32
+00005C 015C E5              11      PUSH    HL
+00005D 015D 29              11      ADD HL,HL   ;*64
+00005E 015E 22C804          16      LD  (BPB_TotSec16),HL   ;総セクタ数
+000061 0161 E1              10      POP HL
+000062 0162 2B               6      DEC HL  ;-1
+000063 0163 2B               6      DEC HL  ;-2
+000064 0164 2B               6      DEC HL  ;-3
+000065 0165 22A803          16      LD  (BANKCL),HL     ;クラスタ数
+                                
+000068 0168 2AC804          16      LD  HL,(BPB_TotSec16)
+00006B 016B 01F60F          10      LD  BC,4086
+00006E 016E A7               4      AND A
+00006F 016F ED42            15      SBC HL,BC
+000071 0171 3811            12      JR  C,EFAT12
+000073 0173 3E2B             7      LD  A,02BH      ;BPBを使う
+000075 0175 32B203          13      LD  (BANKDV),A
+000078 0178 210303          10      LD  HL,CALC_FATLN16
+00007B 017B 228801          16      LD  (CALC_FATLN),HL
+00007E 017E 210002          10      LD  HL,512
+000081 0181 22C604          16      LD  (BPB_RootEntCnt),HL
+       0184                     EFAT12:
+000084 0184 2AC804          16      LD  HL,(BPB_TotSec16)
+000087 0187 CDF302          17      CALL    CALC_FATLN12    ;必要FATセクタ数計算
+       0188                     CALC_FATLN  EQU $-2
+00008A 018A 2AC204          16      LD  HL,(BPB_SecPerClus)
+00008D 018D 37               4      SCF         ;念のために無限ループ回避
+       018E                     SPC1:
+00008E 018E CB1D             8      RR  L
+000090 0190 3805            12      JR  C,SPC2
+000092 0192 3C               4      INC A
+000093 0193 CB3F             8      SRL A
+000095 0195 18F7            12      JR  SPC1
+       0197                     SPC2:
+000097 0197 32A003          13      LD  (BANKFL),A
+00009A 019A 32CB04          13      LD  (BPB_FATSz16),A     ;FATのサイズ
+                                                ;インストール先ドライブ指定(FCB1)の検証 (1..8)
+00009D 019D 3A5C00          13      LD  A,(FCB1)
+0000A0 01A0 B7               4      OR  A
+0000A1 01A1 CA2002          10      JP  Z,SHOW_USAGE
+0000A4 01A4 FE09             7      CP  9
+0000A6 01A6 D22002          10      JP  NC,SHOW_USAGE
+                                
+0000A9 01A9 3D               4      DEC A
+0000AA 01AA 5F               4      LD  E,A
+0000AB 01AB 32B304          13      LD  (DRIVE),A
+0000AE 01AE 0E1F             7      LD  C,01FH      ;ディスク装置のパラメータの読み出し
+0000B0 01B0 CD0500          17      CALL    SYSTEM
+                                
+0000B3 01B3 2A0600          16      LD  HL,(SYSTEM+1)
+0000B6 01B6 017700          10      LD  BC,TSR_END-TSR
+0000B9 01B9 A7               4      AND A
+0000BA 01BA ED42            15      SBC HL,BC
+0000BC 01BC F9               6      LD  SP,HL
+0000BD 01BD E5              11      PUSH    HL
+                                                ;常駐領域(TSR)の確保とポインタパッチ
+0000BE 01BE 2A0600          16      LD  HL,(SYSTEM+1)
+0000C1 01C1 22C303          16      LD  (TSR+3),HL  ;チェイン先(NEXT)保存
+                                
+0000C4 01C4 23               6      INC HL
+0000C5 01C5 7E               7      LD  A,(HL)
+0000C6 01C6 23               6      INC HL
+0000C7 01C7 66               7      LD  H,(HL)
+0000C8 01C8 6F               4      LD  L,A
+0000C9 01C9 22C103          16      LD  (TSR+1),HL  ;元のSYSTEM CALL先保存
+                                
+0000CC 01CC D1              10      POP DE
+                                
+                                                ;常駐先アドレスに合わせてアドレスを補正
+0000CD 01CD 215D00          10      LD  HL,BANKSP-TSR
+0000D0 01D0 19              11      ADD HL,DE
+0000D1 01D1 22D803          16      LD  (P_BANKSP),HL
+0000D4 01D4 23               6      INC HL
+0000D5 01D5 22DB03          16      LD  (P_BANKSP_H),HL
+                                
+0000D8 01D8 213E00          10      LD  HL,BRWPAT-TSR
+0000DB 01DB 19              11      ADD HL,DE
+0000DC 01DC 22D403          16      LD  (P_BRWPAT),HL
+                                
+0000DF 01DF 216100          10      LD  HL,BTFR-TSR
+0000E2 01E2 19              11      ADD HL,DE
+0000E3 01E3 220304          16      LD  (P_BTFR),HL
+0000E6 01E6 220C04          16      LD  (P_BTFR_2),HL
+                                
+0000E9 01E9 210D00          10      LD  HL,BDRW-TSR
+0000EC 01EC 19              11      ADD HL,DE
+0000ED 01ED 22A203          16      LD  (BDRD),HL
+0000F0 01F0 22A403          16      LD  (BDWT),HL
+                                
+0000F3 01F3 D5              11      PUSH    DE
+0000F4 01F4 21C003          10      LD  HL,TSR
+0000F7 01F7 EDB0                    LDIR            ;TSR本体を常駐領域へコピー
+                                
+0000F9 01F9 21A003          10      LD  HL,DPB_BRAM
+0000FC 01FC DDE5            15      PUSH    IX
+0000FE 01FE D1              10      POP DE
+0000FF 01FF 012000          10      LD  BC,32
+000102 0202 EDB0                    LDIR            ;RAMディスク用DPB
+000104 0204 E1              10      POP HL
+000105 0205 220600          16      LD  (SYSTEM+1),HL   ;BDOSフック更新
+                                
+000108 0208 2AC804          16      LD  HL,(BPB_TotSec16)   ;認識サイズ表示
+00010B 020B CB3C             8      SRL H
+00010D 020D CB1D             8      RR  L
+00010F 020F CD0B03          17      CALL    PRDEC
+000112 0212 118704          10      LD  DE,MSG_KB
+       0215                     SHOW_MESSAGE_AND_CHECK:
+000115 0215 0E09             7      LD  C,9     ;文字列出力
+000117 0217 CD0500          17      CALL    SYSTEM
+00011A 021A CD3D02          17      CALL    CHECK_RAMDISK   ;未フォーマットなら初期化
+00011D 021D C30000          10      JP  0       ;ウォームブート
+       0220                     SHOW_USAGE:
+000120 0220 116304          10      LD  DE,MSG_USAGE
+       0223                     SHOW_MESSAGE:
+000123 0223 0E09             7      LD  C,9     ;文字列出力
+000125 0225 CD0500          17      CALL    SYSTEM
+000128 0228 C30000          10      JP  0       ;ウォームブート
+       022B                     NOT_SUPPORTED:
+00012B 022B 118D04          10      LD  DE,MSG_ERR
+00012E 022E 18F3            12      JR  SHOW_MESSAGE
+       0230                     EXISTS:                 ;メッセージを表示したのちフォーマットチェックに
+000130 0230 7B               4      LD  A,E
+000131 0231 32B304          13      LD  (DRIVE),A
+000134 0234 3C               4      INC A
+000135 0235 325C00          13      LD  (FCB1),A
+000138 0238 119E04          10      LD  DE,MSG_EXISTS
+00013B 023B 18D8            12      JR  SHOW_MESSAGE_AND_CHECK
+                                
+       023D                     CHECK_RAMDISK:
+00013D 023D 3A5C00          13      LD  A,(FCB1)
+000140 0240 5F               4      LD  E,A
+000141 0241 0E1B             7      LD  C,1BH           ;ディスク情報の獲得(_ALLOC)
+000143 0243 CD0500          17      CALL    SYSTEM
+000146 0246 3C               4      INC A
+000147 0247 C0              11      RET NZ
+       0248                     FORMAT:
+000148 0248 DD7E00          19      LD  A,(IX+DPB_FATLN)    ;FAT領域のセクタ単位でのサイズ
+00014B 024B DDB601          19      OR  (IX+DPB_FATLN+1)
+00014E 024E C8              11      RET Z           ;FATサイズ0なら中止
+                                
+00014F 024F DD7E12          19      LD  A,(IX+DPB_DEVICE)
+000152 0252 E60F             7      AND 00FH
+000154 0254 FE0B             7      CP  00BH            ;別系列のデバイスははじく
+000156 0256 C0              11      RET NZ
+                                
+000157 0257 117D04          10      LD  DE,MSG_FORMAT
+00015A 025A 0E09             7      LD  C,9         ;文字列出力(_STROUT)
+00015C 025C CD0500          17      CALL    SYSTEM
+                                
+00015F 025F 21CD04          10      LD  HL,FDATA            ;1セクタ分と少しゼロクリア
+000162 0262 11CE04          10      LD  DE,FDATA+1
+000165 0265 0E04             7      LD  C,BUF-FDATA
+000167 0267 3600            10      LD  (HL),0
+000169 0269 DD7E0F          19      LD  A,(IX+DPB_BPS)
+00016C 026C E607             7      AND 7
+00016E 026E 47               4      LD  B,A
+00016F 026F EDB0                    LDIR
+                                                    ;BPB作成
+000171 0271 11B504          10      LD  DE,BS_JmpBoot
+000174 0274 0E1A             7      LD  C,1AH           ;DTAの設定(_SETDTA)
+000176 0276 CD0500          17      CALL    SYSTEM
+000179 0279 110000          10      LD  DE,0
+00017C 027C 2AB304          16      LD  HL,(DRIVE)
+00017F 027F 0E30             7      LD  C,30H           ;論理セクタを用いた書き込み(_WRABS)
+000181 0281 CD0500          17      CALL    SYSTEM
+                                
+000184 0284 5D               4      LD  E,L
+000185 0285 0E1F             7      LD  C,01FH          ;ディスク装置のパラメータの読み出し
+000187 0287 CD0500          17      CALL    SYSTEM
+00018A 028A DD36122B        19      LD  (IX+DPB_DEVICE),02BH
+                                
+00018E 028E 3AB304          13      LD  A,(DRIVE)
+000191 0291 5F               4      LD  E,A
+000192 0292 1C               4      INC E
+000193 0293 0E1B             7      LD  C,1BH           ;ディスク情報の獲得(_ALLOC)
+000195 0295 CD0500          17      CALL    SYSTEM
+                                
+000198 0298 DD7E06          19      LD  A,(IX+DPB_FATID)    ;FAT先頭セクタのメディアバイト等を作成
+00019B 029B 21CD04          10      LD  HL,FDATA
+00019E 029E 77               7      LD  (HL),A
+00019F 029F 23               6      INC HL
+0001A0 02A0 36FF            10      LD  (HL),$FF
+0001A2 02A2 23               6      INC HL
+0001A3 02A3 36FF            10      LD  (HL),$FF
+0001A5 02A5 23               6      INC HL
+0001A6 02A6 DD7E0F          19      LD  A,(IX+DPB_BPS)  ;FAT情報と論理セクタのサイズ
+0001A9 02A9 87               4      ADD A,A
+0001AA 02AA 87               4      ADD A,A
+0001AB 02AB 87               4      ADD A,A
+0001AC 02AC 9F               4      SBC A,A
+0001AD 02AD 77               7      LD  (HL),A      ;FAT12=00 FAT16=FF
+                                
+0001AE 02AE 11CD04          10      LD  DE,FDATA
+0001B1 02B1 0E1A             7      LD  C,1AH           ;DTAの設定(_SETDTA)
+0001B3 02B3 CD0500          17      CALL    SYSTEM
+                                
+0001B6 02B6 DD5E0E          19      LD  E,(IX+DPB_FATPS)    ;FAT領域の先頭論理セクタ番号
+0001B9 02B9 1600             7      LD  D,0
+0001BB 02BB DD4E00          19      LD  C,(IX+DPB_FATLN)    ;FAT領域のセクタ単位でのサイズ
+0001BE 02BE DD4601          19      LD  B,(IX+DPB_FATLN+1)
+       02C1                     FAT1:
+0001C1 02C1 C5              11      PUSH    BC
+0001C2 02C2 D5              11      PUSH    DE
+0001C3 02C3 2AB304          16      LD  HL,(DRIVE)
+0001C6 02C6 0E30             7      LD  C,30H           ;論理セクタを用いた書き込み(_WRABS)
+0001C8 02C8 CD0500          17      CALL    SYSTEM
+                                
+0001CB 02CB 11D104          10      LD  DE,BUF          ;2セクタ目以降はゼロバッファへ切替
+0001CE 02CE 0E1A             7      LD  C,1AH           ;DTAの設定(_SETDTA)
+0001D0 02D0 CD0500          17      CALL    SYSTEM
+0001D3 02D3 D1              10      POP DE
+0001D4 02D4 C1              10      POP BC
+0001D5 02D5 13               6      INC DE
+0001D6 02D6 0B               6      DEC BC
+0001D7 02D7 78               4      LD  A,B
+0001D8 02D8 B1               4      OR  C
+0001D9 02D9 20E6            12      JR  NZ,FAT1
+                                
+0001DB 02DB DD5E10          19      LD  E,(IX+DPB_DIRPS)    ;ルートディレクトリ領域の先頭論理セクタ番号
+0001DE 02DE DD5611          19      LD  D,(IX+DPB_DIRPS+1)
+0001E1 02E1 DD460B          19      LD  B,(IX+DPB_DIRSCNT)  ;ルートディレクトリ領域の論理セクタ数
+       02E4                     DIRENT1:
+0001E4 02E4 C5              11      PUSH    BC
+0001E5 02E5 D5              11      PUSH    DE
+0001E6 02E6 2AB304          16      LD  HL,(DRIVE)
+0001E9 02E9 0E30             7      LD  C,30H           ;論理セクタを用いた書き込み(_WRABS)
+0001EB 02EB CD0500          17      CALL    SYSTEM
+0001EE 02EE D1              10      POP DE
+0001EF 02EF C1              10      POP BC
+0001F0 02F0 13               6      INC DE
+0001F1 02F1 10F1            13      DJNZ    DIRENT1
+                                
+       02F3                     CALC_FATLN12:   ;FAT12 - クラスタ数から必要なFATサイズを求める(セクタサイズ512)
+0001F3 02F3 5D               4      LD  E,L
+0001F4 02F4 54               4      LD  D,H
+0001F5 02F5 29              11      ADD HL,HL   ;*2
+0001F6 02F6 19              11      ADD HL,DE   ;*3
+0001F7 02F7 CB3C             8      SRL H   ;/2
+0001F9 02F9 CB1D             8      RR  L   ;1クラスタ辺り1.5バイト必要
+0001FB 02FB 11FF01          10      LD  DE,511  ;切り上げる
+0001FE 02FE 19              11      ADD HL,DE
+0001FF 02FF 7C               4      LD  A,H
+000200 0300 CB3F             8      SRL A
+000202 0302 C9              10      RET
+                                
+       0303                     CALC_FATLN16:   ;FAT16 - クラスタ数から必要なFATサイズを求める(セクタサイズ512)
+000203 0303 7D               4      LD  A,L
+000204 0304 C6FF             7      ADD A,$FF
+000206 0306 9F               4      SBC A,A
+000207 0307 E601             7      AND 1
+000209 0309 84               4      ADD A,H
+00020A 030A C9              10      RET
+                                
+       030B                     PRDEC:
+00020B 030B 0600             7      LD  B,0     ;0以外が出たかどうかのフラグ（0=まだゼロ抑制中）
+00020D 030D 111027          10      LD  DE,10000
+000210 0310 CD2F03          17      CALL    PRDIG
+000213 0313 11E803          10      LD  DE,1000
+000216 0316 CD2F03          17      CALL    PRDIG
+000219 0319 116400          10      LD  DE,100
+00021C 031C CD2F03          17      CALL    PRDIG
+00021F 031F 110A00          10      LD  DE,10
+000222 0322 CD2F03          17      CALL    PRDIG
+                                    ;1の位は必ず表示
+000225 0325 7D               4      LD  A,L
+000226 0326 C630             7      ADD A,'0'
+000228 0328 5F               4      LD  E,A
+000229 0329 0E02             7      LD  C,2     ;コンソール出力(_CONOUT)
+00022B 032B CD0500          17      CALL    SYSTEM
+00022E 032E C9              10      RET
+                                
+       032F                     PRDIG:
+00022F 032F AF               4      XOR A       ;桁カウンタ A = 0
+       0330                     PRDIG1:
+000230 0330 B7               4      OR  A       ;キャリークリア
+000231 0331 ED52            15      SBC HL,DE
+000233 0333 3803            12      JR  C,PRDIG2
+000235 0335 3C               4      INC A
+000236 0336 18F8            12      JR  PRDIG1
+                                
+       0338                     PRDIG2:
+000238 0338 19              11      ADD HL,DE       ;引きすぎた分を戻す
+                                
+000239 0339 B7               4      OR  A
+00023A 033A 2004            12      JR  NZ,PRDIG3   ;1以上なら表示
+00023C 033C 78               4      LD  A,B
+00023D 033D B7               4      OR  A
+00023E 033E C8              11      RET Z       ;まだ上位桁がすべて0ならスキップ
+00023F 033F AF               4      XOR A
+                                
+       0340                     PRDIG3:
+000240 0340 0601             7      LD  B,1     ;以降の下位桁は0も表示する
+000242 0342 C630             7      ADD A,'0'
+000244 0344 5F               4      LD  E,A
+000245 0345 E5              11      PUSH    HL
+000246 0346 C5              11      PUSH    BC
+000247 0347 0E02             7      LD  C,2     ;コンソール出力(_CONOUT)
+000249 0349 CD0500          17      CALL    SYSTEM
+00024C 034C C1              10      POP BC
+00024D 034D E1              10      POP HL
+00024E 034E C9              10      RET
+       034F                     BANK:
+       034F                     CHK_BANK:
+00024F 034F F3               4      DI
+000250 0350 01000B          10      LD  BC,00B00H   ;バンクメモリ切り替え
+000253 0353 21007F          10      LD  HL,07F00H   ;バンク切り替えがサポートされているか
+000256 0356 ED69            12      OUT (C),L       ;バンク0
+000258 0358 7E               7      LD  A,(HL)
+000259 0359 F5              11      PUSH    AF
+00025A 035A 5D               4      LD  E,L     ;L=0
+       035B                     BANK1:              ;バンクメモリの確認
+00025B 035B ED59            12      OUT (C),E       ;バンクE
+00025D 035D 56               7      LD  D,(HL)
+00025E 035E 7A               4      LD  A,D
+00025F 035F C6A5             7      ADD A,0A5H      ;バンクEの値に元の値+0A5Hの値を入れる
+000261 0361 77               7      LD  (HL),A
+000262 0362 BE               7      CP  (HL)        ;反映されているか調べる
+000263 0363 72               7      LD  (HL),D
+000264 0364 2023            12      JR  NZ,BANKE    ;バンクEがサポートされていない
+                                                ;未デコードチェック(メインメモリとミラー？)
+000266 0366 3E10             7      LD  A,010H
+000268 0368 ED79            12      OUT (C),A       ;メインメモリ
+00026A 036A 7A               4      LD  A,D
+00026B 036B EEDB             7      XOR 0DBH        ;メインメモリにバンク0の値 xor 0DBHの値を入れる
+00026D 036D 77               7      LD  (HL),A      ;メインメモリに書き込み
+00026E 036E ED59            12      OUT (C),E       ;バンクE
+000270 0370 7E               7      LD  A,(HL)      ;バンクメモリから読み込み
+000271 0371 BA               4      CP  D
+000272 0372 2015            12      JR  NZ,BANKE    ;バンクEが元の値を保っているかチェック
+000274 0374 7B               4      LD  A,E
+000275 0375 B7               4      OR  A       ;バンク0の場合はバンク0 とミラーチェックはしない
+000276 0376 280C            12      JR  Z,BANK2
+                                                ;未デコードチェック(バンク0 とミラー？)
+000278 0378 ED69            12      OUT (C),L       ;バンク0
+00027A 037A 7A               4      LD  A,D
+00027B 037B C65A             7      ADD A,05AH      ;バンク0にバンクEの値+05AHの値を入れる
+00027D 037D 77               7      LD  (HL),A
+00027E 037E ED59            12      OUT (C),E       ;バンクE
+000280 0380 7E               7      LD  A,(HL)
+000281 0381 BA               4      CP  D       ;バンクEが元の値を保っているかチェック
+000282 0382 2005            12      JR  NZ,BANKE    ;バンクEが未デコード
+       0384                     BANK2:
+000284 0384 1C               4      INC E
+000285 0385 CB63             8      BIT 4,E
+000287 0387 28D2            12      JR  Z,BANK1
+       0389                     BANKE:
+000289 0389 ED69            12      OUT (C),L       ;バンク0
+00028B 038B F1              10      POP AF
+00028C 038C 77               7      LD  (HL),A
+00028D 038D 3A0000          13      LD  A,(0)       ;BPBチェック用
+000290 0390 F5              11      PUSH    AF
+000291 0391 3E10             7      LD  A,010H
+000293 0393 ED79            12      OUT (C),A       ;メインメモリ
+000295 0395 61               4      LD  H,C     ;C=0
+000296 0396 6B               4      LD  L,E
+000297 0397 F1              10      POP AF
+000298 0398 FEEB             7      CP  0EBH        ;BPBチェック
+00029A 039A 3E0B             7      LD  A,00BH      ;BPBを使わない
+00029C 039C C0              11      RET NZ
+00029D 039D 3E2B             7      LD  A,02BH      ;BPBを使う
+00029F 039F C9              10      RET
+       03A0                     CHK_BANK_E:
+                                
+       03A0                     DPB_BRAM:
+0002A0 03A0 0000                BANKFL: DW  0   ;DPB_FATLN
+0002A2 03A2 0000                BDRD:   DW  0   ;DPB_DRD
+0002A4 03A4 0000                BDWT:   DW  0   ;DPB_DWT
+0002A6 03A6 F9                      DB  0F9H    ;DPB_FATID
+0002A7 03A7 02                      DB  2   ;DPB_SECPCL
+0002A8 03A8 0000                BANKCL: DW  0   ;DPB_MAXCL
+0002AA 03AA 00                      DB  0   ;DPB_FDMODE
+0002AB 03AB 08                      DB  8   ;DPB_DIRSCNT
+0002AC 03AC 00                      DB  0   ;DPB_MAXCYL
+0002AD 03AD 01                      DB  1   ;DPB_MAXSEC
+0002AE 03AE 00                      DB  0   ;DPB_FATPS
+0002AF 03AF 02                      DB  2   ;DPB_BPS
+0002B0 03B0 0200                    DW  2   ;DPB_DIRPS
+0002B2 03B2 0B                  BANKDV: DB  00BH    ;DPB_DEVICE
+0002B3 03B3 00                      DB  0   ;DPB_UNITNO
+0002B4 03B4 0600                    DW  6   ;DPB_ADDCL
+0002B6 03B6 0000                    DW  0   ;DPB_16
+0002B8 03B8 0000                    DW  0   ;DPB_18
+0002BA 03BA 0000                    DW  0   ;DPB_SDIR
+0002BC 03BC 4252414D                DB  "BRAM"  ;DPB_NAME
+       03C0                     BANK_E:
+                                
+       03C0                     TSR:
+0002C0 03C0 C30000          10      JP  0       ;+1 SYSTEM CALL
+0002C3 03C3 0000                    DW  0       ;+3 NEXT
+0002C5 03C5 5B52414D44583100        DB  "[RAMDX1",0 ;+5 NAME
+                                ;
+                                ;   X1turboのバンクメモリ（0B00H切り替え）
+                                ;   BANK RAM DISK DRIVER
+                                ;   CF=0 読み込み CF=1 書き込み
+       03CD                     BDRW:
+0002CD 03CD 9F               4      SBC A,A ;CF=0 → A=0 / CF=1 → A=0FFH
+0002CE 03CE E61E             7      AND 01EH    ;LD E,??
+0002D0 03D0 F618             7      OR  018H    ;JR ??
+       03D2                     BRW:
+0002D2 03D2 F3               4      DI
+0002D3 03D3 32FE03          13      LD  (BRWPAT),A
+       03D4                     P_BRWPAT    EQU $-2
+0002D6 03D6 ED731D04        20      LD  (BANKSP),SP
+       03D8                     P_BANKSP    EQU $-2
+0002DA 03DA 3A1E04          13      LD  A,(BANKSP_H)
+       03DB                     P_BANKSP_H  EQU $-2
+0002DD 03DD 87               4      ADD A,A
+0002DE 03DE 3803            12      JR  C,BRW0
+0002E0 03E0 31CAFF          10      LD  SP,EXTSP
+       03E3                     BRW0:
+0002E3 03E3 D9               4      EXX     ;裏レジスタ
+0002E4 03E4 C5              11       PUSH    BC
+0002E5 03E5 D5              11       PUSH    DE
+0002E6 03E6 01000B          10       LD  BC,00B00H   ;バンクメモリ
+0002E9 03E9 111010          10       LD  DE,01010H
+0002EC 03EC D9               4       EXX        ;表レジスタ
+       03ED                     BRW1:
+0002ED 03ED C5              11      PUSH    BC
+0002EE 03EE D5              11      PUSH    DE
+0002EF 03EF EB               4      EX  DE,HL
+0002F0 03F0 29              11      ADD HL,HL
+0002F1 03F1 29              11      ADD HL,HL
+0002F2 03F2 7C               4      LD  A,H
+0002F3 03F3 DD860C          19      ADD A,(IX+DPB_MAXCYL)
+0002F6 03F6 E60F             7      AND 00FH    ;バンク
+0002F8 03F8 65               4      LD  H,L
+0002F9 03F9 CB3C             8      SRL H   ;/2
+0002FB 03FB 2E00             7      LD  L,0
+0002FD 03FD D9               4      EXX     ;裏レジスタ
+0002FE 03FE 1808            12  BRWPAT:  JR  BRW_RD ;自己書き換え(JR ??:読み出し/:LD E,??書き込み)
+000300 0400 5F               4       LD E,A  ;E=バンク
+000301 0401 D9               4       EXX        ;表レジスタ
+000302 0402 CD2104          17      CALL    BTFR
+       0403                     P_BTFR  EQU $-2
+000305 0405 EB               4      EX  DE,HL
+000306 0406 1806            12      JR  BRW2
+       0408                     BRW_RD:
+000308 0408 57               4       LD  D,A     ;D=バンク
+000309 0409 D9               4       EXX        ;表レジスタ
+00030A 040A EB               4      EX  DE,HL
+00030B 040B CD2104          17      CALL    BTFR
+       040C                     P_BTFR_2    EQU $-2
+       040E                     BRW2:
+00030E 040E D1              10      POP DE
+00030F 040F C1              10      POP BC
+000310 0410 13               6      INC DE
+000311 0411 10DA            13      DJNZ    BRW1
+                                
+000313 0413 D9               4      EXX     ;裏レジスタ
+000314 0414 3E10             7       LD  A,10H
+000316 0416 ED79            12       OUT     (C),A      ;メインメモリに切り替える
+000318 0418 D1              10       POP     DE
+000319 0419 C1              10       POP     BC
+00031A 041A D9               4       EXX        ;表レジスタ
+00031B 041B AF               4      XOR A
+00031C 041C 310000          10      LD  SP,0
+       041E                     BANKSP_H    EQU $-1
+       041D                     BANKSP      EQU $-2
+00031F 041F FB               4      EI
+000320 0420 C9              10      RET
+                                
+                                ;メインメモリ←→バンクメモリ 512バイトの転送を行う
+                                ;DE:転送元アドレス
+                                ;HL:転送先アドレス
+                                ;裏BC:バンク切り替えポート(0B00H)
+                                ;裏D:転送元バンク(0-0FH:10Hはメインメモリ)
+                                ;裏E:転送先バンク(0-0FH:10Hはメインメモリ)
+                                
+       0421                     BTFR:
+000321 0421 0600             7      LD  B,0 ;256回ループ(256*2)
+       0423                     BTFR1:
+000323 0423 D9               4      EXX     ;裏レジスタ
+000324 0424 ED51            12       OUT     (C),D   ;BANK(MAIN)
+000326 0426 D9               4       EXX        ;表レジスタ
+000327 0427 1A               7      LD  A,(DE)
+000328 0428 4F               4      LD  C,A
+000329 0429 13               6      INC DE
+00032A 042A 1A               7      LD  A,(DE)
+00032B 042B 13               6      INC DE
+00032C 042C D9               4      EXX     ;裏レジスタ
+00032D 042D ED59            12       OUT     (C),E   ;MAIN(BANK)
+00032F 042F D9               4       EXX        ;表レジスタ
+000330 0430 71               7      LD  (HL),C
+000331 0431 23               6      INC HL
+000332 0432 77               7      LD  (HL),A
+000333 0433 23               6      INC HL
+000334 0434 10ED            13      DJNZ    BTFR1
+000336 0436 C9              10      RET
+       0437                     TSR_END:
+                                
+       0437                     TITLE:
+000337 0437 42616E6B206D656D        DB  "Bank memory disk driver for X1turbo v1.00"
+            6F7279206469736B    
+            2064726976657220    
+            666F722058317475    
+            72626F2076312E30    
+            30                  
+       0460                     CRLF:
+000360 0460 0D0A                    DB  00DH,00AH
+000362 0462 24                      DB  '$'
+       0463                     MSG_USAGE:
+000363 0463 55736167653A0D0A        DB  "Usage:",00DH,00AH
+00036B 046B 202052414D445831        DB  "  RAMDX1 drive:",00DH,00AH
+            2064726976653A0D    
+            0A                  
+00037C 047C 24                      DB  '$'
+       047D                     MSG_FORMAT:
+00037D 047D 466F726D61742E0D        DB  "Format.",00DH,00AH,'$'
+            0A24                
+       0487                     MSG_KB:
+000387 0487 204B420D0A24            DB  " KB",00DH,00AH,'$'
+       048D                     MSG_ERR:
+00038D 048D 4E6F742073757070        DB  "Not supported.",00DH,00AH,'$'
+            6F727465642E0D0A    
+            24                  
+       049E                     MSG_EXISTS:
+00039E 049E 416C726561647920        DB  "Already installed.",00DH,00AH,'$'
+            696E7374616C6C65    
+            642E0D0A24          
+                                
+0003B3 04B3 0001                DRIVE:  DB  0,1
+                                
+       04B5                     BS_JmpBoot:
+0003B5 04B5 EBFE90                  DB  0EBH,0FEH,090H
+       04B8                     BPB_OEMName:
+0003B8 04B8 52414D4449534B20        DB  "RAMDISK "
+       04C0                     BPB_BytsPerSec:
+0003C0 04C0 0002                    DW  512
+       04C2                     BPB_SecPerClus:
+0003C2 04C2 01                      DB  1
+       04C3                     BPB_RsvdSecCnt:
+0003C3 04C3 0100                    DW  1
+       04C5                     BPB_NumFATs:
+0003C5 04C5 01                      DB  1
+       04C6                     BPB_RootEntCnt:
+0003C6 04C6 C000                    DW  192
+       04C8                     BPB_TotSec16:
+0003C8 04C8 0000                    DW  0
+       04CA                     BPB_Media:
+0003CA 04CA FA                      DB  0FAH
+       04CB                     BPB_FATSz16:
+0003CB 04CB 0000                    DW  0
+       04CD                     BPB_E:
+                                
+       04CD                     FDATA:
+       04D1                     BUF EQU FDATA+4
+[EOF:RAMDX1.ASM:UTF_8]

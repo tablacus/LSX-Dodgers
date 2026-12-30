@@ -54,11 +54,12 @@ CTRLTB:
 
 ;	2D/2DDでBPBがない場合のデフォルト値(2D/360KB/9セクタ1024バイト)
 M2D:	DW	2
+M2D_S:
 	DB	0FDH,2
 	DW	356
 	DB	0FFH,7,40,9,1,082H
 	DW	5,0A7H,8
-
+M2D_E:
 ;	2HDでBPBがない場合のデフォルト値(2HD/1.23MB/8セクタ1024バイト)
 M2HD:	DW	2
 	DB	0FEH,1

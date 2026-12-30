@@ -325,17 +325,16 @@ IN49SB_BCD:
 ;out
 ;	A  : 10進数
 ;------------------------
-	LD	C,A
-	AND	0F0H	;10の位
-	RRCA
-	LD	B,A
-	RRCA
-	RRCA
-	ADD	A,B
-	LD	B,A
-	LD	A,C
-	AND	00FH	;1の位
-	ADD	A,B
+BCD:
+	LD	B,A		;B = 16X + Y
+	AND	0F0H		;A = 16X
+	RRCA			;A = 8X
+	RRCA			;A = 4X
+	LD	C,A		;C = 4X
+	RRCA			;A = 2X
+	ADD	A,C		;A = 6X
+	SUB	B		;A = -10X - Y
+	NEG			;A = 10X + Y
 	RET
 
 ESC1:
