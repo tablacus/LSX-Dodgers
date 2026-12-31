@@ -69,8 +69,8 @@ https://github.com/tablacus/TablacusDiskRomLite
 ROM版  
 https://webmsx.org/?MACHINE=MSX1J&CARTRIDGE1_URL=https://github.com/tablacus/LSX-Dodgers/raw/master/disk/LDMSX.ROM
 
-ディスク版  
-https://webmsx.org/?MACHINE=MSX1J&DISKA=https://github.com/tablacus/LSX-Dodgers/raw/master/disk/ldsys.dsk
+ディスク版は1.62aでインタースロットコールを調整した関係でうまく動かなくなっています  
+<!--https://webmsx.org/?MACHINE=MSX1J&DISKA=https://github.com/tablacus/LSX-Dodgers/raw/master/disk/ldsys.dsk-->
 
 
 # 手引書
