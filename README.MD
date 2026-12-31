@@ -70,6 +70,7 @@ ROM版
 https://webmsx.org/?MACHINE=MSX1J&CARTRIDGE1_URL=https://github.com/tablacus/LSX-Dodgers/raw/master/disk/LDMSX.ROM
 
 ディスク版は1.62aでインタースロットコールを調整した関係でうまく動かなくなっています  
+フロッピーで使う場合は[似非DOS for MSX](https://github.com/tablacus/dosformsx)をお勧めします。  
 <!--https://webmsx.org/?MACHINE=MSX1J&DISKA=https://github.com/tablacus/LSX-Dodgers/raw/master/disk/ldsys.dsk-->
 
 
