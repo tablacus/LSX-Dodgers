@@ -64,10 +64,10 @@
                                 
        0001                     VER_1   EQU 1
        0006                     VER_2   EQU 6
-       0008                     VER_3   EQU 8
+       0009                     VER_3   EQU 9
        1D02                     MACW    EQU MAC + 01D00H    ;機種フラグとLD判別フラグ
        0102                     MACD    EQU MAC + DEV * 256 ;機種フラグとデバイスフラグ
-       0168                     VER EQU VER_1 * 256 + VER_2 * 16 + VER_3
+       0169                     VER EQU VER_1 * 256 + VER_2 * 16 + VER_3
                                 
        0004                     _DVSW   EQU 00004H
        0005                     SYSTEM  EQU 00005H
@@ -129,7 +129,7 @@
                                 
 000007 C400 C307C4          10      JP  START
 00000A C403 021D                    DW  MACW
-00000C C405 6801                    DW  VER
+00000C C405 6901                    DW  VER
                                 
        C407                     START:
 00000E C407 F3               4      DI
@@ -320,24 +320,24 @@
 000122 C51B CD8ACE          17      CALL    CURSOR_OFF
                                 
 000125 C51E AF               4      XOR A       ;イニシャライズ
-000126 C51F CD19E1          17      CALL    PUTCOM
+000126 C51F CD18E1          17      CALL    PUTCOM
 000129 C522 3E16             7      LD  A,16H       ;高速レシーブメモリ
-00012B C524 CD19E1          17      CALL    PUTCOM
+00012B C524 CD18E1          17      CALL    PUTCOM
 00012E C527 3E7C             7      LD  A,DSS/256   ;開始アドレスH
-000130 C529 CD1FE1          17      CALL    PUTDAT
+000130 C529 CD1EE1          17      CALL    PUTDAT
 000133 C52C AF               4      XOR A       ;開始アドレスL
-000134 C52D CD1FE1          17      CALL    PUTDAT
+000134 C52D CD1EE1          17      CALL    PUTDAT
 000137 C530 016D02          10      LD  BC,AT_DSSE-AT_DSS
 00013A C533 CB41             8      BIT 0,C
 00013C C535 2801            12      JR  Z,SUBPG1
 00013E C537 03               6      INC BC      ;偶数にする
        C538                     SUBPG1:
 00013F C538 78               4      LD  A,B     ;バイト数H
-000140 C539 CD1FE1          17      CALL    PUTDAT
+000140 C539 CD1EE1          17      CALL    PUTDAT
 000143 C53C 79               4      LD  A,C
-000144 C53D CD1FE1          17      CALL    PUTDAT
+000144 C53D CD1EE1          17      CALL    PUTDAT
 000147 C540 217EC6          10      LD  HL,AT_DSS
-00014A C543 CD63E1          17      CALL    FPUTDAT
+00014A C543 CD62E1          17      CALL    FPUTDAT
                                 
 00014D C546 210000          10      LD  HL,0
 000150 C549 065C             7      LD  B,05CH
@@ -377,7 +377,7 @@
 000191 C58A 063B             7      LD  B,SUBSYS%256 - 080H
 000193 C58C 3E                      DB  03EH    ;LD A,??
 000194 C58D FF              12      RST 38H
-000195 C58E CD12E1          17      CALL    FILL_MEMORY_DE
+000195 C58E CD11E1          17      CALL    FILL_MEMORY_DE
                                 
 000198 C591 21E1C5          10      LD  HL,AT_SUBSYS
 00019B C594 11BBFF          10      LD  DE,SUBSYS
@@ -432,18 +432,18 @@
                                     DB  "PC-8801mkIISR v"
                                 #ENDIF
 0001DC C5D5 312E                    DB  030H + VER_1, '.'
-0001DE C5D7 3638                    DB  030H + VER_2 ,030H + VER_3
+0001DE C5D7 3639                    DB  030H + VER_2 ,030H + VER_3
 0001E0 C5D9                         DB  ''
 0001E0 C5D9 2047616B750D0A          DB  " Gaku",0DH,0AH
 0001E7 C5E0 00                      DB  0
                                 
        C5E1                     AT_SUBSYS:
 0001E8 FFBB                         ORG SUBSYS,AT_SUBSYS-OFFSET
-0001E8 FFBB C319E1          10      JP  PUTCOM
-0001EB FFBE C31FE1          10      JP  PUTDAT
-0001EE FFC1 C344E1          10      JP  GETDAT
-0001F1 FFC4 C363E1          10      JP  FPUTDAT
-0001F4 FFC7 C38EE1          10      JP  FGETDAT
+0001E8 FFBB C318E1          10      JP  PUTCOM
+0001EB FFBE C31EE1          10      JP  PUTDAT
+0001EE FFC1 C343E1          10      JP  GETDAT
+0001F1 FFC4 C362E1          10      JP  FPUTDAT
+0001F4 FFC7 C38DE1          10      JP  FGETDAT
                                 ;EXTBIO:
 0001F7 FFCA C9              10      RET
 0001F8 FFCB                         DS  14,0FFH ;RST 038H
@@ -1127,7 +1127,7 @@
                                 
 0005E5 C9DE 11C5E3          10      LD  DE,DTA_CCP+33   ;(FCB)ランダムレコード
 0005E8 C9E1 0604             7      LD  B,4
-0005EA C9E3 CD11E1          17      CALL    ZERO_MEMORY_DE
+0005EA C9E3 CD10E1          17      CALL    ZERO_MEMORY_DE
        C9E6                     SETDTA100:
 0005ED C9E6 110001          10      LD  DE,BUFFER
        C9E9                     SETDTA:
@@ -1429,7 +1429,7 @@
 0007B2 CBAB D5              11      PUSH    DE
 0007B3 CBAC 110FE4          10      LD  DE,DECBF
 0007B6 CBAF 0605             7      LD  B,5
-0007B8 CBB1 CD11E1          17      CALL    ZERO_MEMORY_DE  ;A=0
+0007B8 CBB1 CD10E1          17      CALL    ZERO_MEMORY_DE  ;A=0
 0007BB CBB4 D1              10      POP DE
                                 
 0007BC CBB5 0E20             7      LD  C,32
@@ -1528,7 +1528,7 @@
 000844 CC3D 79               4      LD  A,C
 000845 CC3E 328000          13      LD  (DTA1),A
 000848 CC41 04               4      INC B
-000849 CC42 C311E1          10      JP  ZERO_MEMORY_DE
+000849 CC42 C310E1          10      JP  ZERO_MEMORY_DE
                                 
        CC45                     C_COPY:
 00084C CC45 CD0DCC          17      CALL    SETFCB
@@ -1985,7 +1985,7 @@
 000ABE CEB7 1120F2          10      LD  DE,KBUF
 000AC1 CEBA 3E50             7      LD  A,WIDTH
 000AC3 CEBC 47               4      LD  B,A
-000AC4 CEBD CD11E1          17      CALL    ZERO_MEMORY_DE
+000AC4 CEBD CD10E1          17      CALL    ZERO_MEMORY_DE
                                 
 000AC7 CEC0 D1              10      POP DE
 000AC8 CEC1 CDD3E4          17      CALL    _POS
@@ -2393,11 +2393,11 @@
 000C8C D085 FE5C             7      CP  05CH        ;(BDOS)ファイル名の解析(_PFILE)
 000C8E D087 CAF0D2          10      JP  Z,_SYS5C
 000C91 D08A FE5F             7      CP  05FH        ;(BDOS)ディスクバッファのフラッシュ(_FLUSH)
-000C93 D08C CAFCE0          10      JP  Z,_SYS5F
+000C93 D08C CAFBE0          10      JP  Z,_SYS5F
 000C96 D08F FE6F             7      CP  06FH        ;(BDOS)MSX-DOS のバージョン番号の獲得(_DOSVER)
 000C98 D091 2009            12      JR  NZ,_ERROR
 000C9A D093 011D01          10      LD  BC,VER_6F
-000C9D D096 116801          10      LD  DE,VER
+000C9D D096 116901          10      LD  DE,VER
 000CA0 D099 210201          10      LD  HL,MACD
        D09C                     C_REM:
        D09C                     _ERROR:
@@ -2494,7 +2494,7 @@
 000D14 D10D 110B00          10      LD  DE,11       ;Reserved
 000D17 D110 19              11      ADD HL,DE
                                                     ;(FCB)ファイルを最後に変更した時刻
-000D18 D111 11E4E5          10      LD  DE,SDDATA       ;(FCB)ファイルを最後に変更した日付
+000D18 D111 11E0E5          10      LD  DE,SDDATA       ;(FCB)ファイルを最後に変更した日付
 000D1B D114 060A             7      LD  B,SDDATAE-SDDATA    ;(FCB)ファイルの先頭クラスタ
        D116                     S16LOOP:                ;(FCB)ファイルのサイズ(バイト単位)
 000D1D D116 1A               7      LD  A,(DE)
@@ -2661,7 +2661,7 @@
 000E11 D20A F5              11      PUSH    AF      ;AHLはレコード番号なのでAを保存
 000E12 D20B ED5B8AE4        20      LD  DE,(_DTA)
 000E16 D20F 0680             7      LD  B,128
-000E18 D211 CD11E1          17      CALL    ZERO_MEMORY_DE
+000E18 D211 CD10E1          17      CALL    ZERO_MEMORY_DE
 000E1B D214 F1              10      POP AF
 000E1C D215 CD05DC          17      CALL    RB_READ
                                 
@@ -2861,7 +2861,7 @@
                                 
 000F2C D325 0E00             7      LD  C,0
 000F2E D327 A7               4  P_S2F:  AND A       ;自己書き換え (AND A/SCF)
-000F2F D328 CDB5DF          17      CALL    DRW24B      ;CF=0でREAD CF=1でWRITE
+000F2F D328 CDB4DF          17      CALL    DRW24B      ;CF=0でREAD CF=1でWRITE
        D32B                     POP_HL_DE_BC_SBCAA_RET:
 000F32 D32B E1              10      POP HL
 000F33 D32C D1              10      POP DE
@@ -3268,7 +3268,7 @@
 001188 D581 C5              11      PUSH    BC
 001189 D582 2A7EE5          16      LD  HL,(_DTBUF)
 00118C D585 CD41D6          17      CALL    CLUSTX
-00118F D588 CDA9DF          17      CALL    DWT24
+00118F D588 CDA8DF          17      CALL    DWT24
 001192 D58B C1              10      POP BC
 001193 D58C D1              10      POP DE
 001194 D58D CDFBDD          17      CALL    NEXTX
@@ -3483,14 +3483,14 @@
 001292 D68B C9              10      RET
                                                     ;
        D68C                     CHDIR:
-001293 D68C CDC6E0          17      CALL    GETDPBD
+001293 D68C CDC5E0          17      CALL    GETDPBD
 001296 D68F 381D            12      JR  C,CHDIR2
 001298 D691 DD751A          19      LD  (IX+DPB_SDIR),L
 00129B D694 DD741B          19      LD  (IX+DPB_SDIR+1),H
 00129E D697 1815            12      JR  CHDIR2      ;POP_IX_RET
                                 
        D699                     LDDIR:
-0012A0 D699 CDC6E0          17      CALL    GETDPBD
+0012A0 D699 CDC5E0          17      CALL    GETDPBD
 0012A3 D69C DD5E1A          19      LD  E,(IX+DPB_SDIR)
 0012A6 D69F DD561B          19      LD  D,(IX+DPB_SDIR+1)
 0012A9 D6A2 13               6      INC DE
@@ -3687,7 +3687,7 @@
 0013BE D7B7 13               6      INC DE
 0013BF D7B8 10FC            13      DJNZ    SDE1
                                                     ;(FCB)更新時刻
-0013C1 D7BA 21E4E5          10      LD  HL,SDDATA       ;(FCB)更新年月日
+0013C1 D7BA 21E0E5          10      LD  HL,SDDATA       ;(FCB)更新年月日
 0013C4 D7BD 060A             7      LD  B,SDDATAE-SDDATA    ;(FCB)ファイルの先頭クラスタ
        D7BF                     SDLOOP:                 ;(FCB)ファイルのサイズ(バイト単位)
 0013C6 D7BF 7E               7      LD  A,(HL)
@@ -4424,7 +4424,7 @@
        DBF7                     DRWF_HL EQU $-2
                                 
 001800 DBF9 A7               4  P_DRWF: AND A       ;自己書き換え (AND A/SCF)
-001801 DBFA CDB5DF          17      CALL    DRW24B      ;CF=0でREAD CF=1でWRITE
+001801 DBFA CDB4DF          17      CALL    DRW24B      ;CF=0でREAD CF=1でWRITE
        DBFD                     DRDF1:
 001804 DBFD D1              10      POP DE
 001805 DBFE C1              10      POP BC
@@ -4547,7 +4547,7 @@
 00189A DC93 2A7EE5          16      LD  HL,(_DTBUF)
 00189D DC96 3AD4DC          13      LD  A,(_DBS24)
 0018A0 DC99 4F               4      LD  C,A
-0018A1 DC9A CDB3DF          17      CALL    DRW24       ;CF=0でREAD
+0018A1 DC9A CDB2DF          17      CALL    DRW24       ;CF=0でREAD
 0018A4 DC9D DC68DC          17      CALL    C,DISABLE_DBF
        DCA0                     POP_DE_BC_HL_RET:
 0018A7 DCA0 D1              10      POP DE
@@ -4589,7 +4589,7 @@
        DCD4                     _DBS24  EQU $-1
 0018DC DCD5 ED5BA6E4        20      LD  DE,(_DBSEC)
 0018E0 DCD9 2A7EE5          16      LD  HL,(_DTBUF)
-0018E3 DCDC D4A9DF          17      CALL    NC,DWT24
+0018E3 DCDC D4A8DF          17      CALL    NC,DWT24
 0018E6 DCDF E3              19      EX  (SP),HL
 0018E7 DCE0 F5              11      PUSH    AF
 0018E8 DCE1 7C               4      LD  A,H
@@ -4618,14 +4618,14 @@
 00190A DD03 32AAE4          13      LD  (_FATDRV),A
 00190D DD06 CDE5E4          17      CALL    _RDFAT
        DD09                     RDFATE2:
-001910 DD09 DCF6E0          17      CALL    C,DISABLE_FATBUF
+001910 DD09 DCF5E0          17      CALL    C,DISABLE_FATBUF
        DD0C                     POP_IX_DE_BC_HL_RET:
 001913 DD0C DDE1            14      POP IX
 001915 DD0E 18D7            12      JR  POP_DE_BC_HL_RET2
                                 
        DD10                     FFLUSH:
 001917 DD10 F5              11      PUSH    AF
-001918 DD11 CD01E1          17      CALL    FFLUSH1
+001918 DD11 CD00E1          17      CALL    FFLUSH1
        DD14                     POP_AF_RET:
 00191B DD14 F1              10      POP AF
 00191C DD15 C9              10      RET
@@ -4641,8 +4641,8 @@
 001927 DD20 C5              11      PUSH    BC
 001928 DD21 D5              11      PUSH    DE
 001929 DD22 DDE5            15      PUSH    IX
-00192B DD24 CDC8DF          17      CALL    FATSETUP
-00192E DD27 D4ABDF          17      CALL    NC,DWT24B
+00192B DD24 CDC7DF          17      CALL    FATSETUP
+00192E DD27 D4AADF          17      CALL    NC,DWT24B
 001931 DD2A 18E0            12      JR  POP_IX_DE_BC_HL_RET
                                 
        DD2C                     N16CL1:
@@ -4686,7 +4686,7 @@
        DD5C                     NCLPAT_FATIX    EQU $-1
        DD5B                     NCLPAT_FATDRV   EQU $-2
 001964 DD5D ED43AAE4        20      LD  (_FATDRV),BC
-001968 DD61 CD9DDF          17      CALL    RDFATS
+001968 DD61 CD9CDF          17      CALL    RDFATS
 00196B DD64 18A3            12      JR  RDFATE2
                                 
        DD66                     NCL3:
@@ -4844,11 +4844,11 @@
 001A14 DE0D 3270E4          13      LD  (CHECK),A
        DE10                     RDFAT1:
 001A17 DE10 3A88E4          13      LD  A,(_DRV)
-001A1A DE13 CDCFE0          17      CALL    CHGDRVR
+001A1A DE13 CDCEE0          17      CALL    CHGDRVR
 001A1D DE16 D8              11      RET C
 001A1E DE17 DD7E12          19      LD  A,(IX+DPB_DEVICE)
 001A21 DE1A CB6F             8      BIT 5,A
-001A23 DE1C 286D            12      JR  Z,RDFAT0X
+001A23 DE1C 286F            12      JR  Z,RDFAT0X
 001A25 DE1E 2170E4          10      LD  HL,CHECK
 001A28 DE21 A6               7      AND (HL)
 001A29 DE22 77               7      LD  (HL),A
@@ -4857,7 +4857,7 @@
 001A2E DE27 5F               4      LD  E,A     ;BPB 0
 001A2F DE28 57               4      LD  D,A
 001A30 DE29 4F               4      LD  C,A     ;C=0
-001A31 DE2A CDB3DF          17      CALL    DRW24       ;CF=0でREAD
+001A31 DE2A CDB2DF          17      CALL    DRW24       ;CF=0でREAD
 001A34 DE2D 3022            12      JR  NC,GETBPB
 001A36 DE2F 2170E4          10      LD  HL,CHECK
 001A39 DE32 CB06            15      RLC (HL)
@@ -4881,7 +4881,7 @@
 001A5E DE57 CDF1E4          17      CALL    _BPB2DPB
 001A61 DE5A FDE1            14      POP IY
 001A63 DE5C DD7E12          19      LD  A,(IX+DPB_DEVICE)
-001A66 DE5F 3027            12      JR  NC,GETBPBOK
+001A66 DE5F 3029            12      JR  NC,GETBPBOK
 001A68 DE61 E60F             7      AND 00FH
 001A6A DE63 FE07             7      CP  7
 001A6C DE65 37               4      SCF
@@ -4890,223 +4890,218 @@
 001A72 DE6B 21C0E5          10      LD  HL,M2D
 001A75 DE6E 2008            12      JR  NZ,SETFDMODE
 001A77 DE70 2E04             7      LD  L,4
-001A79 DE72 CD92DF          17      CALL    CHK_MAXSECSZ
+001A79 DE72 CD91DF          17      CALL    CHK_MAXSECSZ
 001A7C DE75 D8              11      RET C
-001A7D DE76 2ED2             7      LD  L,M2HD-STABLE
+001A7D DE76 2ED0             7      LD  L,M2HD-STABLE
        DE78                     SETFDMODE:
 001A7F DE78 DDE5            15      PUSH    IX
 001A81 DE7A D1              10      POP DE
 001A82 DE7B EDA0            16      LDI
 001A84 DE7D EDA0            16      LDI
-001A86 DE7F 13               6      INC DE
-001A87 DE80 13               6      INC DE
-001A88 DE81 13               6      INC DE
-001A89 DE82 13               6      INC DE
-001A8A DE83 011000          10      LD  BC,M2D_E-M2D_S
-001A8D DE86 EDB0                    LDIR
-       DE88                     GETBPBOK:
-001A8F DE88 CD3BE0          17      CALL    CHGDRV2
-       DE8B                     RDFAT0X:
-001A92 DE8B CD9DDF          17      CALL    RDFATS
-001A95 DE8E D8              11      RET C
-001A96 DE8F DDAE06          19      XOR (IX+DPB_FATID)
-001A99 DE92 C8              11      RET Z
-001A9A DE93 DD7E12          19      LD  A,(IX+DPB_DEVICE)
-001A9D DE96 CB5F             8      BIT 3,A
-001A9F DE98 2803            12      JR  Z,RDFAT0X1
-001AA1 DE9A CB6F             8      BIT 5,A
-001AA3 DE9C C0              11      RET NZ      ;BPBを取得している場合はFATIDをチェックしない
-       DE9D                     RDFAT0X1:
-001AA4 DE9D 37               4      SCF
-001AA5 DE9E C9              10      RET
+001A86 DE7F CBD3             8      SET 2,E     ;INC DE×4の代わり（DPBは32バイト境界）
+001A88 DE81 010C00          10      LD  BC,12
+001A8B DE84 EDB0                    LDIR
+001A8D DE86 1C               4      INC E       ;DPB_DEVICEと
+001A8E DE87 1C               4      INC E       ;DPB_UNITNOを飛ばす
+001A8F DE88 EDA0            16      LDI         ;DPB_ADDCL
+       DE8A                     GETBPBOK:
+001A91 DE8A CD3AE0          17      CALL    CHGDRV2
+       DE8D                     RDFAT0X:
+001A94 DE8D CD9CDF          17      CALL    RDFATS
+001A97 DE90 D8              11      RET C
+001A98 DE91 DDAE06          19      XOR (IX+DPB_FATID)
+001A9B DE94 C8              11      RET Z
+001A9C DE95 DD7E12          19      LD  A,(IX+DPB_DEVICE)
+001A9F DE98 CB5F             8      BIT 3,A
+001AA1 DE9A 2803            12      JR  Z,RDFAT0X1
+001AA3 DE9C CB6F             8      BIT 5,A
+001AA5 DE9E C0              11      RET NZ      ;BPBを取得している場合はFATIDをチェックしない
+       DE9F                     RDFAT0X1:
+001AA6 DE9F 37               4      SCF
+001AA7 DEA0 C9              10      RET
                                 
-       DE9F                     POP_HL_SCF_RET:
-001AA6 DE9F E1              10      POP HL
-001AA7 DEA0 37               4      SCF
-001AA8 DEA1 C9              10      RET
+       DEA1                     BPB2DPB:
+001AA8 DEA1 CDAADE          17      CALL    BPB2DPB1
+001AAB DEA4 D0              11      RET NC
+001AAC DEA5 114000          10      LD  DE,64       ;BPBとIPLが共存できない場合を考慮してBPBを後ろにずらした場所もチェックする
+001AAF DEA8 FD19            15      ADD IY,DE
+       DEAA                     BPB2DPB1:
+001AB1 DEAA FD7E0B          19      LD  A,(IY+11)   ;BPB_BytsPerSec
+001AB4 DEAD B7               4      OR  A
+001AB5 DEAE 37               4      SCF
+001AB6 DEAF C0              11      RET NZ
+001AB7 DEB0 CD81DF          17      CALL    CHK_SECSZ
+001ABA DEB3 D8              11      RET C
                                 
-       DEA2                     BPB2DPB:
-001AA9 DEA2 CDABDE          17      CALL    BPB2DPB1
-001AAC DEA5 D0              11      RET NC
-001AAD DEA6 114000          10      LD  DE,64       ;BPBとIPLが共存できない場合を考慮してBPBを後ろにずらした場所もチェックする
-001AB0 DEA9 FD19            15      ADD IY,DE
-       DEAB                     BPB2DPB1:
-001AB2 DEAB FD7E0B          19      LD  A,(IY+11)   ;BPB_BytsPerSec
-001AB5 DEAE B7               4      OR  A
-001AB6 DEAF 37               4      SCF
-001AB7 DEB0 C0              11      RET NZ
-001AB8 DEB1 CD82DF          17      CALL    CHK_SECSZ
-001ABB DEB4 D8              11      RET C
+001ABB DEB4 FD6E0E          19      LD  L,(IY+14)   ;BPB_RsvdSecCnt
+001ABE DEB7 FD660F          19      LD  H,(IY+15)
+001AC1 DEBA DD750E          19      LD  (IX+DPB_FATPS),L
+001AC4 DEBD FD5E16          19      LD  E,(IY+22)   ;BPB_FATSz16
+001AC7 DEC0 FD5617          19      LD  D,(IY+23)
+001ACA DEC3 FD4610          19      LD  B,(IY+16)   ;BPB_NumFATs
+       DEC6                     BPBDP1:             ;BPB_FATSz16 * BPB_NumFATs
+001ACD DEC6 19              11      ADD HL,DE
+001ACE DEC7 10FD            13      DJNZ    BPBDP1
+       DEC9                     BPBDP2:
+001AD0 DEC9 DD7510          19      LD  (IX+DPB_DIRPS),L
+001AD3 DECC DD7411          19      LD  (IX+DPB_DIRPS+1),H
+001AD6 DECF E5              11      PUSH    HL
                                 
-001ABC DEB5 FD6E0E          19      LD  L,(IY+14)   ;BPB_RsvdSecCnt
-001ABF DEB8 FD660F          19      LD  H,(IY+15)
-001AC2 DEBB DD750E          19      LD  (IX+DPB_FATPS),L
-001AC5 DEBE FD5E16          19      LD  E,(IY+22)   ;BPB_FATSz16
-001AC8 DEC1 FD5617          19      LD  D,(IY+23)
-001ACB DEC4 FD4610          19      LD  B,(IY+16)   ;BPB_NumFATs
-       DEC7                     BPBDP1:             ;BPB_FATSz16 * BPB_NumFATs
-001ACE DEC7 19              11      ADD HL,DE
-001ACF DEC8 10FD            13      DJNZ    BPBDP1
-       DECA                     BPBDP2:
-001AD1 DECA DD7510          19      LD  (IX+DPB_DIRPS),L
-001AD4 DECD DD7411          19      LD  (IX+DPB_DIRPS+1),H
-001AD7 DED0 E5              11      PUSH    HL
+001AD7 DED0 FD6E11          19      LD  L,(IY+17)   ;BPB_RootEntCnt
+001ADA DED3 FD6612          19      LD  H,(IY+18)
+001ADD DED6 FD7E0C          19      LD  A,(IY+12)   ;BPB_BytsPerSec
+001AE0 DED9 0606             7      LD  B,6
+       DEDB                     BPBBPS1:
+001AE2 DEDB 05               4      DEC B
+001AE3 DEDC 0F               4      RRCA
+001AE4 DEDD 30FC            12      JR  NC,BPBBPS1
+       DEDF                     BPBDE1:
+001AE6 DEDF 29              11      ADD HL,HL
+001AE7 DEE0 10FD            13      DJNZ    BPBDE1
                                 
-001AD8 DED1 FD6E11          19      LD  L,(IY+17)   ;BPB_RootEntCnt
-001ADB DED4 FD6612          19      LD  H,(IY+18)
-001ADE DED7 FD7E0C          19      LD  A,(IY+12)   ;BPB_BytsPerSec
-001AE1 DEDA 0606             7      LD  B,6
-       DEDC                     BPBBPS1:
-001AE3 DEDC 05               4      DEC B
-001AE4 DEDD 0F               4      RRCA
-001AE5 DEDE 30FC            12      JR  NC,BPBBPS1
-       DEE0                     BPBDE1:
-001AE7 DEE0 29              11      ADD HL,HL
-001AE8 DEE1 10FD            13      DJNZ    BPBDE1
+001AE9 DEE2 7C               4      LD  A,H
+001AEA DEE3 DD770B          19      LD  (IX+DPB_DIRSCNT),A  ;
                                 
-001AEA DEE3 7C               4      LD  A,H
-001AEB DEE4 DD770B          19      LD  (IX+DPB_DIRSCNT),A  ;
+001AED DEE6 D1              10      POP DE      ;DPB_DIRPS
+001AEE DEE7 6C               4      LD  L,H
+001AEF DEE8 2600             7      LD  H,0
+001AF1 DEEA 19              11      ADD HL,DE       ;MAXDIR
+001AF2 DEEB E5              11      PUSH    HL
+001AF3 DEEC FD4E0D          19      LD  C,(IY+13)   ;BPB_SecPerClus
+001AF6 DEEF AF               4      XOR A
+001AF7 DEF0 47               4      LD  B,A
+001AF8 DEF1 CB21             8      SLA C       ;*2
+001AFA DEF3 CB10             8      RL B
+001AFC DEF5 ED42            15      SBC HL,BC
+001AFE DEF7 DD7514          19      LD  (IX+DPB_ADDCL),L
+001B01 DEFA DD7415          19      LD  (IX+DPB_ADDCL+1),H
                                 
-001AEE DEE7 D1              10      POP DE      ;DPB_DIRPS
-001AEF DEE8 6C               4      LD  L,H
-001AF0 DEE9 2600             7      LD  H,0
-001AF2 DEEB 19              11      ADD HL,DE       ;MAXDIR
-001AF3 DEEC E5              11      PUSH    HL
-001AF4 DEED FD4E0D          19      LD  C,(IY+13)   ;BPB_SecPerClus
-001AF7 DEF0 AF               4      XOR A
-001AF8 DEF1 47               4      LD  B,A
-001AF9 DEF2 CB21             8      SLA C       ;*2
-001AFB DEF4 CB10             8      RL B
-001AFD DEF6 ED42            15      SBC HL,BC
-001AFF DEF8 DD7514          19      LD  (IX+DPB_ADDCL),L
-001B02 DEFB DD7415          19      LD  (IX+DPB_ADDCL+1),H
+001B04 DEFD D1              10      POP DE      ;DE=DPB_MAXDIR
+001B05 DEFE FD6E13          19      LD  L,(IY+19)   ;BPB_TotSec16
+001B08 DF01 FD6614          19      LD  H,(IY+20)
                                 
-001B05 DEFE D1              10      POP DE      ;DE=DPB_MAXDIR
-001B06 DEFF FD6E13          19      LD  L,(IY+19)   ;BPB_TotSec16
-001B09 DF02 FD6614          19      LD  H,(IY+20)
-                                
-001B0C DF05 DD7E12          19      LD  A,(IX+DPB_DEVICE)
-001B0F DF08 E60F             7      AND 00FH
-001B11 DF0A FE07             7      CP  7       ;フロッピー
-001B13 DF0C 202A            12      JR  NZ,NOT_FD
-001B15 DF0E E5              11      PUSH    HL
-001B16 DF0F FD4E18          19      LD  C,(IY+24)   ;BPB_SecPerTr
-001B19 DF12 DD710D          19      LD  (IX+DPB_MAXSEC),C
-001B1C DF15 FD7E1A          19      LD  A,(IY+26)       ;BPB_NumHeads
-001B1F DF18 DDCB0A16        23      RL  (IX+DPB_FDMODE)     ;フロッピーディスクのモード
-001B23 DF1C 0F               4      RRCA
-001B24 DF1D 3F               4      CCF             ;CFを反転
-001B25 DF1E 9F               4      SBC A,A         ;片面:0  両面:0FFH
-001B26 DF1F DDCB0A1E        23      RR  (IX+DPB_FDMODE)     ;フロッピーディスクのモード
-001B2A DF23 B7               4      OR  A
-001B2B DF24 2802            12      JR  Z,SINGLE_SIDE1
-001B2D DF26 CB21             8      SLA C       ;両面ではセクタ数を２倍
-       DF28                     SINGLE_SIDE1:
-001B2F DF28 0610             7      LD  B,16
-001B31 DF2A AF               4      XOR A
-       DF2B                     DIVSEC:             ;MAXCYL = BPB_TotSec16 / (BPB_SecPerTr * 2)
-001B32 DF2B 29              11      ADD HL,HL
-001B33 DF2C 17               4      RLA
-001B34 DF2D B9               4      CP  C
-001B35 DF2E 3802            12      JR  C,DIVSEC1
-001B37 DF30 91               4      SUB C
-001B38 DF31 2C               4      INC L
-       DF32                     DIVSEC1:
-001B39 DF32 10F7            13      DJNZ    DIVSEC
-001B3B DF34 DD750C          19      LD  (IX+DPB_MAXCYL),L
-001B3E DF37 E1              10      POP HL  ;ここまでフロッピー専用
-       DF38                     NOT_FD:
-001B3F DF38 7C               4      LD  A,H
-001B40 DF39 B5               4      OR  L
-001B41 DF3A 3E00             7      LD  A,0     ;LDでフラグは変化しない。BPB_TotSec16を AHL で扱う為、Aに0を入れる
-001B43 DF3C 200E            12      JR  NZ,BPB16BIT ;BPB_TotSec16が「0」の場合はBPB_TotSec32で計算
-001B45 DF3E 2F               4      CPL         ;A=0FFH
-001B46 DF3F FD8623          19      ADD A,(IY+35)   ;念のために総セクタ数が24ビットを超える場合はエラーを返す
-001B49 DF42 D8              11      RET C
-001B4A DF43 FD6E20          19      LD  L,(IY+32)   ;BPB_TotSec32 は AHL の24ビットで扱う
-001B4D DF46 FD6621          19      LD  H,(IY+33)   ;1クラスタの論理セクタ数(DPB_SECPCL)が最大128なので、
-001B50 DF49 FD7E22          19      LD  A,(IY+34)   ;FAT12,FAT16では総セクタ数が24ビットを超えることは無い
-       DF4C                     BPB16BIT:
-001B53 DF4C ED52            15      SBC HL,DE       ;DE=DPB_MAXDIR
-001B55 DF4E DE00             7      SBC A,0
-001B57 DF50 FD460D          19      LD  B,(IY+13)   ;BPB_SecPerClus
-       DF53                     BPBTC1:             ;総クラスタ数(AHL) = 総セクタ数(AHL) / 1クラスタのセクタ数(B)
-001B5A DF53 CB18             8      RR  B       ;->CY
-001B5C DF55 3808            12      JR  C,BPBTC2
-001B5E DF57 CB3F             8      SRL A
-001B60 DF59 CB1C             8      RR  H       ;AHL=AHL/2
-001B62 DF5B CB1D             8      RR  L
-001B64 DF5D 18F4            12      JR  BPBTC1
-       DF5F                     BPBTC2:
-001B66 DF5F C6FF             7      ADD A,0FFH
-001B68 DF61 D8              11      RET C       ;念のため(クラスタ数が16ビットを超える場合)
+001B0B DF04 DD7E12          19      LD  A,(IX+DPB_DEVICE)
+001B0E DF07 E60F             7      AND 00FH
+001B10 DF09 FE07             7      CP  7       ;フロッピー
+001B12 DF0B 202A            12      JR  NZ,NOT_FD
+001B14 DF0D E5              11      PUSH    HL
+001B15 DF0E FD4E18          19      LD  C,(IY+24)   ;BPB_SecPerTr
+001B18 DF11 DD710D          19      LD  (IX+DPB_MAXSEC),C
+001B1B DF14 FD7E1A          19      LD  A,(IY+26)       ;BPB_NumHeads
+001B1E DF17 DDCB0A16        23      RL  (IX+DPB_FDMODE)     ;フロッピーディスクのモード
+001B22 DF1B 0F               4      RRCA
+001B23 DF1C 3F               4      CCF             ;CFを反転
+001B24 DF1D 9F               4      SBC A,A         ;片面:0  両面:0FFH
+001B25 DF1E DDCB0A1E        23      RR  (IX+DPB_FDMODE)     ;フロッピーディスクのモード
+001B29 DF22 B7               4      OR  A
+001B2A DF23 2802            12      JR  Z,SINGLE_SIDE1
+001B2C DF25 CB21             8      SLA C       ;両面ではセクタ数を２倍
+       DF27                     SINGLE_SIDE1:
+001B2E DF27 0610             7      LD  B,16
+001B30 DF29 AF               4      XOR A
+       DF2A                     DIVSEC:             ;MAXCYL = BPB_TotSec16 / (BPB_SecPerTr * 2)
+001B31 DF2A 29              11      ADD HL,HL
+001B32 DF2B 17               4      RLA
+001B33 DF2C B9               4      CP  C
+001B34 DF2D 3802            12      JR  C,DIVSEC1
+001B36 DF2F 91               4      SUB C
+001B37 DF30 2C               4      INC L
+       DF31                     DIVSEC1:
+001B38 DF31 10F7            13      DJNZ    DIVSEC
+001B3A DF33 DD750C          19      LD  (IX+DPB_MAXCYL),L
+001B3D DF36 E1              10      POP HL  ;ここまでフロッピー専用
+       DF37                     NOT_FD:
+001B3E DF37 7C               4      LD  A,H
+001B3F DF38 B5               4      OR  L
+001B40 DF39 3E00             7      LD  A,0     ;LDでフラグは変化しない。BPB_TotSec16を AHL で扱う為、Aに0を入れる
+001B42 DF3B 200E            12      JR  NZ,BPB16BIT ;BPB_TotSec16が「0」の場合はBPB_TotSec32で計算
+001B44 DF3D 2F               4      CPL         ;A=0FFH
+001B45 DF3E FD8623          19      ADD A,(IY+35)   ;念のために総セクタ数が24ビットを超える場合はエラーを返す
+001B48 DF41 D8              11      RET C
+001B49 DF42 FD6E20          19      LD  L,(IY+32)   ;BPB_TotSec32 は AHL の24ビットで扱う
+001B4C DF45 FD6621          19      LD  H,(IY+33)   ;1クラスタの論理セクタ数(DPB_SECPCL)が最大128なので、
+001B4F DF48 FD7E22          19      LD  A,(IY+34)   ;FAT12,FAT16では総セクタ数が24ビットを超えることは無い
+       DF4B                     BPB16BIT:
+001B52 DF4B ED52            15      SBC HL,DE       ;DE=DPB_MAXDIR
+001B54 DF4D DE00             7      SBC A,0
+001B56 DF4F FD460D          19      LD  B,(IY+13)   ;BPB_SecPerClus
+       DF52                     BPBTC1:             ;総クラスタ数(AHL) = 総セクタ数(AHL) / 1クラスタのセクタ数(B)
+001B59 DF52 CB18             8      RR  B       ;->CY
+001B5B DF54 3808            12      JR  C,BPBTC2
+001B5D DF56 CB3F             8      SRL A
+001B5F DF58 CB1C             8      RR  H       ;AHL=AHL/2
+001B61 DF5A CB1D             8      RR  L
+001B63 DF5C 18F4            12      JR  BPBTC1
+       DF5E                     BPBTC2:
+001B65 DF5E C6FF             7      ADD A,0FFH
+001B67 DF60 D8              11      RET C       ;念のため(クラスタ数が16ビットを超える場合)
+001B68 DF61 23               6      INC HL
 001B69 DF62 23               6      INC HL
-001B6A DF63 23               6      INC HL
-001B6B DF64 DD7508          19      LD  (IX+DPB_MAXCL),L
-001B6E DF67 DD7409          19      LD  (IX+DPB_MAXCL+1),H
+001B6A DF63 DD7508          19      LD  (IX+DPB_MAXCL),L
+001B6D DF66 DD7409          19      LD  (IX+DPB_MAXCL+1),H
                                 
-001B71 DF6A FD7E15          19      LD  A,(IY+21)   ;BPB_Media
-001B74 DF6D DD7706          19      LD  (IX+DPB_FATID),A
+001B70 DF69 FD7E15          19      LD  A,(IY+21)   ;BPB_Media
+001B73 DF6C DD7706          19      LD  (IX+DPB_FATID),A
                                 
-001B77 DF70 FD7E0D          19      LD  A,(IY+13)   ;BPB_SecPerClus
-001B7A DF73 DD7707          19      LD  (IX+DPB_SECPCL),A
+001B76 DF6F FD7E0D          19      LD  A,(IY+13)   ;BPB_SecPerClus
+001B79 DF72 DD7707          19      LD  (IX+DPB_SECPCL),A
                                 
-001B7D DF76 FD7E16          19      LD  A,(IY+22)   ;BPB_FATSz16
-001B80 DF79 DD7700          19      LD  (IX+DPB_FATLN),A
-001B83 DF7C FD7E17          19      LD  A,(IY+23)   ;BPB_FATSz16
-001B86 DF7F DD7701          19      LD  (IX+DPB_FATLN+1),A
-       DF82                     CHK_SECSZ:
-001B89 DF82 FD7E10          19      LD  A,(IY+16)   ;BPB_NumFATs
-001B8C DF85 C6FE             7      ADD A,0-2       ;>2:CF=1
-001B8E DF87 FD7E0C          19      LD  A,(IY+12)   ;BPB_BytsPerSec
-001B91 DF8A 6F               4      LD  L,A
-001B92 DF8B 3002            12      JR  NC,BPBFAT1
-001B94 DF8D F680             7      OR  080H
-       DF8F                     BPBFAT1:            ;ここではCF=0
-001B96 DF8F DD770F          19      LD  (IX+DPB_BPS),A
-       DF92                     CHK_MAXSECSZ:
-001B99 DF92 3A7BE5          13      LD  A,(_MAX_SEC_SZ_H)
-001B9C DF95 BD               4      CP  L
-001B9D DF96 C8              11      RET Z       ;1セクタ1024バイト
-001B9E DF97 2D               4      DEC L       ;以下のセクタサイズに合致しない場合はCF=1でエラーにする
-001B9F DF98 C8              11      RET Z       ;1セクタ256バイト
-001BA0 DF99 2D               4      DEC L
-001BA1 DF9A C8              11      RET Z       ;1セクタ512バイト
-001BA2 DF9B 37               4      SCF
-001BA3 DF9C C9              10      RET
+001B7C DF75 FD7E16          19      LD  A,(IY+22)   ;BPB_FATSz16
+001B7F DF78 DD7700          19      LD  (IX+DPB_FATLN),A
+001B82 DF7B FD7E17          19      LD  A,(IY+23)   ;BPB_FATSz16
+001B85 DF7E DD7701          19      LD  (IX+DPB_FATLN+1),A
+       DF81                     CHK_SECSZ:
+001B88 DF81 FD7E10          19      LD  A,(IY+16)   ;BPB_NumFATs
+001B8B DF84 C6FE             7      ADD A,0-2       ;>2:CF=1
+001B8D DF86 FD7E0C          19      LD  A,(IY+12)   ;BPB_BytsPerSec
+001B90 DF89 6F               4      LD  L,A
+001B91 DF8A 3002            12      JR  NC,BPBFAT1
+001B93 DF8C F680             7      OR  080H
+       DF8E                     BPBFAT1:            ;ここではCF=0
+001B95 DF8E DD770F          19      LD  (IX+DPB_BPS),A
+       DF91                     CHK_MAXSECSZ:
+001B98 DF91 3A7BE5          13      LD  A,(_MAX_SEC_SZ_H)
+001B9B DF94 BD               4      CP  L
+001B9C DF95 C8              11      RET Z       ;1セクタ1024バイト
+001B9D DF96 2D               4      DEC L       ;以下のセクタサイズに合致しない場合はCF=1でエラーにする
+001B9E DF97 C8              11      RET Z       ;1セクタ256バイト
+001B9F DF98 2D               4      DEC L
+001BA0 DF99 C8              11      RET Z       ;1セクタ512バイト
+001BA1 DF9A 37               4      SCF
+001BA2 DF9B C9              10      RET
                                 
-       DF9D                     RDFATS:
-001BA4 DF9D CDC8DF          17      CALL    FATSETUP
-001BA7 DFA0 D8              11      RET C
-001BA8 DFA1 CDB5DF          17      CALL    DRW24B      ;CF=0でREAD
-001BAB DFA4 2A7CE5          16      LD  HL,(_FATBF)
-001BAE DFA7 7E               7      LD  A,(HL)
-001BAF DFA8 C9              10      RET
+       DF9C                     RDFATS:
+001BA3 DF9C CDC7DF          17      CALL    FATSETUP
+001BA6 DF9F D8              11      RET C
+001BA7 DFA0 CDB4DF          17      CALL    DRW24B      ;CF=0でREAD
+001BAA DFA3 2A7CE5          16      LD  HL,(_FATBF)
+001BAD DFA6 7E               7      LD  A,(HL)
+001BAE DFA7 C9              10      RET
                                 
-       DFA9                     DWT24:
-001BB0 DFA9 0601             7      LD  B,1
-       DFAB                     DWT24B:
-001BB2 DFAB 37               4      SCF
-001BB3 DFAC CDB5DF          17      CALL    DRW24B
-001BB6 DFAF D0              11      RET NC
-001BB7 DFB0 C35AE4          10      JP  _DISKE
+       DFA8                     DWT24:
+001BAF DFA8 0601             7      LD  B,1
+       DFAA                     DWT24B:
+001BB1 DFAA 37               4      SCF
+001BB2 DFAB CDB4DF          17      CALL    DRW24B
+001BB5 DFAE D0              11      RET NC
+001BB6 DFAF C35AE4          10      JP  _DISKE
                                 
-       DFB3                     DRW24:
-001BBA DFB3 0601             7      LD  B,1
-       DFB5                     DRW24B:             ;CF=0でREAD CF=1でWRITE
-001BBC DFB5 DDE5            15      PUSH    IX
-001BBE DFB7 DD2AA8E4        20      LD  IX,(_DPB)
-001BC2 DFBB 3806            12      JR  C,DWT24X    ;CF=1でWRITE
-001BC4 DFBD CD5BE2          17      CALL    FDRD        ;自己書き換え（ディスク読み込み）
-       DFBE                     DRDPAT  EQU $-2
-       DFC0                     POP_IX_RET:
-001BC7 DFC0 DDE1            14      POP IX
-001BC9 DFC2 C9              10      RET
+       DFB2                     DRW24:
+001BB9 DFB2 0601             7      LD  B,1
+       DFB4                     DRW24B:             ;CF=0でREAD CF=1でWRITE
+001BBB DFB4 DDE5            15      PUSH    IX
+001BBD DFB6 DD2AA8E4        20      LD  IX,(_DPB)
+001BC1 DFBA 3806            12      JR  C,DWT24X    ;CF=1でWRITE
+001BC3 DFBC CD5AE2          17      CALL    FDRD        ;自己書き換え（ディスク読み込み）
+       DFBD                     DRDPAT  EQU $-2
+       DFBF                     POP_IX_RET:
+001BC6 DFBF DDE1            14      POP IX
+001BC8 DFC1 C9              10      RET
                                 
-       DFC3                     DWT24X:
-001BCA DFC3 CDCBE1          17      CALL    FDWT        ;自己書き換え（ディスク書き込み）
-       DFC4                     DWTPAT  EQU $-2
-001BCD DFC6 18F8            12      JR  POP_IX_RET
+       DFC2                     DWT24X:
+001BC9 DFC2 CDCAE1          17      CALL    FDWT        ;自己書き換え（ディスク書き込み）
+       DFC3                     DWTPAT  EQU $-2
+001BCC DFC5 18F8            12      JR  POP_IX_RET
                                 
                                 ;------------------------
                                 ;FATのセットアップ
@@ -5121,240 +5116,240 @@
                                 ;   FAT12:対象クラスタ1024毎に1.5KBを切り替える
                                 ;   FAT16:対象クラスタ512毎に1KBを切り替える
                                 ;------------------------
-       DFC8                     FATSETUP:
-001BCF DFC8 3AAAE4          13      LD  A,(_FATDRV)
-001BD2 DFCB CDCFE0          17      CALL    CHGDRVR     ;ドライブ切り替え
-001BD5 DFCE D8              11      RET C
-       DFCF                     FATS2:
-001BD6 DFCF DD7E0F          19      LD  A,(IX+DPB_BPS)  ;512=2 1024=4
-001BD9 DFD2 0F               4      RRCA
-001BDA DFD3 CD03E0          17      CALL    FATSETUP12  ;自己書き換え
-       DFD4                     FATSX   EQU $-2
-001BDD DFD6 210000          10      LD  HL,0
-001BE0 DFD9 4A               4      LD  C,D
-001BE1 DFDA 54               4      LD  D,H
-001BE2 DFDB 3AABE4          13      LD  A,(_FATIX)  ;範囲FAT12:0-3/FAT16:0-127(0-07FH):65535*2/1024
-001BE5 DFDE 47               4      LD  B,A
-001BE6 DFDF 04               4      INC B
-001BE7 DFE0 DD7E00          19      LD  A,(IX+DPB_FATLN)
-       DFE3                     FAT_SKP:
-001BEA DFE3 05               4      DEC B
-001BEB DFE4 2809            12      JR  Z,FAT1
-001BED DFE6 19              11      ADD HL,DE
-001BEE DFE7 93               4      SUB E
-001BEF DFE8 30F9            12      JR  NC,FAT_SKP
-001BF1 DFEA DDCB0146        20      BIT 0,(IX+DPB_FATLN+1)  ;FATサイズが0100H(256)の場合
-001BF5 DFEE C8              11      RET Z
-       DFEF                     FAT1:
-001BF6 DFEF EB               4      EX  DE,HL
-001BF7 DFF0 B7               4      OR  A       ;0の場合は0100Hとして扱う
-001BF8 DFF1 2803            12      JR  Z,FAT3
-001BFA DFF3 B9               4      CP  C       ;C=FATバッファに読み込めるセクタ数
-001BFB DFF4 3801            12      JR  C,FAT2
-       DFF6                     FAT3:
-001BFD DFF6 79               4      LD  A,C
-       DFF7                     FAT2:
-001BFE DFF7 47               4      LD  B,A
+       DFC7                     FATSETUP:
+001BCE DFC7 3AAAE4          13      LD  A,(_FATDRV)
+001BD1 DFCA CDCEE0          17      CALL    CHGDRVR     ;ドライブ切り替え
+001BD4 DFCD D8              11      RET C
+       DFCE                     FATS2:
+001BD5 DFCE DD7E0F          19      LD  A,(IX+DPB_BPS)  ;512=2 1024=4
+001BD8 DFD1 0F               4      RRCA
+001BD9 DFD2 CD02E0          17      CALL    FATSETUP12  ;自己書き換え
+       DFD3                     FATSX   EQU $-2
+001BDC DFD5 210000          10      LD  HL,0
+001BDF DFD8 4A               4      LD  C,D
+001BE0 DFD9 54               4      LD  D,H
+001BE1 DFDA 3AABE4          13      LD  A,(_FATIX)  ;範囲FAT12:0-3/FAT16:0-127(0-07FH):65535*2/1024
+001BE4 DFDD 47               4      LD  B,A
+001BE5 DFDE 04               4      INC B
+001BE6 DFDF DD7E00          19      LD  A,(IX+DPB_FATLN)
+       DFE2                     FAT_SKP:
+001BE9 DFE2 05               4      DEC B
+001BEA DFE3 2809            12      JR  Z,FAT1
+001BEC DFE5 19              11      ADD HL,DE
+001BED DFE6 93               4      SUB E
+001BEE DFE7 30F9            12      JR  NC,FAT_SKP
+001BF0 DFE9 DDCB0146        20      BIT 0,(IX+DPB_FATLN+1)  ;FATサイズが0100H(256)の場合
+001BF4 DFED C8              11      RET Z
+       DFEE                     FAT1:
+001BF5 DFEE EB               4      EX  DE,HL
+001BF6 DFEF B7               4      OR  A       ;0の場合は0100Hとして扱う
+001BF7 DFF0 2803            12      JR  Z,FAT3
+001BF9 DFF2 B9               4      CP  C       ;C=FATバッファに読み込めるセクタ数
+001BFA DFF3 3801            12      JR  C,FAT2
+       DFF5                     FAT3:
+001BFC DFF5 79               4      LD  A,C
+       DFF6                     FAT2:
+001BFD DFF6 47               4      LD  B,A
                                 
-001BFF DFF8 2AFAE5          16      LD  HL,(_FATPS) ;fat sector pos
-001C02 DFFB 19              11      ADD HL,DE
-001C03 DFFC EB               4      EX  DE,HL
-001C04 DFFD 2A7CE5          16      LD  HL,(_FATBF)
-001C07 E000 AF               4      XOR A       ;CF=0
-001C08 E001 4F               4      LD  C,A
-001C09 E002 C9              10      RET
+001BFE DFF7 2AFAE5          16      LD  HL,(_FATPS) ;fat sector pos
+001C01 DFFA 19              11      ADD HL,DE
+001C02 DFFB EB               4      EX  DE,HL
+001C03 DFFC 2A7CE5          16      LD  HL,(_FATBF)
+001C06 DFFF AF               4      XOR A       ;CF=0
+001C07 E000 4F               4      LD  C,A
+001C08 E001 C9              10      RET
                                 ;
                                 ;   FATバッファに読み込める最大のセクタ数と_FATIXで進めるセクタ数
                                 ;   FATSETUP* (FAT12/FAT16)
                                 ;out
                                 ;   D : FATバッファに読み込める最大のセクタ数
                                 ;   E : _FATIXで進めるセクタ数
-       E003                     FATSETUP12:
-001C0A E003 110606          10      LD  DE,0606H    ;256
-001C0D E006 D8              11      RET C
-001C0E E007 110303          10      LD  DE,0303H    ;512
-001C11 E00A 0F               4      RRCA
-001C12 E00B D8              11      RET C
-001C13 E00C 110102          10      LD  DE,0201H    ;1024
-001C16 E00F C9              10      RET
+       E002                     FATSETUP12:
+001C09 E002 110606          10      LD  DE,0606H    ;256
+001C0C E005 D8              11      RET C
+001C0D E006 110303          10      LD  DE,0303H    ;512
+001C10 E009 0F               4      RRCA
+001C11 E00A D8              11      RET C
+001C12 E00B 110102          10      LD  DE,0201H    ;1024
+001C15 E00E C9              10      RET
                                 
-       E010                     FATSETUP16:
-001C17 E010 110404          10      LD  DE,0404H    ;256
-001C1A E013 D8              11      RET C
-001C1B E014 110202          10      LD  DE,0202H    ;512
-001C1E E017 0F               4      RRCA
-001C1F E018 D8              11      RET C
-001C20 E019 110101          10      LD  DE,0101H    ;1024
-001C23 E01C C9              10      RET
+       E00F                     FATSETUP16:
+001C16 E00F 110404          10      LD  DE,0404H    ;256
+001C19 E012 D8              11      RET C
+001C1A E013 110202          10      LD  DE,0202H    ;512
+001C1D E016 0F               4      RRCA
+001C1E E017 D8              11      RET C
+001C1F E018 110101          10      LD  DE,0101H    ;1024
+001C22 E01B C9              10      RET
                                 
-       E01D                     CHGDRV:             ;ドライブ変更
-001C24 E01D E5              11      PUSH    HL
-001C25 E01E DDE5            15      PUSH    IX
-001C27 E020 2189E4          10      LD  HL,_DSK
-001C2A E023 BE               7      CP  (HL)
-001C2B E024 C42EE0          17      CALL    NZ,CHGDRV0
-001C2E E027 3A89E4          13      LD  A,(_DSK)
-001C31 E02A DDE1            14      POP IX
-001C33 E02C E1              10      POP HL
-001C34 E02D C9              10      RET
+       E01C                     CHGDRV:             ;ドライブ変更
+001C23 E01C E5              11      PUSH    HL
+001C24 E01D DDE5            15      PUSH    IX
+001C26 E01F 2189E4          10      LD  HL,_DSK
+001C29 E022 BE               7      CP  (HL)
+001C2A E023 C42DE0          17      CALL    NZ,CHGDRV0
+001C2D E026 3A89E4          13      LD  A,(_DSK)
+001C30 E029 DDE1            14      POP IX
+001C32 E02B E1              10      POP HL
+001C33 E02C C9              10      RET
                                 
-       E02E                     CHGDRV0:
-001C35 E02E 6F               4      LD  L,A
-001C36 E02F CDDCE4          17      CALL    _GETDPB
-001C39 E032 D8              11      RET C
-001C3A E033 DD22A8E4        20      LD  (_DPB),IX
-001C3E E037 7D               4      LD  A,L
-001C3F E038 3289E4          13      LD  (_DSK),A
-       E03B                     CHGDRV2:
-001C42 E03B C5              11      PUSH    BC
-001C43 E03C D5              11      PUSH    DE
-001C44 E03D ED7386E0        20      LD  (SPPAT2),SP
-001C48 E041 F3               4      DI
-001C49 E042 DDF9            10      LD  SP,IX
+       E02D                     CHGDRV0:
+001C34 E02D 6F               4      LD  L,A
+001C35 E02E CDDCE4          17      CALL    _GETDPB
+001C38 E031 D8              11      RET C
+001C39 E032 DD22A8E4        20      LD  (_DPB),IX
+001C3D E036 7D               4      LD  A,L
+001C3E E037 3289E4          13      LD  (_DSK),A
+       E03A                     CHGDRV2:
+001C41 E03A C5              11      PUSH    BC
+001C42 E03B D5              11      PUSH    DE
+001C43 E03C ED7385E0        20      LD  (SPPAT2),SP
+001C47 E040 F3               4      DI
+001C48 E041 DDF9            10      LD  SP,IX
                                 
-001C4B E044 E1              10      POP HL      ;00:DPB_FATLN
-001C4C E045 E1              10      POP HL      ;02:DPB_DRD
-001C4D E046 22BEDF          16      LD  (DRDPAT),HL
+001C4A E043 E1              10      POP HL      ;00:DPB_FATLN
+001C4B E044 E1              10      POP HL      ;02:DPB_DRD
+001C4C E045 22BDDF          16      LD  (DRDPAT),HL
                                 
-001C50 E049 E1              10      POP HL
-001C51 E04A 22C4DF          16      LD  (DWTPAT),HL ;04:DPB_DWT
+001C4F E048 E1              10      POP HL
+001C50 E049 22C3DF          16      LD  (DWTPAT),HL ;04:DPB_DWT
                                 
-001C54 E04D E1              10      POP HL      ;L=06:DPB_FATID H=07:DPB_SECPCL
-001C55 E04E 7C               4      LD  A,H
-001C56 E04F 3245D6          13      LD  (SPCPAT),A  ;1クラスタの論理セクタ数
-001C59 E052 3D               4      DEC A
-001C5A E053 32FFDD          13      LD  (_NCPAT),A
+001C53 E04C E1              10      POP HL      ;L=06:DPB_FATID H=07:DPB_SECPCL
+001C54 E04D 7C               4      LD  A,H
+001C55 E04E 3245D6          13      LD  (SPCPAT),A  ;1クラスタの論理セクタ数
+001C58 E051 3D               4      DEC A
+001C59 E052 32FFDD          13      LD  (_NCPAT),A
                                 
-001C5D E056 E1              10      POP HL      ;08:DPB_MAXCL
-001C5E E057 7D               4      LD  A,L
-001C5F E058 3280D6          13      LD  (CLPAT2),A
-001C62 E05B 7C               4      LD  A,H
-001C63 E05C 327CD6          13      LD  (CLPAT1),A
-001C66 E05F 2B               6      DEC HL
-001C67 E060 2273D8          16      LD  (MAXCLP),HL
+001C5C E055 E1              10      POP HL      ;08:DPB_MAXCL
+001C5D E056 7D               4      LD  A,L
+001C5E E057 3280D6          13      LD  (CLPAT2),A
+001C61 E05A 7C               4      LD  A,H
+001C62 E05B 327CD6          13      LD  (CLPAT1),A
+001C65 E05E 2B               6      DEC HL
+001C66 E05F 2273D8          16      LD  (MAXCLP),HL
                                 
-001C6A E063 E1              10      POP HL      ;L=0A:DPB_FDMODE H=0B:DPB_DIRSCNT
-001C6B E064 4C               4      LD  C,H
+001C69 E062 E1              10      POP HL      ;L=0A:DPB_FDMODE H=0B:DPB_DIRSCNT
+001C6A E063 4C               4      LD  C,H
                                 
-001C6C E065 E1              10      POP HL      ;L=0C:DPB_MAXCYL H=0D:DPB_MAXSEC
+001C6B E064 E1              10      POP HL      ;L=0C:DPB_MAXCYL H=0D:DPB_MAXSEC
                                 
-001C6D E066 E1              10      POP HL      ;L=0E:DPB_FATPS H=0F:DPB_BPS
-001C6E E067 7C               4      LD  A,H     ;DPB_BPS
-001C6F E068 E607             7      AND 7
-001C71 E06A 3238DB          13      LD  (SECSZ_H),A ;1セクタのサイズの上位1バイト 0x400 - 0x200 - 0x100
+001C6C E065 E1              10      POP HL      ;L=0E:DPB_FATPS H=0F:DPB_BPS
+001C6D E066 7C               4      LD  A,H     ;DPB_BPS
+001C6E E067 E607             7      AND 7
+001C70 E069 3238DB          13      LD  (SECSZ_H),A ;1セクタのサイズの上位1バイト 0x400 - 0x200 - 0x100
                                                 ;1セクタ512 2D/2DD/2HC/2HQ(2HD1.44MB)/EMM/BRAM/EMEM等
                                                 ;1セクタ1024 2HD/2HDE98等
                                                 ;1セクタ256 GRAM/RAMF/CMOS等
                                                 ;1024   512 256
                                                 ;4  2   1
-001C74 E06D 87               4      ADD A,A     ;8  4   2
-001C75 E06E 87               4      ADD A,A     ;010H   8   4
-001C76 E06F 87               4      ADD A,A     ;020H   010H    8
-001C77 E070 32C1D4          13      LD  (SDECPAT),A ;1セクタ辺りのディレクトリエントリ数
+001C73 E06C 87               4      ADD A,A     ;8  4   2
+001C74 E06D 87               4      ADD A,A     ;010H   8   4
+001C75 E06E 87               4      ADD A,A     ;020H   010H    8
+001C76 E06F 32C1D4          13      LD  (SDECPAT),A ;1セクタ辺りのディレクトリエントリ数
                                 
-001C7A E073 2600             7      LD  H,0
-001C7C E075 22FAE5          16      LD  (_FATPS),HL
+001C79 E072 2600             7      LD  H,0
+001C7B E074 22FAE5          16      LD  (_FATPS),HL
                                 
-001C7F E078 E1              10      POP HL      ;10:DPB_DIRPS
-001C80 E079 22FCE5          16      LD  (_DIRPS),HL
+001C7E E077 E1              10      POP HL      ;10:DPB_DIRPS
+001C7F E078 22FCE5          16      LD  (_DIRPS),HL
                                 
-001C83 E07C E1              10      POP HL      ;L=12:DPB_DEVICE H=13:DPB_UNITNO
-001C84 E07D 7C               4      LD  A,H
-001C85 E07E 3284E4          13      LD  (_DRIVE),A
+001C82 E07B E1              10      POP HL      ;L=12:DPB_DEVICE H=13:DPB_UNITNO
+001C83 E07C 7C               4      LD  A,H
+001C84 E07D 3284E4          13      LD  (_DRIVE),A
                                 
-001C88 E081 E1              10      POP HL      ;14:DPB_ADDCL
-001C89 E082 2255D6          16      LD  (CLSPAT),HL
+001C87 E080 E1              10      POP HL      ;14:DPB_ADDCL
+001C88 E081 2255D6          16      LD  (CLSPAT),HL
                                 
-001C8C E085 310000          10      LD  SP,0        ;元のSPを復元
-       E086                     SPPAT2  EQU $-2
-001C8F E088 FB               4      EI
-001C90 E089 2AFCE5          16      LD  HL,(_DIRPS)
-001C93 E08C 0600             7      LD  B,0
-001C95 E08E 09              11      ADD HL,BC       ;C=DPB_DIRSCNT
-001C96 E08F 22DCD4          16      LD  (MD_PAT),HL
+001C8B E084 310000          10      LD  SP,0        ;元のSPを復元
+       E085                     SPPAT2  EQU $-2
+001C8E E087 FB               4      EI
+001C8F E088 2AFCE5          16      LD  HL,(_DIRPS)
+001C92 E08B 0600             7      LD  B,0
+001C94 E08D 09              11      ADD HL,BC       ;C=DPB_DIRSCNT
+001C95 E08E 22DCD4          16      LD  (MD_PAT),HL
                                 
-001C99 E092 2A73D8          16      LD  HL,(MAXCLP)
-001C9C E095 110AF0          10      LD  DE,0-4086   ;クラスタ数が4086未満:FAT12 4086以上:FAT16
-001C9F E098 19              11      ADD HL,DE
-001CA0 E099 380F            12      JR  C,SETFAT16
-001CA2 E09B 218CDD          10      LD  HL,GNCL     ;FAT12
-001CA5 E09E 11ABDD          10      LD  DE,SNCL
-001CA8 E0A1 0103E0          10      LD  BC,FATSETUP12
-001CAB E0A4 DDCB0FAE        23      RES 5,(IX+DPB_BPS)  ;DPB_BPS(FAT12)
-001CAF E0A8 180D            12      JR  EXTRA1
-       E0AA                     SETFAT16:
-001CB1 E0AA 21DEDD          10      LD  HL,GNCL16   ;FAT16
-001CB4 E0AD 11EBDD          10      LD  DE,SNCL16
-001CB7 E0B0 0110E0          10      LD  BC,FATSETUP16
-001CBA E0B3 DDCB0FEE        23      SET 5,(IX+DPB_BPS)  ;DPB_BPS(FAT16)
-       E0B7                     EXTRA1:
-001CBE E0B7 22F8E4          16      LD  (GNCPAT),HL
-001CC1 E0BA ED53FBE4        20      LD  (SNCPAT),DE
-001CC5 E0BE ED43D4DF        20      LD  (FATSX),BC
-001CC9 E0C2 D1              10      POP DE
-001CCA E0C3 C1              10      POP BC
-001CCB E0C4 AF               4      XOR A
-001CCC E0C5 C9              10      RET
+001C98 E091 2A73D8          16      LD  HL,(MAXCLP)
+001C9B E094 110AF0          10      LD  DE,0-4086   ;クラスタ数が4086未満:FAT12 4086以上:FAT16
+001C9E E097 19              11      ADD HL,DE
+001C9F E098 380F            12      JR  C,SETFAT16
+001CA1 E09A 218CDD          10      LD  HL,GNCL     ;FAT12
+001CA4 E09D 11ABDD          10      LD  DE,SNCL
+001CA7 E0A0 0102E0          10      LD  BC,FATSETUP12
+001CAA E0A3 DDCB0FAE        23      RES 5,(IX+DPB_BPS)  ;DPB_BPS(FAT12)
+001CAE E0A7 180D            12      JR  EXTRA1
+       E0A9                     SETFAT16:
+001CB0 E0A9 21DEDD          10      LD  HL,GNCL16   ;FAT16
+001CB3 E0AC 11EBDD          10      LD  DE,SNCL16
+001CB6 E0AF 010FE0          10      LD  BC,FATSETUP16
+001CB9 E0B2 DDCB0FEE        23      SET 5,(IX+DPB_BPS)  ;DPB_BPS(FAT16)
+       E0B6                     EXTRA1:
+001CBD E0B6 22F8E4          16      LD  (GNCPAT),HL
+001CC0 E0B9 ED53FBE4        20      LD  (SNCPAT),DE
+001CC4 E0BD ED43D3DF        20      LD  (FATSX),BC
+001CC8 E0C1 D1              10      POP DE
+001CC9 E0C2 C1              10      POP BC
+001CCA E0C3 AF               4      XOR A
+001CCB E0C4 C9              10      RET
                                 
-       E0C6                     GETDPBD:
-001CCD E0C6 DDE3            23      EX  (SP),IX
-001CCF E0C8 DDE5            15      PUSH    IX
-001CD1 E0CA 3A88E4          13      LD  A,(_DRV)
-001CD4 E0CD 1807            12      JR  GETDPB1
+       E0C5                     GETDPBD:
+001CCC E0C5 DDE3            23      EX  (SP),IX
+001CCE E0C7 DDE5            15      PUSH    IX
+001CD0 E0C9 3A88E4          13      LD  A,(_DRV)
+001CD3 E0CC 1807            12      JR  GETDPB1
                                 
-       E0CF                     CHGDRVR:
-001CD6 E0CF CDD9E4          17      CALL    _CHGDRV
-001CD9 E0D2 D8              11      RET C
-001CDA E0D3 3A89E4          13      LD  A,(_DSK)
-       E0D6                     GETDPB1:
-001CDD E0D6 C3DCE4          10      JP  _GETDPB
+       E0CE                     CHGDRVR:
+001CD5 E0CE CDD9E4          17      CALL    _CHGDRV
+001CD8 E0D1 D8              11      RET C
+001CD9 E0D2 3A89E4          13      LD  A,(_DSK)
+       E0D5                     GETDPB1:
+001CDC E0D5 C3DCE4          10      JP  _GETDPB
                                 
-       E0D9                     GETDPB:
-001CE0 E0D9 FE08             7      CP  8
-001CE2 E0DB 3F               4      CCF
-001CE3 E0DC D8              11      RET C
+       E0D8                     GETDPB:
+001CDF E0D8 FE08             7      CP  8
+001CE1 E0DA 3F               4      CCF
+001CE2 E0DB D8              11      RET C
+001CE3 E0DC 0F               4      RRCA
 001CE4 E0DD 0F               4      RRCA
 001CE5 E0DE 0F               4      RRCA
-001CE6 E0DF 0F               4      RRCA
-001CE7 E0E0 DD                      DB  0DDH        ;Z80未定義命令
-001CE8 E0E1 6F               4      LD  L,A     ;LD IXL,A
-001CE9 E0E2 DD                      DB  0DDH        ;Z80未定義命令
-001CEA E0E3 26E9             7      LD  H,_DEVICE/256   ;LD IXH,_DEVICE/256
-001CEC E0E5 DD7E00          19      LD  A,(IX+DPB_FATLN)
-001CEF E0E8 A7               4      AND A       ;CF=0の為
-001CF0 E0E9 DDCB0F6E        20      BIT 5,(IX+DPB_BPS)
-001CF4 E0ED C0              11      RET NZ      ;FAT16
-001CF5 E0EE DDCB126E        20      BIT 5,(IX+DPB_DEVICE)
-001CF9 E0F2 C0              11      RET NZ      ;BPB
-001CFA E0F3 FE01             7      CP  001H        ;A=0 THEN CF=1
-001CFC E0F5 C9              10      RET
+001CE6 E0DF DD                      DB  0DDH        ;Z80未定義命令
+001CE7 E0E0 6F               4      LD  L,A     ;LD IXL,A
+001CE8 E0E1 DD                      DB  0DDH        ;Z80未定義命令
+001CE9 E0E2 26E9             7      LD  H,_DEVICE/256   ;LD IXH,_DEVICE/256
+001CEB E0E4 DD7E00          19      LD  A,(IX+DPB_FATLN)
+001CEE E0E7 A7               4      AND A       ;CF=0の為
+001CEF E0E8 DDCB0F6E        20      BIT 5,(IX+DPB_BPS)
+001CF3 E0EC C0              11      RET NZ      ;FAT16
+001CF4 E0ED DDCB126E        20      BIT 5,(IX+DPB_DEVICE)
+001CF8 E0F1 C0              11      RET NZ      ;BPB
+001CF9 E0F2 FE01             7      CP  001H        ;A=0 THEN CF=1
+001CFB E0F4 C9              10      RET
                                 ;@6
-       E0F6                     DISABLE_FATBUF:
-001CFD E0F6 3EFF             7      LD  A,0FFH          ;CFは変化させない
-001CFF E0F8 32AAE4          13      LD  (_FATDRV),A
-001D02 E0FB C9              10      RET
+       E0F5                     DISABLE_FATBUF:
+001CFC E0F5 3EFF             7      LD  A,0FFH          ;CFは変化させない
+001CFE E0F7 32AAE4          13      LD  (_FATDRV),A
+001D01 E0FA C9              10      RET
                                 
-       E0FC                     _SYS5F:             ;ディスクバッファのフラッシュ(_FLUSH)
-001D03 E0FC 3EC9             7      LD  A,0C9H      ;RET
-001D05 E0FE 325AE4          13      LD  (_DISKE),A  ;ディスクエラートラップ
-       E101                     FFLUSH1:
-001D08 E101 CDA4DC          17      CALL    FLUSH_AND_DISABLE_DBF
-001D0B E104 D416DD          17      CALL    NC,WTFATX
+       E0FB                     _SYS5F:             ;ディスクバッファのフラッシュ(_FLUSH)
+001D02 E0FB 3EC9             7      LD  A,0C9H      ;RET
+001D04 E0FD 325AE4          13      LD  (_DISKE),A  ;ディスクエラートラップ
+       E100                     FFLUSH1:
+001D07 E100 CDA4DC          17      CALL    FLUSH_AND_DISABLE_DBF
+001D0A E103 D416DD          17      CALL    NC,WTFATX
                                                             ;ここから
-001D0E E107 CDF6E0          17      CALL    DISABLE_FATBUF
-001D11 E10A 3EC3             7      LD  A,0C3H      ;JP
-001D13 E10C 325AE4          13      LD  (_DISKE),A  ;ディスクエラートラップ
+001D0D E106 CDF5E0          17      CALL    DISABLE_FATBUF
+001D10 E109 3EC3             7      LD  A,0C3H      ;JP
+001D12 E10B 325AE4          13      LD  (_DISKE),A  ;ディスクエラートラップ
                                                             ;ここまでCFは変化しない
-001D16 E10F 9F               4      SBC A,A
-001D17 E110 C9              10      RET
+001D15 E10E 9F               4      SBC A,A
+001D16 E10F C9              10      RET
                                 
-       E111                     ZERO_MEMORY_DE:
-001D18 E111 AF               4      XOR A
-       E112                     FILL_MEMORY_DE:
-001D19 E112 12               7      LD  (DE),A
-001D1A E113 13               6      INC DE
-001D1B E114 10FC            13      DJNZ    FILL_MEMORY_DE
-001D1D E116 C9              10      RET
+       E110                     ZERO_MEMORY_DE:
+001D17 E110 AF               4      XOR A
+       E111                     FILL_MEMORY_DE:
+001D18 E111 12               7      LD  (DE),A
+001D19 E112 13               6      INC DE
+001D1A E113 10FC            13      DJNZ    FILL_MEMORY_DE
+001D1C E115 C9              10      RET
 [EOF:LDDIO.ASM:UTF_8]
                                     INCLUDE "88DISK.ASM"
                                 
@@ -5369,323 +5364,323 @@
                                 
                                 ;   FLOPPY DISK DRIVER
                                 ;
-       E117                     PUTCOM_EXECUTE:
-001D1E E117 3E0D             7      LD  A,0DH       ;エグゼキュート
+       E116                     PUTCOM_EXECUTE:
+001D1D E116 3E0D             7      LD  A,0DH       ;エグゼキュート
                                 ;   コマンド送信
-       E119                     PUTCOM:
-001D20 E119 F5              11      PUSH    AF
-001D21 E11A 3E0F             7      LD  A,00FH
-001D23 E11C D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-001D25 E11E F1              10      POP AF
+       E118                     PUTCOM:
+001D1F E118 F5              11      PUSH    AF
+001D20 E119 3E0F             7      LD  A,00FH
+001D22 E11B D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+001D24 E11D F1              10      POP AF
                                 ;   通常ハンドシェイク（ホストが送信）
-       E11F                     PUTDAT:
-001D26 E11F F5              11      PUSH    AF
-       E120                     PUTDAT1:
-001D27 E120 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D29 E122 E602             7      AND 2       ;RFD
-001D2B E124 28FA            12      JR  Z,PUTDAT1
-001D2D E126 3E0E             7      LD  A,00EH      ;ATN=0
-001D2F E128 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-001D31 E12A F1              10      POP AF
-001D32 E12B D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
-001D34 E12D F5              11      PUSH    AF
-001D35 E12E 3E09             7      LD  A,9     ;DAV=1
-001D37 E130 D3FF            11      OUT (0FFH),A
-       E132                     PUTDAT2:
-001D39 E132 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D3B E134 E604             7      AND 4       ;DAC
-001D3D E136 28FA            12      JR  Z,PUTDAT2
+       E11E                     PUTDAT:
+001D25 E11E F5              11      PUSH    AF
+       E11F                     PUTDAT1:
+001D26 E11F DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D28 E121 E602             7      AND 2       ;RFD
+001D2A E123 28FA            12      JR  Z,PUTDAT1
+001D2C E125 3E0E             7      LD  A,00EH      ;ATN=0
+001D2E E127 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+001D30 E129 F1              10      POP AF
+001D31 E12A D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
+001D33 E12C F5              11      PUSH    AF
+001D34 E12D 3E09             7      LD  A,9     ;DAV=1
+001D36 E12F D3FF            11      OUT (0FFH),A
+       E131                     PUTDAT2:
+001D38 E131 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D3A E133 E604             7      AND 4       ;DAC
+001D3C E135 28FA            12      JR  Z,PUTDAT2
                                 
-001D3F E138 3E08             7      LD  A,8     ;DAV=0
-001D41 E13A D3FF            11      OUT (0FFH),A
-       E13C                     PUTDAT3:
-001D43 E13C DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D45 E13E E604             7      AND 4       ;DAC
-001D47 E140 20FA            12      JR  NZ,PUTDAT3
-001D49 E142 F1              10      POP AF
-001D4A E143 C9              10      RET
+001D3E E137 3E08             7      LD  A,8     ;DAV=0
+001D40 E139 D3FF            11      OUT (0FFH),A
+       E13B                     PUTDAT3:
+001D42 E13B DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D44 E13D E604             7      AND 4       ;DAC
+001D46 E13F 20FA            12      JR  NZ,PUTDAT3
+001D48 E141 F1              10      POP AF
+001D49 E142 C9              10      RET
                                 
                                 ;   通常ハンドシェイク（ホストが受信）
-       E144                     GETDAT:
-001D4B E144 3E0B             7      LD  A,00BH      ;RFD=1
-001D4D E146 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-       E148                     GETDAT1:
-001D4F E148 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D51 E14A 0F               4      RRCA            ;DAV
-001D52 E14B 30FB            12      JR  NC,GETDAT1
+       E143                     GETDAT:
+001D4A E143 3E0B             7      LD  A,00BH      ;RFD=1
+001D4C E145 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+       E147                     GETDAT1:
+001D4E E147 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D50 E149 0F               4      RRCA            ;DAV
+001D51 E14A 30FB            12      JR  NC,GETDAT1
                                 
-001D54 E14D 3E0A             7      LD  A,00AH      ;RFD=0
-001D56 E14F D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+001D53 E14C 3E0A             7      LD  A,00AH      ;RFD=0
+001D55 E14E D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
                                 
-001D58 E151 DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
-001D5A E153 F5              11      PUSH    AF
-001D5B E154 3E0D             7      LD  A,00DH      ;DAC=1
-001D5D E156 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+001D57 E150 DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
+001D59 E152 F5              11      PUSH    AF
+001D5A E153 3E0D             7      LD  A,00DH      ;DAC=1
+001D5C E155 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
                                 
-       E158                     GETDAT2:
-001D5F E158 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D61 E15A 0F               4      RRCA            ;DAV
-001D62 E15B 38FB            12      JR  C,GETDAT2
+       E157                     GETDAT2:
+001D5E E157 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D60 E159 0F               4      RRCA            ;DAV
+001D61 E15A 38FB            12      JR  C,GETDAT2
                                 
-001D64 E15D 3E0C             7      LD  A,00CH      ;DAC=0
-001D66 E15F D3FF            11      OUT (0FFH),A
-001D68 E161 F1              10      POP AF
-001D69 E162 C9              10      RET
+001D63 E15C 3E0C             7      LD  A,00CH      ;DAC=0
+001D65 E15E D3FF            11      OUT (0FFH),A
+001D67 E160 F1              10      POP AF
+001D68 E161 C9              10      RET
                                 
                                 ;   高速ハンドシェイク（ホストが送信）
                                 ;   HL:アドレス BC:受信サイズ（必ず偶数にする）
-       E163                     FPUTDAT:
-       E163                     FPUTDAT1:
-001D6A E163 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D6C E165 E602             7      AND 2       ;RFD
-001D6E E167 28FA            12      JR  Z,FPUTDAT1
-001D70 E169 3E0E             7      LD  A,00EH      ;ATN=0
-001D72 E16B D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+       E162                     FPUTDAT:
+       E162                     FPUTDAT1:
+001D69 E162 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D6B E164 E602             7      AND 2       ;RFD
+001D6D E166 28FA            12      JR  Z,FPUTDAT1
+001D6F E168 3E0E             7      LD  A,00EH      ;ATN=0
+001D71 E16A D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
                                 
-001D74 E16D 7E               7      LD  A,(HL)
-001D75 E16E D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
+001D73 E16C 7E               7      LD  A,(HL)
+001D74 E16D D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
                                 
-001D77 E170 3E09             7      LD  A,9     ;DAV=1
-001D79 E172 D3FF            11      OUT (0FFH),A
-001D7B E174 23               6      INC HL
-001D7C E175 0B               6      DEC BC
-       E176                     FPUTDAT2:
-001D7D E176 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D7F E178 E604             7      AND 4       ;DAC
-001D81 E17A 28FA            12      JR  Z,FPUTDAT2
+001D76 E16F 3E09             7      LD  A,9     ;DAV=1
+001D78 E171 D3FF            11      OUT (0FFH),A
+001D7A E173 23               6      INC HL
+001D7B E174 0B               6      DEC BC
+       E175                     FPUTDAT2:
+001D7C E175 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D7E E177 E604             7      AND 4       ;DAC
+001D80 E179 28FA            12      JR  Z,FPUTDAT2
                                 
-001D83 E17C 7E               7      LD  A,(HL)
-001D84 E17D D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
+001D82 E17B 7E               7      LD  A,(HL)
+001D83 E17C D3FD            11      OUT (0FDH),A    ;標準状態ではサブシステムへのデータ送信ポート
                                 
-001D86 E17F 3E08             7      LD  A,8     ;DAV=0
-001D88 E181 D3FF            11      OUT (0FFH),A
-       E183                     FPUTDAT3:
-001D8A E183 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D8C E185 E604             7      AND 4       ;DAC
-001D8E E187 20FA            12      JR  NZ,FPUTDAT3
+001D85 E17E 3E08             7      LD  A,8     ;DAV=0
+001D87 E180 D3FF            11      OUT (0FFH),A
+       E182                     FPUTDAT3:
+001D89 E182 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D8B E184 E604             7      AND 4       ;DAC
+001D8D E186 20FA            12      JR  NZ,FPUTDAT3
                                 
-001D90 E189 EDA1            16      CPI         ;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
-001D92 E18B E0              11      RET PO
-001D93 E18C 18D5            12      JR  FPUTDAT
+001D8F E188 EDA1            16      CPI         ;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
+001D91 E18A E0              11      RET PO
+001D92 E18B 18D5            12      JR  FPUTDAT
                                 
                                 
                                 ;   高速ハンドシェイク（ホストが受信）
                                 ;   HL:アドレス BC:受信サイズ（必ず偶数にする）
-       E18E                     FGETDAT:
-001D95 E18E 3E0B             7      LD  A,00BH      ;RFD=1
-001D97 E190 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-       E192                     FGETDAT1:
-001D99 E192 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001D9B E194 0F               4      RRCA            ;DAV
-001D9C E195 30FB            12      JR  NC,FGETDAT1
+       E18D                     FGETDAT:
+001D94 E18D 3E0B             7      LD  A,00BH      ;RFD=1
+001D96 E18F D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+       E191                     FGETDAT1:
+001D98 E191 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001D9A E193 0F               4      RRCA            ;DAV
+001D9B E194 30FB            12      JR  NC,FGETDAT1
                                 
-001D9E E197 3E0A             7      LD  A,00AH      ;RFD=0
-001DA0 E199 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+001D9D E196 3E0A             7      LD  A,00AH      ;RFD=0
+001D9F E198 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
                                 
-001DA2 E19B DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
-001DA4 E19D 77               7      LD  (HL),A
+001DA1 E19A DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
+001DA3 E19C 77               7      LD  (HL),A
                                 
-001DA5 E19E 3E0D             7      LD  A,00DH      ;DAC=1
-001DA7 E1A0 D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
-001DA9 E1A2 23               6      INC HL
-001DAA E1A3 0B               6      DEC BC
-       E1A4                     FGETDAT2:
-001DAB E1A4 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
-001DAD E1A6 0F               4      RRCA            ;DAV
-001DAE E1A7 38FB            12      JR  C,FGETDAT2
+001DA4 E19D 3E0D             7      LD  A,00DH      ;DAC=1
+001DA6 E19F D3FF            11      OUT (0FFH),A    ;ディスクサブシステムI/F 8255 コントロール
+001DA8 E1A1 23               6      INC HL
+001DA9 E1A2 0B               6      DEC BC
+       E1A3                     FGETDAT2:
+001DAA E1A3 DBFE            11      IN  A,(0FEH)    ;ディスクサブシステムI/F 8255 ポートC
+001DAC E1A5 0F               4      RRCA            ;DAV
+001DAD E1A6 38FB            12      JR  C,FGETDAT2
                                 
-001DB0 E1A9 DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
-001DB2 E1AB 77               7      LD  (HL),A
+001DAF E1A8 DBFC            11      IN  A,(0FCH)    ;標準状態ではサブシステムからのデータ受信ポート
+001DB1 E1AA 77               7      LD  (HL),A
                                 
-001DB3 E1AC 3E0C             7      LD  A,00CH      ;DAC=0
-001DB5 E1AE D3FF            11      OUT (0FFH),A
+001DB2 E1AB 3E0C             7      LD  A,00CH      ;DAC=0
+001DB4 E1AD D3FF            11      OUT (0FFH),A
                                 
-001DB7 E1B0 EDA1            16      CPI         ;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
-001DB9 E1B2 E0              11      RET PO
-001DBA E1B3 18D9            12      JR  FGETDAT
+001DB6 E1AF EDA1            16      CPI         ;HL=HL+1 BC=BC-1 BCが0の場合にP/V=0
+001DB8 E1B1 E0              11      RET PO
+001DB9 E1B2 18D9            12      JR  FGETDAT
                                 
                                 ;   論理セクタ番号からトラック番号とセクタ番号を得る
                                 ;   in
                                 ;   DE:論理セクタ
-       E1B5                     CALC_SECTOR:
-001DBC E1B5 C5              11      PUSH    BC
-001DBD E1B6 DD4E0D          19      LD  C,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
-001DC0 E1B9 0610             7      LD  B,16
-001DC2 E1BB AF               4      XOR A
-001DC3 E1BC EB               4      EX  DE,HL
-       E1BD                     DIV1:
-001DC4 E1BD 29              11      ADD HL,HL
-001DC5 E1BE 8F               4      ADC A,A
-001DC6 E1BF B9               4      CP  C
-001DC7 E1C0 3802            12      JR  C,DIV2
-001DC9 E1C2 91               4      SUB C
-001DCA E1C3 2C               4      INC L
-       E1C4                     DIV2:
-001DCB E1C4 10F7            13      DJNZ    DIV1
+       E1B4                     CALC_SECTOR:
+001DBB E1B4 C5              11      PUSH    BC
+001DBC E1B5 DD4E0D          19      LD  C,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
+001DBF E1B8 0610             7      LD  B,16
+001DC1 E1BA AF               4      XOR A
+001DC2 E1BB EB               4      EX  DE,HL
+       E1BC                     DIV1:
+001DC3 E1BC 29              11      ADD HL,HL
+001DC4 E1BD 8F               4      ADC A,A
+001DC5 E1BE B9               4      CP  C
+001DC6 E1BF 3802            12      JR  C,DIV2
+001DC8 E1C1 91               4      SUB C
+001DC9 E1C2 2C               4      INC L
+       E1C3                     DIV2:
+001DCA E1C3 10F7            13      DJNZ    DIV1
                                 
-001DCD E1C6 3C               4      INC A   ;最小のセクタは１固定
-001DCE E1C7 55               4      LD  D,L ;TRACK
-       E1C8                     DIV3:
-001DCF E1C8 5F               4      LD  E,A ;SECTOR
-001DD0 E1C9 C1              10      POP BC
-001DD1 E1CA C9              10      RET
+001DCC E1C5 3C               4      INC A   ;最小のセクタは１固定
+001DCD E1C6 55               4      LD  D,L ;TRACK
+       E1C7                     DIV3:
+001DCE E1C7 5F               4      LD  E,A ;SECTOR
+001DCF E1C8 C1              10      POP BC
+001DD0 E1C9 C9              10      RET
                                 
        D870                     WTTRK   EQU SCF_RET
                                 
-       E1CB                     FDWT:
-001DD2 E1CB E5              11      PUSH    HL
-001DD3 E1CC D5              11      PUSH    DE
-001DD4 E1CD CDB5E1          17      CALL    CALC_SECTOR
-001DD7 E1D0 7A               4      LD  A,D     ;トラック
-001DD8 E1D1 3227E2          13      LD  (FDWT_TRACK),A
-001DDB E1D4 7B               4      LD  A,E     ;セクタ
-001DDC E1D5 3222E2          13      LD  (FDWT_SECTOR),A
-001DDF E1D8 DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
-001DE2 E1DB 93               4      SUB E
-001DE3 E1DC 3C               4      INC A
-001DE4 E1DD 67               4      LD  H,A
-001DE5 E1DE D1              10      POP DE
-001DE6 E1DF 3A38DB          13      LD  A,(SECSZ_H) ;1セクタのサイズの上位1バイト
-001DE9 E1E2 4F               4      LD  C,A
-001DEA E1E3 AF               4      XOR A
-       E1E4                     FDWT2:
-001DEB E1E4 81               4      ADD A,C
-001DEC E1E5 13               6      INC DE
-001DED E1E6 05               4      DEC B
-001DEE E1E7 2807            12      JR  Z,FDWT3
-001DF0 E1E9 25               4      DEC H       ;トラック、ヘッドを跨がない
-001DF1 E1EA 2804            12      JR  Z,FDWT3
-001DF3 E1EC FE3A             7      CP  03AH        ;バッファとして04000H-07BFFHまで使える
-001DF5 E1EE 38F4            12      JR  C,FDWT2
-       E1F0                     FDWT3:
-001DF7 E1F0 4F               4      LD  C,A
-001DF8 E1F1 E1              10      POP HL
-001DF9 E1F2 3E16             7      LD  A,16H       ;高速レシーブメモリ
-001DFB E1F4 CD19E1          17      CALL    PUTCOM
-001DFE E1F7 3E40             7      LD  A,HIGH DSS_DATA ;開始アドレスH
-001E00 E1F9 CDDCE2          17      CALL    PUTDAT_A_0  ;開始アドレスL
-001E03 E1FC 79               4      LD  A,C     ;バイト数H
-001E04 E1FD CDDCE2          17      CALL    PUTDAT_A_0  ;バイト数L
-001E07 E200 C5              11      PUSH    BC
-001E08 E201 41               4      LD  B,C
-001E09 E202 0E00             7      LD  C,0
-001E0B E204 CD63E1          17      CALL    FPUTDAT
-001E0E E207 C1              10      POP BC
-001E0F E208 CD17E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
-001E12 E20B 3E7C             7      LD  A,HIGH WRITEDISKEX
-001E14 E20D CD1FE1          17      CALL    PUTDAT
-001E17 E210 3EB1             7      LD  A,LOW WRITEDISKEX
-001E19 E212 CD1FE1          17      CALL    PUTDAT
-001E1C E215 DD7E13          19      LD  A,(IX+DPB_UNITNO)   ;デバイスドライバ内におけるユニット番号
-001E1F E218 CD1FE1          17      CALL    PUTDAT
-001E22 E21B DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
-001E25 E21E CD1FE1          17      CALL    PUTDAT
-001E28 E221 3E00             7      LD  A,0     ;セクタ
-       E222                     FDWT_SECTOR EQU $-1
-001E2A E223 CD1FE1          17      CALL    PUTDAT
-001E2D E226 3E00             7      LD  A,0     ;トラック
-       E227                     FDWT_TRACK  EQU $-1
-001E2F E228 CD1FE1          17      CALL    PUTDAT
-001E32 E22B DD7E0A          19      LD  A,(IX+DPB_FDMODE)   ;フロッピーディスクのモード
-001E35 E22E CD1FE1          17      CALL    PUTDAT
-001E38 E231 3A38DB          13      LD  A,(SECSZ_H) ;1セクタのサイズの上位1バイト
-001E3B E234 CD1FE1          17      CALL    PUTDAT
-001E3E E237 79               4      LD  A,C
-001E3F E238 CD1FE1          17      CALL    PUTDAT      ;バイト数H
-001E42 E23B DD7E0C          19      LD  A,(IX+DPB_MAXCYL)   ;フロッピーディスクのシリンダ数
-001E45 E23E CD1FE1          17      CALL    PUTDAT
+       E1CA                     FDWT:
+001DD1 E1CA E5              11      PUSH    HL
+001DD2 E1CB D5              11      PUSH    DE
+001DD3 E1CC CDB4E1          17      CALL    CALC_SECTOR
+001DD6 E1CF 7A               4      LD  A,D     ;トラック
+001DD7 E1D0 3226E2          13      LD  (FDWT_TRACK),A
+001DDA E1D3 7B               4      LD  A,E     ;セクタ
+001DDB E1D4 3221E2          13      LD  (FDWT_SECTOR),A
+001DDE E1D7 DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
+001DE1 E1DA 93               4      SUB E
+001DE2 E1DB 3C               4      INC A
+001DE3 E1DC 67               4      LD  H,A
+001DE4 E1DD D1              10      POP DE
+001DE5 E1DE 3A38DB          13      LD  A,(SECSZ_H) ;1セクタのサイズの上位1バイト
+001DE8 E1E1 4F               4      LD  C,A
+001DE9 E1E2 AF               4      XOR A
+       E1E3                     FDWT2:
+001DEA E1E3 81               4      ADD A,C
+001DEB E1E4 13               6      INC DE
+001DEC E1E5 05               4      DEC B
+001DED E1E6 2807            12      JR  Z,FDWT3
+001DEF E1E8 25               4      DEC H       ;トラック、ヘッドを跨がない
+001DF0 E1E9 2804            12      JR  Z,FDWT3
+001DF2 E1EB FE3A             7      CP  03AH        ;バッファとして04000H-07BFFHまで使える
+001DF4 E1ED 38F4            12      JR  C,FDWT2
+       E1EF                     FDWT3:
+001DF6 E1EF 4F               4      LD  C,A
+001DF7 E1F0 E1              10      POP HL
+001DF8 E1F1 3E16             7      LD  A,16H       ;高速レシーブメモリ
+001DFA E1F3 CD18E1          17      CALL    PUTCOM
+001DFD E1F6 3E40             7      LD  A,HIGH DSS_DATA ;開始アドレスH
+001DFF E1F8 CDDBE2          17      CALL    PUTDAT_A_0  ;開始アドレスL
+001E02 E1FB 79               4      LD  A,C     ;バイト数H
+001E03 E1FC CDDBE2          17      CALL    PUTDAT_A_0  ;バイト数L
+001E06 E1FF C5              11      PUSH    BC
+001E07 E200 41               4      LD  B,C
+001E08 E201 0E00             7      LD  C,0
+001E0A E203 CD62E1          17      CALL    FPUTDAT
+001E0D E206 C1              10      POP BC
+001E0E E207 CD16E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
+001E11 E20A 3E7C             7      LD  A,HIGH WRITEDISKEX
+001E13 E20C CD1EE1          17      CALL    PUTDAT
+001E16 E20F 3EB1             7      LD  A,LOW WRITEDISKEX
+001E18 E211 CD1EE1          17      CALL    PUTDAT
+001E1B E214 DD7E13          19      LD  A,(IX+DPB_UNITNO)   ;デバイスドライバ内におけるユニット番号
+001E1E E217 CD1EE1          17      CALL    PUTDAT
+001E21 E21A DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
+001E24 E21D CD1EE1          17      CALL    PUTDAT
+001E27 E220 3E00             7      LD  A,0     ;セクタ
+       E221                     FDWT_SECTOR EQU $-1
+001E29 E222 CD1EE1          17      CALL    PUTDAT
+001E2C E225 3E00             7      LD  A,0     ;トラック
+       E226                     FDWT_TRACK  EQU $-1
+001E2E E227 CD1EE1          17      CALL    PUTDAT
+001E31 E22A DD7E0A          19      LD  A,(IX+DPB_FDMODE)   ;フロッピーディスクのモード
+001E34 E22D CD1EE1          17      CALL    PUTDAT
+001E37 E230 3A38DB          13      LD  A,(SECSZ_H) ;1セクタのサイズの上位1バイト
+001E3A E233 CD1EE1          17      CALL    PUTDAT
+001E3D E236 79               4      LD  A,C
+001E3E E237 CD1EE1          17      CALL    PUTDAT      ;バイト数H
+001E41 E23A DD7E0C          19      LD  A,(IX+DPB_MAXCYL)   ;フロッピーディスクのシリンダ数
+001E44 E23D CD1EE1          17      CALL    PUTDAT
                                 
-001E48 E241 CD17E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
-001E4B E244 3E7E             7      LD  A,HIGH RESULTEX
-001E4D E246 CD1FE1          17      CALL    PUTDAT
-001E50 E249 3E2F             7      LD  A,LOW RESULTEX
-001E52 E24B CD1FE1          17      CALL    PUTDAT
+001E47 E240 CD16E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
+001E4A E243 3E7E             7      LD  A,HIGH RESULTEX
+001E4C E245 CD1EE1          17      CALL    PUTDAT
+001E4F E248 3E2F             7      LD  A,LOW RESULTEX
+001E51 E24A CD1EE1          17      CALL    PUTDAT
                                 
-001E55 E24E CD44E1          17      CALL    GETDAT
-001E58 E251 4F               4      LD  C,A
-001E59 E252 FE01             7      CP  1
-001E5B E254 D8              11      RET C
+001E54 E24D CD43E1          17      CALL    GETDAT
+001E57 E250 4F               4      LD  C,A
+001E58 E251 FE01             7      CP  1
+001E5A E253 D8              11      RET C
                                 
-001E5C E255 78               4      LD  A,B
-001E5D E256 B7               4      OR  A
-001E5E E257 C2CBE1          10      JP  NZ,FDWT
-001E61 E25A C9              10      RET
+001E5B E254 78               4      LD  A,B
+001E5C E255 B7               4      OR  A
+001E5D E256 C2CAE1          10      JP  NZ,FDWT
+001E60 E259 C9              10      RET
                                 
-       E25B                     FDRD:
-001E62 E25B CD17E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
-001E65 E25E 3E7C             7      LD  A,HIGH READDISKEX
-001E67 E260 CDDCE2          17      CALL    PUTDAT_A_0
-001E6A E263 3A7BE5          13      LD  A,(_MAX_SEC_SZ_H)
-001E6D E266 87               4      ADD A,A
-001E6E E267 DDB613          19      OR  (IX+DPB_UNITNO)     ;デバイスドライバ内におけるユニット番号
-001E71 E26A CD1FE1          17      CALL    PUTDAT
-001E74 E26D DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
-001E77 E270 CD1FE1          17      CALL    PUTDAT
-001E7A E273 E5              11      PUSH    HL
-001E7B E274 D5              11      PUSH    DE
-001E7C E275 CDB5E1          17      CALL    CALC_SECTOR
-001E7F E278 7B               4      LD  A,E     ;セクタ
-001E80 E279 CD1FE1          17      CALL    PUTDAT
-001E83 E27C 7A               4      LD  A,D     ;トラック
-001E84 E27D CD1FE1          17      CALL    PUTDAT
-001E87 E280 DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
-001E8A E283 93               4      SUB E
-001E8B E284 3C               4      INC A
-001E8C E285 67               4      LD  H,A
-001E8D E286 D1              10      POP DE
-001E8E E287 DD7E0A          19      LD  A,(IX+DPB_FDMODE)   ;フロッピーディスクのモード
-001E91 E28A CD1FE1          17      CALL    PUTDAT
-001E94 E28D 3A38DB          13      LD  A,(SECSZ_H) ;1セクタのサイズの上位1バイト
-001E97 E290 CD1FE1          17      CALL    PUTDAT
-001E9A E293 4F               4      LD  C,A
-001E9B E294 AF               4      XOR A
-       E295                     FDRD2:
-001E9C E295 81               4      ADD A,C
-001E9D E296 13               6      INC DE
-001E9E E297 05               4      DEC B
-001E9F E298 2807            12      JR  Z,FDRD3
-001EA1 E29A 25               4      DEC H       ;トラック、ヘッドを跨がない
-001EA2 E29B 2804            12      JR  Z,FDRD3
-001EA4 E29D FE3A             7      CP  03AH        ;バッファとして04000H-07BFFHまで使える
-001EA6 E29F 38F4            12      JR  C,FDRD2
-       E2A1                     FDRD3:
-001EA8 E2A1 E1              10      POP HL
-001EA9 E2A2 4F               4      LD  C,A
-001EAA E2A3 CD1FE1          17      CALL    PUTDAT      ;バイト数H
-001EAD E2A6 DD7E0C          19      LD  A,(IX+DPB_MAXCYL)   ;フロッピーディスクのシリンダ数
-001EB0 E2A9 CD1FE1          17      CALL    PUTDAT
+       E25A                     FDRD:
+001E61 E25A CD16E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
+001E64 E25D 3E7C             7      LD  A,HIGH READDISKEX
+001E66 E25F CDDBE2          17      CALL    PUTDAT_A_0
+001E69 E262 3A7BE5          13      LD  A,(_MAX_SEC_SZ_H)
+001E6C E265 87               4      ADD A,A
+001E6D E266 DDB613          19      OR  (IX+DPB_UNITNO)     ;デバイスドライバ内におけるユニット番号
+001E70 E269 CD1EE1          17      CALL    PUTDAT
+001E73 E26C DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
+001E76 E26F CD1EE1          17      CALL    PUTDAT
+001E79 E272 E5              11      PUSH    HL
+001E7A E273 D5              11      PUSH    DE
+001E7B E274 CDB4E1          17      CALL    CALC_SECTOR
+001E7E E277 7B               4      LD  A,E     ;セクタ
+001E7F E278 CD1EE1          17      CALL    PUTDAT
+001E82 E27B 7A               4      LD  A,D     ;トラック
+001E83 E27C CD1EE1          17      CALL    PUTDAT
+001E86 E27F DD7E0D          19      LD  A,(IX+DPB_MAXSEC)   ;フロッピーディスクの1トラックのセクタ数
+001E89 E282 93               4      SUB E
+001E8A E283 3C               4      INC A
+001E8B E284 67               4      LD  H,A
+001E8C E285 D1              10      POP DE
+001E8D E286 DD7E0A          19      LD  A,(IX+DPB_FDMODE)   ;フロッピーディスクのモード
+001E90 E289 CD1EE1          17      CALL    PUTDAT
+001E93 E28C 3A38DB          13      LD  A,(SECSZ_H) ;1セクタのサイズの上位1バイト
+001E96 E28F CD1EE1          17      CALL    PUTDAT
+001E99 E292 4F               4      LD  C,A
+001E9A E293 AF               4      XOR A
+       E294                     FDRD2:
+001E9B E294 81               4      ADD A,C
+001E9C E295 13               6      INC DE
+001E9D E296 05               4      DEC B
+001E9E E297 2807            12      JR  Z,FDRD3
+001EA0 E299 25               4      DEC H       ;トラック、ヘッドを跨がない
+001EA1 E29A 2804            12      JR  Z,FDRD3
+001EA3 E29C FE3A             7      CP  03AH        ;バッファとして04000H-07BFFHまで使える
+001EA5 E29E 38F4            12      JR  C,FDRD2
+       E2A0                     FDRD3:
+001EA7 E2A0 E1              10      POP HL
+001EA8 E2A1 4F               4      LD  C,A
+001EA9 E2A2 CD1EE1          17      CALL    PUTDAT      ;バイト数H
+001EAC E2A5 DD7E0C          19      LD  A,(IX+DPB_MAXCYL)   ;フロッピーディスクのシリンダ数
+001EAF E2A8 CD1EE1          17      CALL    PUTDAT
                                 
-001EB3 E2AC CD17E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
-001EB6 E2AF 3E7E             7      LD  A,HIGH RESULTEX
-001EB8 E2B1 CD1FE1          17      CALL    PUTDAT
-001EBB E2B4 3E2F             7      LD  A,LOW RESULTEX
-001EBD E2B6 CD1FE1          17      CALL    PUTDAT
+001EB2 E2AB CD16E1          17      CALL    PUTCOM_EXECUTE      ;エグゼキュート
+001EB5 E2AE 3E7E             7      LD  A,HIGH RESULTEX
+001EB7 E2B0 CD1EE1          17      CALL    PUTDAT
+001EBA E2B3 3E2F             7      LD  A,LOW RESULTEX
+001EBC E2B5 CD1EE1          17      CALL    PUTDAT
                                 
-001EC0 E2B9 CD44E1          17      CALL    GETDAT
-001EC3 E2BC 4F               4      LD  C,A
-001EC4 E2BD FE01             7      CP  1
-001EC6 E2BF D8              11      RET C
+001EBF E2B8 CD43E1          17      CALL    GETDAT
+001EC2 E2BB 4F               4      LD  C,A
+001EC3 E2BC FE01             7      CP  1
+001EC5 E2BE D8              11      RET C
                                 
-001EC7 E2C0 3E15             7      LD  A,15H       ;高速センドメモリ
-001EC9 E2C2 CD19E1          17      CALL    PUTCOM
-001ECC E2C5 3E40             7      LD  A,HIGH DSS_DATA ;開始アドレスH
-001ECE E2C7 CDDCE2          17      CALL    PUTDAT_A_0  ;開始アドレスL
-001ED1 E2CA 79               4      LD  A,C     ;バイト数H
-001ED2 E2CB CDDCE2          17      CALL    PUTDAT_A_0  ;バイト数L
-001ED5 E2CE C5              11      PUSH    BC
-001ED6 E2CF 41               4      LD  B,C
-001ED7 E2D0 0E00             7      LD  C,0
-001ED9 E2D2 CD8EE1          17      CALL    FGETDAT
-001EDC E2D5 C1              10      POP BC
-001EDD E2D6 78               4      LD  A,B
-001EDE E2D7 B7               4      OR  A
-001EDF E2D8 C25BE2          10      JP  NZ,FDRD
-001EE2 E2DB C9              10      RET
+001EC6 E2BF 3E15             7      LD  A,15H       ;高速センドメモリ
+001EC8 E2C1 CD18E1          17      CALL    PUTCOM
+001ECB E2C4 3E40             7      LD  A,HIGH DSS_DATA ;開始アドレスH
+001ECD E2C6 CDDBE2          17      CALL    PUTDAT_A_0  ;開始アドレスL
+001ED0 E2C9 79               4      LD  A,C     ;バイト数H
+001ED1 E2CA CDDBE2          17      CALL    PUTDAT_A_0  ;バイト数L
+001ED4 E2CD C5              11      PUSH    BC
+001ED5 E2CE 41               4      LD  B,C
+001ED6 E2CF 0E00             7      LD  C,0
+001ED8 E2D1 CD8DE1          17      CALL    FGETDAT
+001EDB E2D4 C1              10      POP BC
+001EDC E2D5 78               4      LD  A,B
+001EDD E2D6 B7               4      OR  A
+001EDE E2D7 C25AE2          10      JP  NZ,FDRD
+001EE1 E2DA C9              10      RET
                                 
-       E2DC                     PUTDAT_A_0:
-001EE3 E2DC CD1FE1          17      CALL    PUTDAT
-001EE6 E2DF AF               4      XOR A
-001EE7 E2E0 C31FE1          10      JP  PUTDAT
+       E2DB                     PUTDAT_A_0:
+001EE2 E2DB CD1EE1          17      CALL    PUTDAT
+001EE5 E2DE AF               4      XOR A
+001EE6 E2DF C31EE1          10      JP  PUTDAT
 [EOF:88DISK.ASM:UTF_8]
                                     INCLUDE "88INTVEC.ASM"
                                 
@@ -5695,7 +5690,7 @@
                                 ;   先行キー入力バッファ（KEYBF）
                                 ;   バンク切り替え用スタック（EXTSP）
                                 
-001EEA E2E3                         ALIGN   256
+001EE9 E2E2                         ALIGN   256
        E300                     CHECK_INTVEC:
                                 ;
                                 ;   割り込みベクタ:アドレス下位1バイトが0になるように
@@ -5942,19 +5937,19 @@
 0020DA E4D3 C38FCE          10  _POS:   JP  POS
 0020DD E4D6 C39CE6          10  _LOC:   JP  LOC
        E4D9                     _CHGDRV:
-0020E0 E4D9 C31DE0          10      JP  CHGDRV
+0020E0 E4D9 C31CE0          10      JP  CHGDRV
        E4DC                     _GETDPB:
-0020E3 E4DC C3D9E0          10      JP  GETDPB
+0020E3 E4DC C3D8E0          10      JP  GETDPB
        E4DF                     _FFLUSH:
 0020E6 E4DF C310DD          10      JP  FFLUSH
        E4E2                     _RDFATX:
 0020E9 E4E2 C3E9DC          10      JP  RDFATX
 0020EC E4E5 C30BDE          10  _RDFAT: JP  RDFAT
 0020EF E4E8 C370D8          10  _WTTRK: JP  WTTRK
-0020F2 E4EB C35BE2          10  _FDRD:  JP  FDRD
-0020F5 E4EE C3CBE1          10  _FDWT:  JP  FDWT
+0020F2 E4EB C35AE2          10  _FDRD:  JP  FDRD
+0020F5 E4EE C3CAE1          10  _FDWT:  JP  FDWT
        E4F1                     _BPB2DPB:
-0020F8 E4F1 C3A2DE          10      JP  BPB2DPB
+0020F8 E4F1 C3A1DE          10      JP  BPB2DPB
        E4F4                     _BREAK:
 0020FB E4F4 C3A8CA          10      JP  END_BATCH
        E4F7                     _GNCL:
@@ -6029,23 +6024,22 @@
 0021C9 E5C2 FD02                    DB  0FDH,2
 0021CB E5C4 6401                    DW  356
 0021CD E5C6 FF0728090182            DB  0FFH,7,40,9,1,082H
-0021D3 E5CC 0500A7000800            DW  5,0A7H,8
-       E5D2                     M2D_E:
+0021D3 E5CC 05000800                DW  5,8
                                 ;   2HDでBPBがない場合のデフォルト値(2HD/1.23MB/8セクタ1024バイト)
-0021D9 E5D2 0200                M2HD:   DW  2
-0021DB E5D4 FE01                    DB  0FEH,1
-0021DD E5D6 C704                    DW  1223
-0021DF E5D8 FE064D080184            DB  0FEH,6,77,8,1,084H
-0021E5 E5DE 0500A7000900            DW  5,0A7H,9
+0021D7 E5D0 0200                M2HD:   DW  2
+0021D9 E5D2 FE01                    DB  0FEH,1
+0021DB E5D4 C704                    DW  1223
+0021DD E5D6 FE064D080184            DB  0FEH,6,77,8,1,084H
+0021E3 E5DC 05000900                DW  5,9
                                 
                                 ;   ディレクトリエントリとFCBの変換テーブル(日付+時刻+サイズ)
-0021EB E5E4 1617                SDDATA: DB  22,23       ;(FCB)ファイルを最後に変更した時刻
-0021ED E5E6 1415                    DB  20,21       ;(FCB)ファイルを最後に変更した日付
-0021EF E5E8 1A1B                    DB  26,27       ;(FCB)ファイルの先頭クラスタ
-0021F1 E5EA 10111213                DB  16,17,18,19 ;(FCB)ファイルのサイズ(バイト単位)
-       E5EE                     SDDATAE:
+0021E7 E5E0 1617                SDDATA: DB  22,23       ;(FCB)ファイルを最後に変更した時刻
+0021E9 E5E2 1415                    DB  20,21       ;(FCB)ファイルを最後に変更した日付
+0021EB E5E4 1A1B                    DB  26,27       ;(FCB)ファイルの先頭クラスタ
+0021ED E5E6 10111213                DB  16,17,18,19 ;(FCB)ファイルのサイズ(バイト単位)
+       E5EA                     SDDATAE:
                                 
-0021F5 E5EE                         DS  2
+0021F1 E5EA                         DS  6
                                 
                                 ;   バッチファイルのFCB
        E5F0                     _FCB_BAT:
